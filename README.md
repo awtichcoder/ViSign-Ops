@@ -1,7 +1,13 @@
-# Dịch ngôn ngữ ký hiệu tiếng Việt thời gian thực
+# ViSign Ops
 
-Hệ thống nhận ký hiệu qua webcam, ghép câu tiếng Việt bằng LLM với **đầu ra có cấu trúc**
-(Pydantic, retry, fallback), có **giám sát** (OpenTelemetry + Phoenix) và **triển khai canary**.
+Dịch ngôn ngữ ký hiệu tiếng Việt (biến thể miền Nam) **thời gian thực qua webcam**: nhận dạng
+30 từ ký hiệu từ keypoint MediaPipe, ghép thành câu tiếng Việt tự nhiên bằng LLM, hiển thị và
+đọc thành tiếng. Trọng tâm là phần vận hành (Ops):
+- **Đầu ra có cấu trúc**: mọi đầu ra của công cụ và LLM được xác thực bằng Pydantic, có retry và fallback, và lỗi được ghi log.
+- **Khả năng giám sát**: tracing OpenTelemetry + Phoenix, dashboard độ trễ và chi phí, cảnh báo.
+- **Triển khai canary**: định tuyến một phần phiên sang bản mới, tự rollback khi xấu đi.
+
+Đồ án sinh viên. Chỉ xử lý chiều ký hiệu → tiếng Việt, chạy trên CPU laptop.
 
 ```
 webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transformer ─► GlossPrediction ✔
@@ -14,8 +20,8 @@ webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transforme
 
 | Giai đoạn | Nội dung | Trạng thái |
 |---|---|---|
-| GĐ1 | Script thu dữ liệu, trích keypoint, schema `KeypointFrame` | ✅ xong |
-| GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng, schema `GlossPrediction` | ⏳ |
+| GĐ1 | Thu dữ liệu, trích keypoint, schema `KeypointFrame`, từ điển 30 từ miền Nam, cửa sổ 80 frame | ✅ xong |
+| GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng, schema `GlossPrediction`, độ trễ cửa sổ trượt | ⏳ |
 | GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ⏳ |
 | GĐ4 | Backend FastAPI + WebSocket, frontend React | ⏳ |
 | GĐ5 | Tracing, dashboard, cảnh báo | ⏳ |
@@ -24,14 +30,44 @@ webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transforme
 
 ## Cài đặt
 
-Yêu cầu: Python 3.11+ (đã kiểm thử 3.12, Windows 11), webcam.
+Yêu cầu: Python 3.11+ (đã kiểm thử 3.12 trên Windows 11), webcam.
 
 ```powershell
+git clone https://github.com/awtichcoder/ViSign-Ops.git
+cd ViSign-Ops
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r data_collection\requirements.txt
 python -m pytest
 ```
+
+### Cấu hình `.env`
+Tạo `.env` từ mẫu rồi điền giá trị. File này đã nằm trong `.gitignore`: **không commit, không
+dán khóa vào issue hay chat**.
+```powershell
+copy .env.example .env
+```
+GĐ1–GĐ2 chưa cần `.env`. Từ GĐ3 trở đi, nếu đặt `MOCK_LLM=true` thì chạy được mà không gọi API.
+
+## Chạy GĐ1: thu dữ liệu
+
+Chi tiết ở [data_collection/README.md](data_collection/README.md).
+```powershell
+# 1. tải 30 video tham chiếu QIPEDC (miền Nam) và trích keypoint
+python -m data_collection.download_references
+python -m data_collection.extract_videos
+
+# 2. đăng ký người tham gia (sau khi ký phiếu docs/consent_form_vi.md), rồi quay
+python -m data_collection.consent add --signer S01 --handedness right
+python -m data_collection.record --signer S01 --all --samples 40
+
+# 3. kiểm tra dữ liệu, thời lượng ký, độ giống nhau giữa các từ
+python -m data_collection.stats --target 40
+python -m data_collection.sign_durations --source self
+python -m data_collection.compare_signs
+```
+Trong cửa sổ quay: SPACE bắt đầu/tạm dừng, V xem video mẫu, R xoá mẫu vừa quay, N/P đổi từ, Q thoát.
+Mỗi mẫu dài 2.67 s, được nội suy về 80 frame.
 
 ## Cấu trúc
 
@@ -42,7 +78,7 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
                            window (cửa sổ 80 frame, đoạn ký, nội suy theo thời gian)
   validation_log.py        log lỗi xác thực JSON lines (dùng chung mọi bước)
   resources/vocab.json     30 gloss (miền Nam) + mã video QIPEDC
-data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý → xem data_collection/README.md
+data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê
 training/          (GĐ2)
 frontend/  observability/  deployment/  experiments/   (GĐ4–7)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm
@@ -55,4 +91,8 @@ data/  models/  logs/      sinh ra khi chạy, không commit
 - `.env` (khóa API) nằm trong `.gitignore` và không bao giờ được in ra log hay trace.
 
 ## Nguồn dữ liệu
-Video tham chiếu QIPEDC (Bộ GD&ĐT, biến thể miền Nam; bản sao SignConnect, MIT), VOYA_VSL (MIT) và dữ liệu tự quay. Xem [docs/data_sources.md](docs/data_sources.md).
+- Video tham chiếu QIPEDC (Bộ GD&ĐT, biến thể miền Nam), có bản sao SignConnect (MIT).
+- VOYA_VSL (MIT).
+- Dữ liệu tự quay, có phiếu đồng ý.
+
+Video QIPEDC không được đưa vào repo; script sẽ tải về khi chạy. Xem [docs/data_sources.md](docs/data_sources.md).
