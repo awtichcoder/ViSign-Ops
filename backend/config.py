@@ -1,0 +1,114 @@
+"""Cấu hình đọc từ .env bằng pydantic-settings.
+
+Quy tắc bảo mật:
+- Khóa API và giá trị header phụ là SecretStr: repr/str/log chỉ hiện "**********".
+- Không bao giờ in giá trị cấu hình bí mật ra log hay trace. Thông báo lỗi từ endpoint được lọc
+  qua `redact()` trước khi in hoặc ghi.
+- OPENAI_ACTOR_AUTHORIZATION và OPENAI_TRANSPORT CHƯA được dùng (chờ bên cung cấp endpoint trả lời
+  cách truyền). Khi biết, chỉ cần khai báo header qua LLM_EXTRA_HEADERS trong .env, không sửa code.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[1]
+ENV_FILE = ROOT / ".env"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, env_file_encoding="utf-8",
+        extra="ignore",            # biến khác trong .env (kể cả ACTOR_AUTHORIZATION/TRANSPORT) bị bỏ qua
+        case_sensitive=False,
+        env_ignore_empty=True,      # "LLM_MAX_TOKENS=" (để trống như .env.example) -> dùng mặc định
+        hide_input_in_errors=True,  # lỗi cấu hình KHÔNG in giá trị (có thể là khóa/header bí mật)
+    )
+
+    # --- endpoint tương thích OpenAI --------------------------------------------------------------
+    openai_api_key: SecretStr | None = None
+    openai_base_url: str | None = None
+    openai_model: str | None = None
+    # Header phụ, JSON object: LLM_EXTRA_HEADERS={"X-Ten-Header": "gia-tri"}. Mặc định rỗng.
+    # NoDecode: để validator bên dưới tự parse JSON và báo lỗi KHÔNG kèm giá trị
+    llm_extra_headers: Annotated[dict[str, SecretStr], NoDecode] = Field(default_factory=dict)
+
+    # --- chế độ giả lập: mặc định BẬT để không vô tình tốn token khi .env chưa khai báo ------------
+    mock_llm: bool = True
+    # Kịch bản lỗi cho mock, theo thứ tự từng lần gọi rồi lặp lại: ok, bad_json, wrong_gloss, missing_field,
+    # extra_field, reinterpret, api_error. Ví dụ "bad_json,ok". Rỗng = luôn ok.
+    llm_mock_faults: str = ""
+
+    # --- tham số gọi --------------------------------------------------------------------------
+    llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    llm_max_tokens: int = Field(default=150, gt=0)
+    # một số endpoint/model mới chỉ nhận max_completion_tokens
+    llm_max_tokens_param: Literal["max_tokens", "max_completion_tokens"] = "max_tokens"
+    llm_json_mode: bool = True              # response_format=json_object; tự tắt nếu endpoint từ chối
+    llm_timeout_s: float = Field(default=20.0, gt=0)
+    llm_http_retries: int = Field(default=1, ge=0)   # retry tầng HTTP (mạng, 429, 5xx) của SDK
+
+    # --- ghép câu -------------------------------------------------------------------------------
+    compose_max_retries: int = Field(default=3, ge=0)      # retry khi lỗi parse/xác thực
+    compose_retry_with_error: bool = True                  # gửi kèm thông báo lỗi khi retry
+    compose_uncertain_below: float = Field(default=0.6, ge=0.0, le=1.0)
+    compose_cache_size: int = Field(default=512, ge=0)
+    compose_cache_path: Path | None = None                 # đặt để giữ cache qua các lần chạy
+    compose_log_path: Path = ROOT / "logs" / "compose_validation.jsonl"
+
+    # --- chi phí ước tính (USD / 1 triệu token). 0 = chưa biết giá -> chi phí ghi 0 ------------
+    llm_price_input_per_1m: float = Field(default=0.0, ge=0.0)
+    llm_price_output_per_1m: float = Field(default=0.0, ge=0.0)
+
+    @field_validator("llm_extra_headers", mode="before")
+    @classmethod
+    def _parse_headers(cls, v: object) -> object:
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return {}
+        if isinstance(v, str):
+            try:
+                v = json.loads(v)
+            except json.JSONDecodeError as e:
+                # không đưa giá trị vào thông báo lỗi (có thể chứa bí mật)
+                raise ValueError(f"LLM_EXTRA_HEADERS phải là JSON object hợp lệ (lỗi ở vị trí {e.pos})") from None
+        if not isinstance(v, dict) or not all(isinstance(k, str) and isinstance(x, str) for k, x in v.items()):
+            raise ValueError("LLM_EXTRA_HEADERS phải là JSON object {\"tên\": \"giá trị\"} với giá trị là chuỗi")
+        return v
+
+    @property
+    def secrets(self) -> list[str]:
+        """Mọi giá trị bí mật, để redact() lọc khỏi thông báo lỗi."""
+        out = [s.get_secret_value() for s in self.llm_extra_headers.values()]
+        if self.openai_api_key is not None:
+            out.append(self.openai_api_key.get_secret_value())
+        return [s for s in out if s]
+
+    def require_endpoint(self) -> None:
+        missing = [n for n, v in (("OPENAI_API_KEY", self.openai_api_key), ("OPENAI_BASE_URL", self.openai_base_url),
+                                  ("OPENAI_MODEL", self.openai_model)) if not v]
+        if missing:
+            raise ValueError(f"Thiếu biến trong .env: {', '.join(missing)} (hoặc đặt MOCK_LLM=true)")
+
+
+_KEY_PATTERNS = [re.compile(r"sk-[A-Za-z0-9_\-]{8,}"), re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._\-]{8,}")]
+
+
+def redact(text: str, secrets: list[str] | tuple[str, ...] = ()) -> str:
+    """Xóa khóa và giá trị bí mật khỏi chuỗi trước khi in/ghi log."""
+    for s in sorted(secrets, key=len, reverse=True):
+        if s:
+            text = text.replace(s, "***")
+    text = _KEY_PATTERNS[0].sub("sk-***", text)
+    return _KEY_PATTERNS[1].sub(r"\1***", text)
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

@@ -1,0 +1,3 @@
+# GĐ3: cấu hình .env và gọi LLM (cài thêm sau data_collection/requirements.txt)
+openai>=1.40             # (3.65.0) client chuẩn OpenAI, base_url lấy từ .env
+pydantic-settings>=2.7   # (2.16.4) đọc .env; cần NoDecode

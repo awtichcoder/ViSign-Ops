@@ -13,7 +13,7 @@ Dịch ngôn ngữ ký hiệu tiếng Việt (biến thể miền Nam) **thời 
 webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transformer ─► GlossPrediction ✔
                                 (công cụ 1)                (công cụ 2)
       ─► gom câu ─► LLM ─► SignTranslation ✔ (retry/fallback/cache) ─► hiển thị + giọng nói
-✔ = xác thực bằng schema Pydantic, lỗi ghi vào logs/validation_errors.jsonl
+✔ = xác thực bằng schema Pydantic, lỗi ghi vào logs/*.jsonl (JSON lines)
 ```
 
 ## Tiến độ
@@ -22,7 +22,7 @@ webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transforme
 |---|---|---|
 | GĐ1 | Thu dữ liệu, trích keypoint, schema `KeypointFrame`, từ điển 30 từ miền Nam, cửa sổ 80 frame | ✅ xong |
 | GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng (LSTM, Transformer), schema `GlossPrediction`, độ trễ cửa sổ trượt | ✅ xong (bootstrap, chờ dữ liệu tự quay) |
-| GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ⏳ |
+| GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ✅ xong (mock; chờ cấu hình endpoint) |
 | GĐ4 | Backend FastAPI + WebSocket, frontend React | ⏳ |
 | GĐ5 | Tracing, dashboard, cảnh báo | ⏳ |
 | GĐ6 | Router canary, rollback | ⏳ |
@@ -47,7 +47,9 @@ dán khóa vào issue hay chat**.
 ```powershell
 copy .env.example .env
 ```
-GĐ1–GĐ2 chưa cần `.env`. Từ GĐ3 trở đi, nếu đặt `MOCK_LLM=true` thì chạy được mà không gọi API.
+GĐ1–GĐ2 chưa cần `.env`. Từ GĐ3, `MOCK_LLM` **mặc định là true**: chưa khai báo thì không gọi API thật,
+không tốn token. Đặt `MOCK_LLM=false` khi muốn dùng endpoint thật. Trước đó nên chạy `python -m backend.llm_ping`
+để kiểm tra kết nối.
 
 ## Chạy GĐ1: thu dữ liệu
 
@@ -83,6 +85,16 @@ python -m data_collection.attempts  # tỷ lệ mẫu bị loại sau buổi qua
 Khi chưa có mẫu tự quay, mô hình được huấn luyện ở chế độ *bootstrap* (chỉ có 30 video QIPEDC). Kết quả
 khi đó chỉ để kiểm thử kỹ thuật.
 
+## Chạy GĐ3: ghép câu bằng LLM
+
+Chi tiết ở [backend/README.md](backend/README.md).
+```powershell
+pip install -r backend\requirements.txt
+python -m backend.compose "chúng tôi:0.95|đi học:0.90|ba:0.88|tháng:0.55"
+python -m backend.compose --mock --faults bad_json,ok "bạn:0.9|hiểu:0.8"   # xem retry + log lỗi
+python -m backend.llm_ping                                                 # kiểm tra kết nối endpoint
+```
+
 ## Cấu trúc
 
 ```
@@ -94,6 +106,11 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
   resources/vocab.json     30 gloss (miền Nam) + mã video QIPEDC
   schemas/gloss.py         GlossPrediction
   recognition/             đặc trưng, LSTM/Transformer, gói mô hình, nhận dạng trực tuyến, GlossValidator
+  schemas/translation.py   SignTranslation (kiểm tra theo đầu vào, chống suy diễn)
+  config.py                cấu hình .env (pydantic-settings), redact khóa
+  llm/                     LLMClient, backend OpenAI và mock
+  compose/                 prompt, cache, retry, fallback, gom câu
+  llm_ping.py              kiểm tra kết nối endpoint
 data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê, log lần quay
 training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhiễu, dò độ trễ
 frontend/  observability/  deployment/  experiments/   (GĐ4–7)

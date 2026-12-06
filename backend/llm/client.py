@@ -1,0 +1,151 @@
+"""LLMClient: lớp bọc gọi LLM, tách khỏi nhà cung cấp.
+
+    client = LLMClient.from_settings()          # MOCK_LLM=true -> MockBackend, ngược lại OpenAIBackend
+    res = client.complete([{"role": "system", ...}, {"role": "user", ...}])
+    res.text, res.input_tokens, res.output_tokens, res.cost_usd, res.latency_ms
+
+Đổi nhà cung cấp = viết một lớp mới theo giao thức ChatBackend, không sửa code ghép câu.
+Mọi thông báo lỗi đi qua redact(): không bao giờ chứa khóa API hay giá trị header phụ.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from typing import Any, Protocol
+
+from backend.config import Settings, get_settings, redact
+
+Message = dict[str, str]
+
+
+@dataclass(frozen=True)
+class LLMResult:
+    text: str
+    input_tokens: int
+    output_tokens: int
+    latency_ms: float
+    model: str
+    backend: str                      # "openai" | "mock"
+    tokens_estimated: bool = False    # True khi endpoint không trả usage (ước tính ~4 ký tự/token)
+    http_status: int | None = None
+    cost_usd: float = 0.0
+
+
+class LLMError(Exception):
+    """Lỗi gọi LLM (mạng, HTTP, timeout). message đã được redact."""
+
+    def __init__(self, kind: str, message: str, status: int | None = None) -> None:
+        super().__init__(f"{kind}{f' {status}' if status else ''}: {message}")
+        self.kind, self.status, self.message = kind, status, message
+
+
+class ChatBackend(Protocol):
+    name: str
+
+    def complete(self, messages: list[Message], *, max_tokens: int, temperature: float, json_mode: bool) -> LLMResult: ...
+
+
+def estimate_tokens(text: str) -> int:
+    return max(1, round(len(text) / 4))
+
+
+@dataclass
+class OpenAIBackend:
+    """Endpoint tương thích OpenAI qua SDK chính thức, base_url lấy từ cấu hình."""
+
+    settings: Settings
+    http_client: Any = None                       # httpx2.Client tùy chọn (test dùng MockTransport)
+    name: str = "openai"
+    json_supported: bool = field(default=True, init=False)
+
+    def __post_init__(self) -> None:
+        from openai import OpenAI
+
+        s = self.settings
+        s.require_endpoint()
+        assert s.openai_api_key is not None
+        self._client = OpenAI(
+            api_key=s.openai_api_key.get_secret_value(),
+            base_url=s.openai_base_url,
+            default_headers={k: v.get_secret_value() for k, v in s.llm_extra_headers.items()} or None,
+            timeout=s.llm_timeout_s,
+            max_retries=s.llm_http_retries,
+            http_client=self.http_client,
+        )
+        self.json_supported = s.llm_json_mode
+
+    def complete(self, messages: list[Message], *, max_tokens: int, temperature: float, json_mode: bool) -> LLMResult:
+        import openai
+
+        s = self.settings
+        kwargs: dict[str, Any] = {"model": s.openai_model, "messages": messages, "temperature": temperature,
+                                  s.llm_max_tokens_param: max_tokens}
+        use_json = json_mode and self.json_supported
+        t0 = time.perf_counter()
+        try:
+            try:
+                raw = self._client.chat.completions.with_raw_response.create(
+                    **kwargs, **({"response_format": {"type": "json_object"}} if use_json else {}))
+            except openai.BadRequestError as e:
+                # endpoint không hỗ trợ response_format: tắt hẳn cho các lần sau, gọi lại không có nó
+                if use_json and "response_format" in str(e):
+                    self.json_supported = False
+                    raw = self._client.chat.completions.with_raw_response.create(**kwargs)
+                else:
+                    raise
+        except openai.APIStatusError as e:
+            raise LLMError("http", redact(_status_message(e), s.secrets), e.status_code) from None
+        except openai.APITimeoutError:
+            raise LLMError("timeout", f"quá {s.llm_timeout_s:g} s") from None
+        except openai.APIConnectionError as e:
+            raise LLMError("connection", redact(str(e), s.secrets)) from None
+        latency = (time.perf_counter() - t0) * 1000
+        resp = raw.parse()
+        text = (resp.choices[0].message.content or "") if resp.choices else ""
+        usage = resp.usage
+        prompt_text = "".join(m["content"] for m in messages)
+        return LLMResult(
+            text=text,
+            input_tokens=usage.prompt_tokens if usage else estimate_tokens(prompt_text),
+            output_tokens=usage.completion_tokens if usage else estimate_tokens(text),
+            latency_ms=latency, model=resp.model or str(s.openai_model), backend=self.name,
+            tokens_estimated=usage is None, http_status=raw.http_response.status_code,
+        )
+
+
+def _status_message(e: Any) -> str:
+    body = getattr(e, "body", None)
+    if isinstance(body, dict):
+        err = body.get("error", body)
+        if isinstance(err, dict) and err.get("message"):
+            return str(err["message"])[:300]
+    return str(getattr(e, "message", e))[:300]
+
+
+class LLMClient:
+    def __init__(self, backend: ChatBackend, settings: Settings | None = None) -> None:
+        self.backend = backend
+        self.settings = settings or get_settings()
+
+    @classmethod
+    def from_settings(cls, settings: Settings | None = None, http_client: Any = None) -> "LLMClient":
+        s = settings or get_settings()
+        if s.mock_llm:
+            from backend.llm.mock import MockBackend
+
+            return cls(MockBackend.from_settings(s), s)
+        return cls(OpenAIBackend(s, http_client=http_client), s)
+
+    @property
+    def model(self) -> str:
+        return "mock" if self.backend.name == "mock" else str(self.settings.openai_model)
+
+    def complete(self, messages: list[Message], *, max_tokens: int | None = None, temperature: float | None = None,
+                 json_mode: bool = True) -> LLMResult:
+        s = self.settings
+        res = self.backend.complete(messages, max_tokens=max_tokens or s.llm_max_tokens,
+                                    temperature=s.llm_temperature if temperature is None else temperature,
+                                    json_mode=json_mode)
+        cost = (res.input_tokens * s.llm_price_input_per_1m + res.output_tokens * s.llm_price_output_per_1m) / 1e6
+        return LLMResult(**{**res.__dict__, "cost_usd": cost})
