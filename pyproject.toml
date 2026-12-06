@@ -1,0 +1,14 @@
+[project]
+name = "vsl-translator"
+version = "0.1.0"
+description = "Dịch ngôn ngữ ký hiệu tiếng Việt thời gian thực: đầu ra có cấu trúc, giám sát, canary"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

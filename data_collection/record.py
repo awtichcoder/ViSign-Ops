@@ -1,0 +1,278 @@
+"""Quay dữ liệu ký hiệu qua webcam: đếm ngược -> quay N frame -> lưu keypoint .npy.
+
+Ví dụ:
+    python -m data_collection.record --signer S01 --gloss "vui mừng" --samples 40
+    python -m data_collection.record --signer S01 --all            # lần lượt cả 30 từ
+    python -m data_collection.record --signer S01 --all --missing  # chỉ từ còn thiếu mẫu
+
+Phím tắt (cửa sổ webcam):
+    SPACE  bắt đầu / tạm dừng quay liên tục
+    R      xoá mẫu vừa lưu (ký sai)
+    N / P  sang từ kế tiếp / từ trước
+    V      xem video tham chiếu QIPEDC (miền Nam) của từ hiện tại
+    Q, ESC thoát
+
+Chỉ lưu keypoint, KHÔNG lưu video. Người ký phải được đăng ký đồng ý trước
+(python -m data_collection.consent add --signer S01).
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from dataclasses import dataclass
+from enum import Enum, auto
+from pathlib import Path
+
+import cv2
+import mediapipe as mp
+
+from backend.keypoints.validator import KeypointValidator
+from backend.validation_log import ValidationLogger
+from backend.vocab import GlossEntry, load_vocab
+from data_collection.consent import has_consent
+from data_collection.download_references import DEFAULT_OUT as REF_DIR
+from data_collection.draw import draw_parts, put_texts
+from data_collection.extractor import HolisticExtractor
+from data_collection.recorder import QualityConfig, SampleRecorder, SampleResult
+from data_collection.sample_io import DATA_RAW, SampleMeta, delete_sample, save_sample
+
+ROOT = Path(__file__).resolve().parents[1]
+LOG_PATH = ROOT / "logs" / "validation_errors.jsonl"
+WIN = "Thu du lieu VSL"
+
+GREEN, RED, YELLOW, WHITE, GREY = (80, 200, 80), (60, 60, 230), (40, 200, 230), (255, 255, 255), (170, 170, 170)
+
+
+class State(Enum):
+    IDLE = auto()
+    COUNTDOWN = auto()
+    RECORDING = auto()
+    RESULT = auto()
+
+
+@dataclass
+class Session:
+    entries: list[GlossEntry]
+    signer: str
+    target: int
+    out: Path
+    idx: int = 0
+
+    @property
+    def entry(self) -> GlossEntry:
+        return self.entries[self.idx]
+
+    def count(self, entry: GlossEntry | None = None) -> int:
+        e = entry or self.entry
+        folder = self.out / "self" / e.slug
+        return len(list(folder.glob(f"{self.signer}_*.npy"))) if folder.exists() else 0
+
+
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--signer", required=True, help="mã người ký đã đăng ký đồng ý (S01…)")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--gloss", action="append", help="gloss hoặc slug cần quay (lặp lại được)")
+    g.add_argument("--all", action="store_true", help="quay lần lượt mọi gloss trong từ điển")
+    ap.add_argument("--missing", action="store_true", help="bỏ qua gloss đã đủ số mẫu")
+    ap.add_argument("--samples", type=int, default=40, help="số mẫu mục tiêu mỗi gloss cho người này")
+    ap.add_argument("--frames", type=int, default=30, help="số frame mỗi mẫu")
+    ap.add_argument("--countdown", type=float, default=3.0, help="giây đếm ngược trước mẫu đầu")
+    ap.add_argument("--gap", type=float, default=1.5, help="giây nghỉ giữa 2 mẫu liên tiếp")
+    ap.add_argument("--camera", type=int, default=0)
+    ap.add_argument("--width", type=int, default=640)
+    ap.add_argument("--height", type=int, default=480)
+    ap.add_argument("--source", type=Path, help="dùng file video thay webcam (để kiểm thử)")
+    ap.add_argument("--headless", action="store_true", help="không mở cửa sổ, tự chạy (kiểm thử với --source)")
+    ap.add_argument("--out", type=Path, default=DATA_RAW)
+    ap.add_argument("--skip-consent-check", action="store_true", help=argparse.SUPPRESS)  # chỉ cho test
+    return ap.parse_args(argv)
+
+
+def open_capture(args: argparse.Namespace) -> tuple[cv2.VideoCapture, float | None]:
+    if args.source:
+        cap = cv2.VideoCapture(str(args.source))
+        return cap, cap.get(cv2.CAP_PROP_FPS) or 30.0
+    backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY  # DSHOW mở nhanh hơn trên Windows
+    cap = cv2.VideoCapture(args.camera, backend)
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, args.width)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, args.height)
+    return cap, None
+
+
+def play_reference(entry: GlossEntry) -> None:
+    video = REF_DIR / "videos" / entry.qipedc.filename
+    if not video.exists():
+        print(f"Chưa có video tham chiếu {video.name} — chạy: python -m data_collection.download_references")
+        return
+    videos = [video]
+    win = f"Video mau: {entry.slug}"
+    for v in videos:
+        cap = cv2.VideoCapture(str(v))
+        while True:
+            ok, f = cap.read()
+            if not ok:
+                break
+            f = cv2.resize(f, (640, int(640 * f.shape[0] / f.shape[1])))
+            put_texts(f, [(f"{entry.gloss}  ({v.stem})", (10, 10), 26, WHITE)])
+            cv2.imshow(win, f)
+            if cv2.waitKey(33) & 0xFF in (27, ord("q")):
+                break
+        cap.release()
+    cv2.destroyWindow(win)
+
+
+def build_meta(res: SampleResult, entry: GlossEntry, signer: str, w: int, h: int) -> SampleMeta:
+    return SampleMeta(
+        source="self", gloss=entry.gloss, gloss_id=entry.id, slug=entry.slug, signer_id=signer,
+        n_frames=res.n_frames, timestamps_ms=res.timestamps_ms, fps=round(max(res.fps, 0.01), 2),
+        frame_width=w, frame_height=h, aspect=w / h,
+        valid_frames=res.valid_frames, hands_detected=res.hands_detected,
+        mediapipe_version=getattr(mp, "__version__", ""),
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    if not args.skip_consent_check and not has_consent(args.signer):
+        print(f"LỖI: {args.signer} chưa đăng ký đồng ý. Chạy trước:\n"
+              f"  python -m data_collection.consent add --signer {args.signer}")
+        return 2
+
+    vocab = load_vocab()
+    try:
+        entries = vocab.glosses if args.all else [vocab.find(g) for g in args.gloss]
+    except KeyError as e:
+        print(f"LỖI: {e}. Các gloss hợp lệ: {', '.join(vocab.labels)}")
+        return 2
+    sess = Session(entries=list(entries), signer=args.signer, target=args.samples, out=args.out)
+    if args.missing:
+        sess.entries = [e for e in sess.entries if sess.count(e) < args.samples]
+        if not sess.entries:
+            print("Mọi gloss đã đủ mẫu.")
+            return 0
+
+    cap, src_fps = open_capture(args)
+    if not cap.isOpened():
+        print("LỖI: không mở được camera/video. Thử --camera 1 hoặc kiểm tra quyền truy cập camera.")
+        return 2
+
+    logger = ValidationLogger(LOG_PATH, stage="keypoint", version="data_collection", min_interval_s=1.0)
+    validator = KeypointValidator(logger)
+    recorder = SampleRecorder(args.frames, validator, QualityConfig())
+    state = State.COUNTDOWN if args.headless else State.IDLE
+    t0 = time.monotonic()
+    state_until = t0 + (0 if args.headless else args.countdown)
+    saved: list[Path] = []
+    last_msg: tuple[str, tuple[int, int, int]] = ("", WHITE)
+    frame_idx = 0
+    fps_ema = 0.0
+    t_prev = t0
+
+    print(f"Người ký {args.signer} — {len(sess.entries)} gloss, mục tiêu {args.samples} mẫu/gloss.")
+    with HolisticExtractor() as ex:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                if args.source:
+                    break
+                print("LỖI: mất tín hiệu camera.")
+                break
+            now = time.monotonic()
+            ts = int(frame_idx * 1000 / src_fps) if src_fps else int((now - t0) * 1000)
+            frame_idx += 1
+            h, w = frame.shape[:2]
+            parts = ex.process(frame, ts)  # frame CHƯA lật
+            dt = now - t_prev
+            t_prev = now
+            if dt > 0:
+                fps_ema = 0.9 * fps_ema + 0.1 / dt if fps_ema else 1 / dt
+
+            # ---- máy trạng thái ------------------------------------------------
+            if state == State.COUNTDOWN and now >= state_until:
+                state = State.RECORDING
+                recorder.reset()
+            if state == State.RECORDING and recorder.add(parts, ts, w / h):
+                res = recorder.finish()
+                if res.accepted:
+                    path = save_sample(res.raw, build_meta(res, sess.entry, args.signer, w, h), args.out)
+                    saved.append(path)
+                    last_msg = (f"✓ Đã lưu mẫu {sess.count()}/{sess.target}  ({res.fps:.0f} FPS)", GREEN)
+                else:
+                    last_msg = ("✗ Quay lại: " + "; ".join(res.problems), RED)
+                print(last_msg[0])
+                state, state_until = State.RESULT, now + (0 if args.headless else args.gap)
+            if state == State.RESULT and now >= state_until:
+                if sess.count() >= sess.target:
+                    if sess.idx + 1 >= len(sess.entries):
+                        print("Hoàn thành mọi gloss.")
+                        break
+                    sess.idx += 1
+                    state = State.COUNTDOWN if args.headless else State.IDLE
+                    last_msg = (f"Xong. Tiếp theo: {sess.entry.gloss} — bấm SPACE", YELLOW)
+                else:
+                    state = State.COUNTDOWN
+                state_until = now
+
+            if args.headless:
+                continue
+
+            # ---- hiển thị (ảnh lật như gương, keypoint lật theo) ---------------
+            view = cv2.flip(frame, 1)
+            draw_parts(view, parts, mirror=True)
+            texts = [
+                (f"{sess.entry.gloss}", (12, 8), 40, WHITE),
+                (f"{args.signer} · mẫu {sess.count()}/{sess.target} · từ {sess.idx + 1}/{len(sess.entries)}"
+                 f" · {fps_ema:.0f} FPS", (12, 60), 20, GREY),
+            ]
+            if state == State.IDLE:
+                texts.append(("SPACE: bắt đầu  V: video mẫu  N/P: đổi từ  R: xoá mẫu cuối  Q: thoát",
+                              (12, h - 36), 18, WHITE))
+            elif state == State.COUNTDOWN:
+                left = max(0.0, state_until - now)
+                texts.append((f"{left:.0f}" if left >= 0.5 else "Ký!", (w // 2 - 30, h // 2 - 50), 90, YELLOW))
+            elif state == State.RECORDING:
+                cv2.circle(view, (w - 30, 30), 12, RED, -1)
+                texts.append((f"Đang quay {recorder.count}/{args.frames}", (w - 230, 18), 22, RED))
+            hands = (parts.left_hand is not None) + (parts.right_hand is not None)
+            if parts.pose is None:
+                texts.append(("Không thấy người — lùi lại / bật đèn", (12, 95), 20, RED))
+            elif hands == 0:
+                texts.append(("Không thấy tay", (12, 95), 20, YELLOW))
+            if last_msg[0]:
+                texts.append((last_msg[0], (12, h - 72), 20, last_msg[1]))
+            put_texts(view, texts)
+            cv2.imshow(WIN, view)
+
+            key = cv2.waitKey(1) & 0xFF
+            if key in (27, ord("q")):
+                break
+            if key == ord(" "):
+                if state == State.IDLE:
+                    state, state_until = State.COUNTDOWN, now + args.countdown
+                    last_msg = ("", WHITE)
+                else:
+                    state, last_msg = State.IDLE, ("Tạm dừng — SPACE để tiếp tục", YELLOW)
+                    recorder.reset()
+            elif key == ord("r") and saved:
+                delete_sample(saved.pop())
+                last_msg = (f"Đã xoá mẫu vừa quay — còn {sess.count()}/{sess.target}", YELLOW)
+            elif key in (ord("n"), ord("p")) and state in (State.IDLE, State.RESULT):
+                step = 1 if key == ord("n") else -1
+                sess.idx = (sess.idx + step) % len(sess.entries)
+                state, last_msg = State.IDLE, ("", WHITE)
+            elif key == ord("v") and state == State.IDLE:
+                play_reference(sess.entry)
+
+    cap.release()
+    cv2.destroyAllWindows()
+    s = validator.stats
+    print(f"Đã lưu {len(saved)} mẫu. Frame bị loại: {s.rejected}/{s.total} ({s.reject_rate:.1%}) "
+          f"{s.rejected_by_reason or ''}. Log lỗi: {LOG_PATH}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

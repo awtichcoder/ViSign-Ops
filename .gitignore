@@ -1,0 +1,48 @@
+# Bí mật — KHÔNG BAO GIỜ commit
+.env
+.env.*
+!.env.example
+
+# Môi trường Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Dữ liệu (lớn và/hoặc chứa dữ liệu người tham gia), log
+data/
+data/raw/
+logs/
+runs/
+
+# Video (tham chiếu QIPEDC tải về, không phân phối lại)
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+
+# Mảng keypoint lớn
+*.npy
+*.npz
+
+# Mô hình, checkpoint
+models/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.task
+
+# Frontend
+node_modules/
+dist/
+build/
+
+# Công cụ
+.idea/
+.vscode/
+*.log

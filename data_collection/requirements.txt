@@ -1,0 +1,7 @@
+# GĐ1 — thu dữ liệu + trích keypoint (đã kiểm thử với Python 3.12, các phiên bản trong ngoặc)
+mediapipe>=0.10.14   # (1.3.0) cần HolisticLandmarker của Tasks API
+opencv-python>=4.8   # (5.1.0)
+numpy>=1.26          # (2.5.5)
+pydantic>=2.6        # (2.14.4)
+pillow>=10           # (13.0.0) vẽ chữ tiếng Việt lên khung hình
+pytest>=8            # (9.2.0)
