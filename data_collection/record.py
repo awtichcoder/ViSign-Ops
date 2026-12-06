@@ -1,4 +1,4 @@
-"""Quay dữ liệu ký hiệu qua webcam: đếm ngược -> quay N frame -> lưu keypoint .npy.
+"""Quay dữ liệu ký hiệu qua webcam: đếm ngược -> quay một cửa sổ (mặc định 2.67 s) -> lưu keypoint .npy.
 
 Ví dụ:
     python -m data_collection.record --signer S01 --gloss "vui mừng" --samples 40
@@ -29,6 +29,7 @@ import cv2
 import mediapipe as mp
 
 from backend.keypoints.validator import KeypointValidator
+from backend.keypoints.window import WINDOW_FRAMES, WINDOW_MS
 from backend.validation_log import ValidationLogger
 from backend.vocab import GlossEntry, load_vocab
 from data_collection.consent import has_consent
@@ -78,7 +79,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     g.add_argument("--all", action="store_true", help="quay lần lượt mọi gloss trong từ điển")
     ap.add_argument("--missing", action="store_true", help="bỏ qua gloss đã đủ số mẫu")
     ap.add_argument("--samples", type=int, default=40, help="số mẫu mục tiêu mỗi gloss cho người này")
-    ap.add_argument("--frames", type=int, default=30, help="số frame mỗi mẫu")
+    ap.add_argument("--seconds", type=float, default=WINDOW_MS / 1000,
+                    help=f"thời lượng mỗi mẫu (mặc định = cửa sổ {WINDOW_FRAMES} frame @30 FPS)")
     ap.add_argument("--countdown", type=float, default=3.0, help="giây đếm ngược trước mẫu đầu")
     ap.add_argument("--gap", type=float, default=1.5, help="giây nghỉ giữa 2 mẫu liên tiếp")
     ap.add_argument("--camera", type=int, default=0)
@@ -124,13 +126,13 @@ def play_reference(entry: GlossEntry) -> None:
     cv2.destroyWindow(win)
 
 
-def build_meta(res: SampleResult, entry: GlossEntry, signer: str, w: int, h: int) -> SampleMeta:
+def build_meta(res: SampleResult, entry: GlossEntry, signer: str, w: int, h: int, duration_ms: int) -> SampleMeta:
     return SampleMeta(
         source="self", gloss=entry.gloss, gloss_id=entry.id, slug=entry.slug, signer_id=signer,
         n_frames=res.n_frames, timestamps_ms=res.timestamps_ms, fps=round(max(res.fps, 0.01), 2),
         frame_width=w, frame_height=h, aspect=w / h,
         valid_frames=res.valid_frames, hands_detected=res.hands_detected,
-        mediapipe_version=getattr(mp, "__version__", ""),
+        target_duration_ms=duration_ms, mediapipe_version=getattr(mp, "__version__", ""),
     )
 
 
@@ -161,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
 
     logger = ValidationLogger(LOG_PATH, stage="keypoint", version="data_collection", min_interval_s=1.0)
     validator = KeypointValidator(logger)
-    recorder = SampleRecorder(args.frames, validator, QualityConfig())
+    recorder = SampleRecorder(int(round(args.seconds * 1000)), validator, QualityConfig())
     state = State.COUNTDOWN if args.headless else State.IDLE
     t0 = time.monotonic()
     state_until = t0 + (0 if args.headless else args.countdown)
@@ -197,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             if state == State.RECORDING and recorder.add(parts, ts, w / h):
                 res = recorder.finish()
                 if res.accepted:
-                    path = save_sample(res.raw, build_meta(res, sess.entry, args.signer, w, h), args.out)
+                    path = save_sample(res.raw, build_meta(res, sess.entry, args.signer, w, h, recorder.duration_ms), args.out)
                     saved.append(path)
                     last_msg = (f"✓ Đã lưu mẫu {sess.count()}/{sess.target}  ({res.fps:.0f} FPS)", GREEN)
                 else:
@@ -235,7 +237,9 @@ def main(argv: list[str] | None = None) -> int:
                 texts.append((f"{left:.0f}" if left >= 0.5 else "Ký!", (w // 2 - 30, h // 2 - 50), 90, YELLOW))
             elif state == State.RECORDING:
                 cv2.circle(view, (w - 30, 30), 12, RED, -1)
-                texts.append((f"Đang quay {recorder.count}/{args.frames}", (w - 230, 18), 22, RED))
+                texts.append((f"Đang quay {recorder.elapsed_ms / 1000:.1f}/{args.seconds:.1f} s", (w - 250, 18), 22, RED))
+                bar = int((w - 24) * min(1.0, recorder.elapsed_ms / recorder.duration_ms))
+                cv2.rectangle(view, (12, h - 10), (12 + bar, h - 4), RED, -1)
             hands = (parts.left_hand is not None) + (parts.right_hand is not None)
             if parts.pose is None:
                 texts.append(("Không thấy người — lùi lại / bật đèn", (12, 95), 20, RED))

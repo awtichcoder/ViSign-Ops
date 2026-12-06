@@ -1,6 +1,7 @@
 """Định dạng lưu một mẫu ký hiệu: <tên>.npy (keypoint RAW) + <tên>.json (metadata).
 
-    data/raw/<nguồn>/<slug>/<tên>.npy   float32, shape (T, 1605) — bố cục voya1605
+    data/raw/<nguồn>/<slug>/<tên>.npy   float32, shape (T, 1605) — bố cục voya1605, FPS gốc
+                                         (T thay đổi; nội suy về WINDOW_FRAMES bằng window.resample_sequence)
     data/raw/<nguồn>/<slug>/<tên>.json  SampleMeta
 
 <nguồn> = "self" (tự quay) | "qipedc" (trích từ video tham chiếu QIPEDC).
@@ -21,7 +22,7 @@ from backend.keypoints import layout as L
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_RAW = ROOT / "data" / "raw"
-META_SCHEMA_VERSION = 1
+META_SCHEMA_VERSION = 2   # v2: thời lượng thay cho số frame cố định (cửa sổ 80 frame)
 
 
 class SampleMeta(BaseModel):
@@ -43,6 +44,7 @@ class SampleMeta(BaseModel):
     valid_frames: list[bool]            # frame có qua KeypointFrame hay không
     hands_detected: list[int]           # 0/1/2 mỗi frame
     origin_file: str | None = None      # video gốc (với nguồn qipedc)
+    target_duration_ms: int | None = Field(default=None, gt=0)  # thời lượng quay mục tiêu (nguồn self)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
     extractor: str = "mediapipe-holistic-landmarker-float16"
     mediapipe_version: str = ""
@@ -52,7 +54,18 @@ class SampleMeta(BaseModel):
         for name in ("timestamps_ms", "valid_frames", "hands_detected"):
             if len(getattr(self, name)) != self.n_frames:
                 raise ValueError(f"{name} phải có {self.n_frames} phần tử")
+        ts = self.timestamps_ms
+        if any(b <= a for a, b in zip(ts, ts[1:])):
+            raise ValueError("timestamps_ms phải tăng dần nghiêm ngặt")
+        if self.source == "self" and self.target_duration_ms is None and self.meta_version >= 2:
+            raise ValueError("mẫu tự quay cần target_duration_ms")
+        if self.target_duration_ms is not None and self.duration_ms < self.target_duration_ms:
+            raise ValueError(f"mẫu dài {self.duration_ms} ms < mục tiêu {self.target_duration_ms} ms")
         return self
+
+    @property
+    def duration_ms(self) -> int:
+        return self.timestamps_ms[-1] - self.timestamps_ms[0]
 
     @property
     def valid_ratio(self) -> float:

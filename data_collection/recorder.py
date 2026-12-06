@@ -1,7 +1,9 @@
 """Logic thu MỘT mẫu (không phụ thuộc giao diện/webcam => kiểm thử được).
 
 Mỗi frame: RawParts -> KeypointValidator (chuẩn hóa + Pydantic) -> ghi nhận.
-Đủ N frame -> kiểm tra chất lượng cả mẫu -> chấp nhận hoặc yêu cầu quay lại.
+Quay đủ THỜI LƯỢNG cửa sổ (window.WINDOW_MS) chứ không đếm frame, vì FPS webcam dao động.
+Mẫu lưu ở FPS gốc kèm timestamp; huấn luyện/nhận dạng nội suy về WINDOW_FRAMES frame
+(window.resample_sequence). Xong -> kiểm tra chất lượng -> chấp nhận hoặc yêu cầu quay lại.
 """
 
 from __future__ import annotations
@@ -12,12 +14,15 @@ import numpy as np
 
 from backend.keypoints.normalize import RawParts, join_raw
 from backend.keypoints.validator import KeypointValidator
+from backend.keypoints.window import WINDOW_MS
 
 
 @dataclass(frozen=True)
 class QualityConfig:
     min_valid_ratio: float = 0.9  # >= 90% frame qua được KeypointFrame
-    min_hand_ratio: float = 0.6   # >= 60% frame thấy ít nhất 1 tay
+    # >= 40% frame thấy ít nhất 1 tay. Cửa sổ 2.67 s gồm cả tư thế nghỉ trước/sau; từ ngắn nhất
+    # (~1.3 s) chỉ chiếm ~49% cửa sổ, nên ngưỡng cũ 60% (của cửa sổ 1 s) sẽ loại oan.
+    min_hand_ratio: float = 0.4
     min_fps: float = 10.0         # dưới mức này chuyển động bị "giật", dữ liệu kém
 
 
@@ -39,13 +44,13 @@ class SampleResult:
 class SampleRecorder:
     def __init__(
         self,
-        n_frames: int = 30,
+        duration_ms: int = WINDOW_MS,
         validator: KeypointValidator | None = None,
         quality: QualityConfig = QualityConfig(),
     ) -> None:
-        if n_frames <= 0:
-            raise ValueError("n_frames phải > 0")
-        self.n_frames = n_frames
+        if duration_ms <= 0:
+            raise ValueError("duration_ms phải > 0")
+        self.duration_ms = duration_ms
         self.validator = validator or KeypointValidator()
         self.quality = quality
         self.reset()
@@ -61,13 +66,19 @@ class SampleRecorder:
         return len(self._raw)
 
     @property
+    def elapsed_ms(self) -> int:
+        return self._ts[-1] - self._ts[0] if self._ts else 0
+
+    @property
     def done(self) -> bool:
-        return self.count >= self.n_frames
+        return self.elapsed_ms >= self.duration_ms
 
     def add(self, parts: RawParts, timestamp_ms: int, aspect: float) -> bool:
-        """Thêm 1 frame. Trả True khi đã đủ n_frames."""
+        """Thêm 1 frame. Trả True khi đoạn đã quay phủ đủ duration_ms (frame cuối ở mốc ≥ duration)."""
         if self.done:
             return True
+        if self._ts and timestamp_ms <= self._ts[-1]:
+            raise ValueError("timestamp phải tăng dần")
         frame = self.validator.check(parts, timestamp_ms, aspect)
         self._raw.append(join_raw(parts))
         self._ts.append(int(timestamp_ms))
@@ -77,12 +88,12 @@ class SampleRecorder:
 
     def finish(self) -> SampleResult:
         if not self.done:
-            raise RuntimeError(f"mới có {self.count}/{self.n_frames} frame")
-        span = (self._ts[-1] - self._ts[0]) / 1000.0
-        fps = (self.n_frames - 1) / span if span > 0 else 0.0
+            raise RuntimeError(f"mới quay {self.elapsed_ms}/{self.duration_ms} ms")
+        n = self.count
+        fps = (n - 1) / (self.elapsed_ms / 1000.0)
         q = self.quality
-        valid_ratio = sum(self._valid) / self.n_frames
-        hand_ratio = sum(h > 0 for h in self._hands) / self.n_frames
+        valid_ratio = sum(self._valid) / n
+        hand_ratio = sum(h > 0 for h in self._hands) / n
         problems = []
         if valid_ratio < q.min_valid_ratio:
             problems.append(f"chỉ {valid_ratio:.0%} frame hợp lệ (cần ≥ {q.min_valid_ratio:.0%}) — ngồi gọn trong khung, đủ sáng")

@@ -2,7 +2,7 @@
 
 Mặc định: xử lý mọi video tham chiếu trong từ điển đã tải bằng download_references.
 Lưu TOÀN BỘ chuỗi frame theo fps gốc (độ dài thay đổi); GĐ2 sẽ lấy mẫu lại
-theo thời gian để khớp cửa sổ 30 frame.
+theo thời gian về cửa sổ WINDOW_FRAMES (backend/keypoints/window.py).
 
     python -m data_collection.extract_videos
     python -m data_collection.extract_videos --video path/to/clip.mp4 --gloss "đồ ăn"

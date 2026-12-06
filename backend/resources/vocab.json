@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "note": "Từ điển 30 gloss, biến thể miền Nam. 'qipedc.id' = mã video trên qipedc.moet.gov.vn (video tại /videos/<id>.mp4). Hậu tố N = miền Nam; mã không có hậu tố = QIPEDC chỉ có một video, không ghi vùng miền (region = 'khong_ghi'). Mã B (Bắc) / T (Trung) bị từ chối khi nạp. 'qipedc.word' = tên mục trong từ điển QIPEDC (có thể khác gloss, ví dụ 'má (giống: mẹ)').",
   "glosses": [
     {"id": 0,  "gloss": "chào",      "slug": "chao",      "category": "chào hỏi", "qipedc": {"id": "W00489",  "word": "chào",              "region": "khong_ghi"}},
@@ -12,11 +12,11 @@
     {"id": 7,  "gloss": "mẹ",        "slug": "me",        "category": "gia đình", "qipedc": {"id": "W02110",  "word": "má (giống: mẹ)",    "region": "khong_ghi"}},
     {"id": 8,  "gloss": "ông bà",    "slug": "ong_ba",    "category": "gia đình", "qipedc": {"id": "D0151N",  "word": "ông bà",            "region": "nam"}},
     {"id": 9,  "gloss": "chị",       "slug": "chi",       "category": "gia đình", "qipedc": {"id": "W00570N", "word": "chị",               "region": "nam"}},
-    {"id": 10, "gloss": "em gái",    "slug": "em_gai",    "category": "gia đình", "qipedc": {"id": "W01350",  "word": "em gái",            "region": "khong_ghi"}},
+    {"id": 10, "gloss": "em trai",   "slug": "em_trai",   "category": "gia đình", "qipedc": {"id": "W01352N", "word": "em trai",           "region": "nam"}},
     {"id": 11, "gloss": "đồ ăn",     "slug": "do_an",     "category": "ăn uống",  "qipedc": {"id": "D0444",   "word": "đồ ăn",             "region": "khong_ghi"}},
-    {"id": 12, "gloss": "đồ uống",   "slug": "do_uong",   "category": "ăn uống",  "qipedc": {"id": "D0443",   "word": "đồ uống",           "region": "khong_ghi"}},
+    {"id": 12, "gloss": "làm việc",  "slug": "lam_viec",  "category": "hành động", "qipedc": {"id": "W01928", "word": "làm việc",          "region": "khong_ghi"}},
     {"id": 13, "gloss": "đi",        "slug": "di",        "category": "hành động", "qipedc": {"id": "W01190", "word": "đi",                "region": "khong_ghi"}},
-    {"id": 14, "gloss": "đọc sách",  "slug": "doc_sach",  "category": "hành động", "qipedc": {"id": "W01239", "word": "đọc sách",          "region": "khong_ghi"}},
+    {"id": 14, "gloss": "đi học",    "slug": "di_hoc",    "category": "hành động", "qipedc": {"id": "W01191", "word": "đi học",            "region": "khong_ghi"}},
     {"id": 15, "gloss": "giúp đỡ",   "slug": "giup_do",   "category": "hành động", "qipedc": {"id": "W01497N", "word": "giúp đỡ",          "region": "nam"}},
     {"id": 16, "gloss": "hiểu",      "slug": "hieu",      "category": "hành động", "qipedc": {"id": "W01591N", "word": "hiểu",             "region": "nam"}},
     {"id": 17, "gloss": "sức khỏe",  "slug": "suc_khoe",  "category": "trạng thái", "qipedc": {"id": "W03043", "word": "sức khỏe",         "region": "khong_ghi"}},

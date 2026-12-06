@@ -38,7 +38,8 @@ python -m pytest
 ```
 backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log lỗi, từ điển gloss
   schemas/keypoint.py      KeypointFrame
-  keypoints/               layout (bố cục), normalize (chuẩn hóa), validator (cổng xác thực)
+  keypoints/               layout (bố cục), normalize (chuẩn hóa), validator (cổng xác thực),
+                           window (cửa sổ 80 frame, đoạn ký, nội suy theo thời gian)
   validation_log.py        log lỗi xác thực JSON lines (dùng chung mọi bước)
   resources/vocab.json     30 gloss (miền Nam) + mã video QIPEDC
 data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý → xem data_collection/README.md

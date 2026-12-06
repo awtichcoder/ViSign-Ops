@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from backend.keypoints import layout as L
 from backend.keypoints.normalize import RawParts
 from backend.keypoints.validator import KeypointValidator
+from backend.keypoints.window import WINDOW_MS
 from backend.validation_log import ValidationLogger
 from backend.vocab import QipedcRef, load_vocab
 from data_collection.recorder import SampleRecorder
@@ -55,31 +56,61 @@ def test_validation_disabled_lets_bad_frames_through() -> None:
     assert v.check(RawParts(None, None, None, None), 1) is not None
 
 
-def test_recorder_accepts_and_saves(tmp_path: Path) -> None:
-    rec = SampleRecorder(n_frames=30)
-    for i in range(30):
-        done = rec.add(make_parts(seed=i), i * 50, 4 / 3)
-    assert done
+def test_recorder_records_by_duration_and_saves(tmp_path: Path) -> None:
+    rec = SampleRecorder(duration_ms=1450)
+    i = 0
+    while not rec.add(make_parts(seed=i), i * 50, 4 / 3):   # 20 FPS
+        i += 1
     res = rec.finish()
     assert res.accepted and res.raw.shape == (30, L.RAW_DIM) and abs(res.fps - 20) < 0.01
     e = load_vocab().find("vui mừng")
     meta = SampleMeta(source="self", gloss=e.gloss, gloss_id=e.id, slug=e.slug, signer_id="S01",
-                      n_frames=30, timestamps_ms=res.timestamps_ms, fps=res.fps, frame_width=640,
+                      n_frames=res.n_frames, timestamps_ms=res.timestamps_ms, fps=res.fps, frame_width=640,
                       frame_height=480, aspect=4 / 3, valid_frames=res.valid_frames,
-                      hands_detected=res.hands_detected)
+                      hands_detected=res.hands_detected, target_duration_ms=1450)
     npy = save_sample(res.raw, meta, tmp_path)
     assert npy.parent == tmp_path / "self" / "vui_mung"
     raw, meta2 = load_sample(npy)
     np.testing.assert_array_equal(raw, res.raw)
-    assert meta2.gloss == "vui mừng" and iter_samples(tmp_path) == [npy]
+    assert meta2.gloss == "vui mừng" and meta2.duration_ms == 1450 and iter_samples(tmp_path) == [npy]
+
+
+@pytest.mark.parametrize("step_ms", [33, 50, 66])   # ~30, 20, 15 FPS
+def test_recorder_same_duration_any_fps(step_ms: int) -> None:
+    rec = SampleRecorder()                            # mặc định = WINDOW_MS
+    i = 0
+    while not rec.add(make_parts(seed=i), i * step_ms, 1.0):
+        i += 1
+    res = rec.finish()
+    span = res.timestamps_ms[-1] - res.timestamps_ms[0]
+    assert WINDOW_MS <= span < WINDOW_MS + step_ms
 
 
 def test_recorder_rejects_sample_without_hands() -> None:
-    rec = SampleRecorder(n_frames=10)
+    rec = SampleRecorder(duration_ms=360)
     for i in range(10):
         rec.add(make_parts(seed=i, left=False, right=i < 3), i * 40, 1.0)
     res = rec.finish()
     assert not res.accepted and any("tay" in p for p in res.problems)
+
+
+def _meta(**kw: object) -> SampleMeta:
+    base: dict[str, object] = dict(source="self", gloss="chào", gloss_id=0, slug="chao", signer_id="S01", n_frames=3,
+                                   timestamps_ms=[0, 1000, 2000], fps=1.0, frame_width=640, frame_height=480,
+                                   aspect=4 / 3, valid_frames=[True] * 3, hands_detected=[1] * 3,
+                                   target_duration_ms=2000)
+    return SampleMeta(**{**base, **kw})
+
+
+def test_sample_meta_time_checks() -> None:
+    assert _meta().duration_ms == 2000
+    with pytest.raises(ValidationError):
+        _meta(timestamps_ms=[0, 1000, 1000])             # không tăng
+    with pytest.raises(ValidationError):
+        _meta(target_duration_ms=2667)                    # quay chưa đủ thời lượng
+    with pytest.raises(ValidationError):
+        _meta(target_duration_ms=None)                    # mẫu tự quay v2 phải ghi thời lượng
+    assert _meta(source="qipedc", target_duration_ms=None).target_duration_ms is None
 
 
 def test_vocab() -> None:

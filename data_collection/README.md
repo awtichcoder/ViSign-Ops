@@ -25,17 +25,18 @@ python -m data_collection.preview data\raw\self\vui_mung\S01_<...>.npy
 ### Phím tắt trong cửa sổ quay
 | Phím | Tác dụng |
 |---|---|
-| SPACE | bắt đầu (đếm ngược 3 s), sau đó quay liên tục: 30 frame → nghỉ 1.5 s → mẫu tiếp theo. Bấm lần nữa để tạm dừng |
+| SPACE | bắt đầu (đếm ngược 3 s), sau đó quay liên tục: mỗi mẫu 2.67 s (= cửa sổ 80 frame @30 FPS) → nghỉ 1.5 s → mẫu tiếp theo. Bấm lần nữa để tạm dừng |
 | V | xem video tham chiếu QIPEDC của từ hiện tại |
 | R | xoá mẫu vừa lưu (khi ký sai) |
 | N / P | sang từ kế tiếp / từ trước |
 | Q / ESC | thoát |
 
-Mẫu tự bị **loại và yêu cầu quay lại** nếu < 90% frame hợp lệ, < 60% frame thấy tay,
+Mẫu tự bị **loại và yêu cầu quay lại** nếu < 90% frame hợp lệ, < 40% frame thấy tay,
 hoặc FPS < 10 (`recorder.QualityConfig`).
 
 ### Mẹo để có dữ liệu tốt
 - Ngồi cách camera ~1 m, thấy từ đầu đến thắt lưng, đủ sáng, phông nền đơn giản.
+- Ký với **tốc độ tự nhiên**, gọn trong 2.67 s (thanh đỏ cuối màn hình cho biết thời gian còn lại).
 - Mỗi mẫu bắt đầu **từ tư thế nghỉ** (tay để dưới) và kết thúc về tư thế nghỉ, đúng như khi dùng thật.
 - Đa dạng hoá giữa các lượt: đổi nhẹ vị trí ngồi, khoảng cách, ánh sáng, áo.
 - Chỉ ký **biến thể miền Nam**, đúng như video tham chiếu (phím V). Nếu người ký quen một cách khác,
@@ -50,6 +51,7 @@ hoặc FPS < 10 (`recorder.QualityConfig`).
 | `record.py` | Giao diện webcam (OpenCV): đếm ngược, quay, lưu, hoàn tác |
 | `extract_videos.py` | Trích keypoint từ video (QIPEDC hoặc video bất kỳ) sang cùng định dạng |
 | `download_references.py` | Tải 30 video tham chiếu từ QIPEDC (dự phòng: bản sao SignConnect), đối chiếu tên mục với danh mục QIPEDC |
+| `sign_durations.py` | Đo thời lượng ký từng từ (tham chiếu hoặc tự quay), phân bố, độ phủ của các cỡ cửa sổ |
 | `compare_signs.py` | DTW giữa các động tác tham chiếu: tìm cặp từ dễ nhầm (đã dùng để chọn từ điển) |
 | `consent.py` | Sổ đăng ký người tham gia (mã giả danh), rút đồng ý thì xoá dữ liệu |
 | `sample_io.py` | Định dạng lưu `.npy` + `.json` (`SampleMeta`) |
@@ -62,7 +64,7 @@ Phần dùng chung với backend nằm trong `backend/`:
 ## Định dạng dữ liệu
 
 ```
-data/raw/self/<slug>/S01_20261206-174719-531.npy    float32 (30, 1605), bố cục voya1605
+data/raw/self/<slug>/S01_20261206-174719-531.npy    float32 (T, 1605), FPS gốc, T ≈ 2.67 s × FPS
 data/raw/self/<slug>/S01_20261206-174719-531.json   SampleMeta: gloss, signer, fps, timestamps, aspect,
                                                      frame hợp lệ, số tay mỗi frame…
 data/raw/qipedc/<slug>/W00489.npy                    (T, 1605), cả video tham chiếu
@@ -73,7 +75,7 @@ Chi tiết bố cục 1605 → 294 chiều: [docs/data_sources.md](../docs/data_
 ## Kiểm thử không cần webcam
 
 ```powershell
-python -m pytest                                   # 39 test: schema, chuẩn hóa, log, recorder, từ điển
+python -m pytest                                   # 52 test: schema, chuẩn hóa, cửa sổ, log, recorder, từ điển
 python -m data_collection.record --signer S01 --gloss chào --samples 3 `
     --source data\external\qipedc\videos\W00489.mp4 --headless --out $env:TEMP\rec_test
 ```
