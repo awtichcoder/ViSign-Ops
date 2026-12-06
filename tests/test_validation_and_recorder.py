@@ -140,3 +140,18 @@ def test_qipedc_ref_southern_only(ref: dict[str, str], ok: bool) -> None:
     else:
         with pytest.raises(ValidationError):
             QipedcRef(**ref)
+
+
+def test_attempts_report_what_if(tmp_path: Path) -> None:
+    from data_collection.attempts import load_attempts, log_attempt, report
+    from data_collection.recorder import QualityConfig, SampleResult
+    q = QualityConfig()
+    for hands in ([1] * 10, [1] * 5 + [0] * 5, [1] * 3 + [0] * 7):   # 100%, 50%, 30% frame thấy tay
+        res = SampleResult(raw=np.zeros((10, L.RAW_DIM), np.float32), timestamps_ms=list(range(0, 1000, 100)),
+                           valid_frames=[True] * 10, hands_detected=hands, fps=10.0,
+                           accepted=sum(h > 0 for h in hands) / 10 >= q.min_hand_ratio)
+        log_attempt(res, "S01", "chào", q, tmp_path / "a.jsonl")
+    rows = load_attempts(tmp_path / "a.jsonl")
+    assert len(rows) == 3 and sum(not r["accepted"] for r in rows) == 1
+    text = report(rows, q)
+    assert "loại 1 (33.3%)" in text and "| 60% | 2 |" in text and "| 30% | 0 |" in text

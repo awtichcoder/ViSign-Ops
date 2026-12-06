@@ -32,6 +32,7 @@ from backend.keypoints.validator import KeypointValidator
 from backend.keypoints.window import WINDOW_FRAMES, WINDOW_MS
 from backend.validation_log import ValidationLogger
 from backend.vocab import GlossEntry, load_vocab
+from data_collection.attempts import log_attempt
 from data_collection.consent import has_consent
 from data_collection.download_references import DEFAULT_OUT as REF_DIR
 from data_collection.draw import draw_parts, put_texts
@@ -163,7 +164,8 @@ def main(argv: list[str] | None = None) -> int:
 
     logger = ValidationLogger(LOG_PATH, stage="keypoint", version="data_collection", min_interval_s=1.0)
     validator = KeypointValidator(logger)
-    recorder = SampleRecorder(int(round(args.seconds * 1000)), validator, QualityConfig())
+    quality = QualityConfig()
+    recorder = SampleRecorder(int(round(args.seconds * 1000)), validator, quality)
     state = State.COUNTDOWN if args.headless else State.IDLE
     t0 = time.monotonic()
     state_until = t0 + (0 if args.headless else args.countdown)
@@ -198,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
                 recorder.reset()
             if state == State.RECORDING and recorder.add(parts, ts, w / h):
                 res = recorder.finish()
+                if not args.source:   # chỉ buổi quay webcam thật; kiểm thử bằng file video không ghi
+                    log_attempt(res, args.signer, sess.entry.gloss, quality)   # cả lượt bị loại
                 if res.accepted:
                     path = save_sample(res.raw, build_meta(res, sess.entry, args.signer, w, h, recorder.duration_ms), args.out)
                     saved.append(path)

@@ -1,0 +1,5 @@
+# GĐ2: huấn luyện và nhận dạng (cài thêm sau data_collection/requirements.txt)
+# PyTorch bản CPU (nhẹ hơn nhiều so với bản CUDA):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2          # (2.15.0+cpu)
+matplotlib>=3.8     # (3.11.2) ma trận nhầm lẫn

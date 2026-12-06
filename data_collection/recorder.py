@@ -40,6 +40,14 @@ class SampleResult:
     def n_frames(self) -> int:
         return len(self.timestamps_ms)
 
+    @property
+    def valid_ratio(self) -> float:
+        return sum(self.valid_frames) / self.n_frames if self.n_frames else 0.0
+
+    @property
+    def hand_ratio(self) -> float:
+        return sum(h > 0 for h in self.hands_detected) / self.n_frames if self.n_frames else 0.0
+
 
 class SampleRecorder:
     def __init__(

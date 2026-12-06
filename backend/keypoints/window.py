@@ -26,8 +26,16 @@ MOTION_SMOOTH = 5     # trung bình trượt (frame) để bỏ rung nhiễu
 _RAW_BLOCKS = (L.RAW_POSE, L.RAW_FACE, L.RAW_LEFT, L.RAW_RIGHT)
 
 
-def resample_sequence(raw: np.ndarray, timestamps_ms: list[int] | np.ndarray, n: int = WINDOW_FRAMES) -> np.ndarray:
-    """(T, 1605) theo timestamp bất kỳ -> (n, 1605) cách đều trên [t_đầu, t_cuối].
+def resample_sequence(
+    raw: np.ndarray,
+    timestamps_ms: list[int] | np.ndarray,
+    n: int = WINDOW_FRAMES,
+    span_ms: tuple[float, float] | None = None,
+) -> np.ndarray:
+    """(T, 1605) theo timestamp bất kỳ -> (n, 1605) cách đều trên span_ms (mặc định [t_đầu, t_cuối]).
+
+    span_ms cho phép lấy đúng một cửa sổ thời gian, ví dụ 2.67 s gần nhất (live) hoặc một
+    đoạn cắt ngẫu nhiên (tăng cường dữ liệu). Điểm nằm ngoài dữ liệu lấy frame ở biên gần nhất.
 
     Xử lý từng khối (pose, mặt, tay trái, tay phải) riêng vì khối bị thiếu được lưu là 0:
     - frame đích lấy trạng thái có/không của frame nguồn GẦN NHẤT;
@@ -45,7 +53,10 @@ def resample_sequence(raw: np.ndarray, timestamps_ms: list[int] | np.ndarray, n:
     if np.any(np.diff(t) <= 0):
         raise ValueError("timestamps_ms phải tăng dần nghiêm ngặt")
 
-    grid = np.linspace(t[0], t[-1], n)
+    a, b = span_ms if span_ms is not None else (t[0], t[-1])
+    if b <= a:
+        raise ValueError("span_ms phải có đầu < cuối")
+    grid = np.clip(np.linspace(a, b, n), t[0], t[-1])
     hi = np.clip(np.searchsorted(t, grid, side="left"), 1, len(t) - 1)
     lo = hi - 1
     w = ((grid - t[lo]) / (t[hi] - t[lo]))[:, None]

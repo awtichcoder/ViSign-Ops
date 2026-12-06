@@ -99,8 +99,13 @@ một từ mới không được dễ nhầm bằng các cặp số. Các cặp 
 muốn ↔ hiểu 0.89, đợi ↔ hai 0.81, bố mẹ ↔ bố 0.92. "ăn uống" bị loại vì động tác ghép dài khoảng 6 s.
 
 Kết quả với 30 từ cuối cùng ([sign_similarity.md](sign_similarity.md)): trung vị 2.63, nhỏ nhất 0.66.
-Mọi cặp dưới 1.0 đều là **số ↔ số**, trừ **bố ↔ hiểu 0.78**. Cả hai là từ gốc trong đề bài nên
-vẫn giữ, nhưng sẽ báo cáo riêng ở GĐ2.
+Mọi cặp dưới 1.0 đều là **số ↔ số**, trừ **bố ↔ hiểu 0.78**.
+
+> **Ngoại lệ có chủ đích:** cặp **bố ↔ hiểu (DTW 0.78)** nằm dưới ngưỡng 1.0 nhưng vẫn được giữ, vì
+> cả hai là từ gốc trong đề bài (gia đình và hành động cơ bản) và đã được người dùng xác nhận (06/12/2026).
+> Ngưỡng 1.0 chỉ áp dụng khi **chọn từ thay thế**, không dùng để loại từ gốc.
+> Ở GĐ2, tỷ lệ nhầm của **bố ↔ hiểu** và **em trai ↔ hiểu** (DTW 1.08, sát ngưỡng) được báo cáo riêng
+> theo cả hai chiều (`training/evaluate.py`, `WATCH_PAIRS`; kết quả ở `docs/gd2/`).
 
 ## 3. Định dạng lưu trữ RAW `voya1605` (trùng VOYA_VSL)
 

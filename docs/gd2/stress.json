@@ -1,0 +1,1847 @@
+{
+ "lstm-voc3-bootstrap-20261206-1930": {
+  "1.0": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bố": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mười": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": []
+  },
+  "1.5": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 0.9991666666666666,
+    "macro_f1": 0.9991665364379851
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 0.9977272727272727,
+    "macro_f1": 0.9977269175581411
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bố": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mười": {
+     "precision": 0.975609756097561,
+     "recall": 1.0,
+     "f1": 0.9876543209876543,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": [
+    {
+     "true": "bảy",
+     "pred": "mười",
+     "count": 1,
+     "in_numbers": true
+    }
+   ]
+  },
+  "2.0": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 0.9991666666666666,
+    "macro_f1": 0.999166536437985
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 0.9986842105263158,
+    "macro_f1": 0.9986840049020816
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 0.975609756097561,
+     "recall": 1.0,
+     "f1": 0.9876543209876543,
+     "support": 40
+    },
+    "bố": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mười": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": [
+    {
+     "true": "làm việc",
+     "pred": "bạn",
+     "count": 1,
+     "in_numbers": false
+    }
+   ]
+  },
+  "2.5": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 0.995,
+    "macro_f1": 0.9950097671511173
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 0.9977272727272727,
+    "macro_f1": 0.9977269175581412
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 0.993421052631579,
+    "macro_f1": 0.9934366800733667
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 0.9512195121951219,
+     "recall": 0.975,
+     "f1": 0.9629629629629629,
+     "support": 40
+    },
+    "bố": {
+     "precision": 0.975,
+     "recall": 0.975,
+     "f1": 0.975,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 0.975609756097561,
+     "recall": 1.0,
+     "f1": 0.9876543209876543,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 0.975609756097561,
+     "recall": 1.0,
+     "f1": 0.9876543209876543,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 0.975609756097561,
+     "recall": 1.0,
+     "f1": 0.9876543209876543,
+     "support": 40
+    },
+    "mười": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": [
+    {
+     "true": "mười",
+     "pred": "chín",
+     "count": 1,
+     "in_numbers": true
+    },
+    {
+     "true": "làm việc",
+     "pred": "bạn",
+     "count": 1,
+     "in_numbers": false
+    },
+    {
+     "true": "giúp đỡ",
+     "pred": "bạn",
+     "count": 1,
+     "in_numbers": false
+    },
+    {
+     "true": "em trai",
+     "pred": "bố",
+     "count": 1,
+     "in_numbers": false
+    },
+    {
+     "true": "bố",
+     "pred": "mẹ",
+     "count": 1,
+     "in_numbers": false
+    },
+    {
+     "true": "bạn",
+     "pred": "đồ ăn",
+     "count": 1,
+     "in_numbers": false
+    }
+   ]
+  }
+ },
+ "transformer-voc3-bootstrap-20261206-1930": {
+  "1.0": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bố": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mười": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": []
+  },
+  "1.5": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bố": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mười": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": []
+  },
+  "2.0": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 0.9991666666666666,
+    "macro_f1": 0.999166536437985
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 0.9977272727272727,
+    "macro_f1": 0.9977269175581411
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bố": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 0.975609756097561,
+     "recall": 1.0,
+     "f1": 0.9876543209876543,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mười": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": [
+    {
+     "true": "ba",
+     "pred": "hai",
+     "count": 1,
+     "in_numbers": true
+    }
+   ]
+  },
+  "2.5": {
+   "n_windows": 1200,
+   "n_blank_windows": 164,
+   "blank_recall": 1.0,
+   "positive_as_blank": 0.0,
+   "chung": {
+    "n": 1200,
+    "accuracy": 0.9991666666666666,
+    "macro_f1": 0.999166536437985
+   },
+   "số đếm": {
+    "n": 440,
+    "accuracy": 1.0,
+    "macro_f1": 1.0
+   },
+   "từ thường": {
+    "n": 760,
+    "accuracy": 0.9986842105263158,
+    "macro_f1": 0.9986840049020816
+   },
+   "per_class": {
+    "chào": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "vui mừng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "xin lỗi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tạm biệt": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chúng tôi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bạn": {
+     "precision": 0.975609756097561,
+     "recall": 1.0,
+     "f1": 0.9876543209876543,
+     "support": 40
+    },
+    "bố": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mẹ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ông bà": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chị": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "em trai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đồ ăn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "làm việc": {
+     "precision": 1.0,
+     "recall": 0.975,
+     "f1": 0.9873417721518987,
+     "support": 40
+    },
+    "đi": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "đi học": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "giúp đỡ": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hiểu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sức khỏe": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tháng": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "không": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "một": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "hai": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "ba": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bốn": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "năm": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "sáu": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "bảy": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "tám": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "chín": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    },
+    "mười": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 40
+    }
+   },
+   "watch_pairs": {
+    "bố → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → bố": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "em trai → hiểu": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "hiểu → em trai": {
+     "rate": 0.0,
+     "n": 40
+    }
+   },
+   "top_confusions": [
+    {
+     "true": "làm việc",
+     "pred": "bạn",
+     "count": 1,
+     "in_numbers": false
+    }
+   ]
+  }
+ }
+}

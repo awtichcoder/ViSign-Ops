@@ -21,7 +21,7 @@ webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transforme
 | Giai đoạn | Nội dung | Trạng thái |
 |---|---|---|
 | GĐ1 | Thu dữ liệu, trích keypoint, schema `KeypointFrame`, từ điển 30 từ miền Nam, cửa sổ 80 frame | ✅ xong |
-| GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng, schema `GlossPrediction`, độ trễ cửa sổ trượt | ⏳ |
+| GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng (LSTM, Transformer), schema `GlossPrediction`, độ trễ cửa sổ trượt | ✅ xong (bootstrap, chờ dữ liệu tự quay) |
 | GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ⏳ |
 | GĐ4 | Backend FastAPI + WebSocket, frontend React | ⏳ |
 | GĐ5 | Tracing, dashboard, cảnh báo | ⏳ |
@@ -69,6 +69,20 @@ python -m data_collection.compare_signs
 Trong cửa sổ quay: SPACE bắt đầu/tạm dừng, V xem video mẫu, R xoá mẫu vừa quay, N/P đổi từ, Q thoát.
 Mỗi mẫu dài 2.67 s, được nội suy về 80 frame.
 
+## Chạy GĐ2: huấn luyện và đánh giá
+
+Chi tiết ở [training/README.md](training/README.md), kết quả ở [docs/gd2/README.md](docs/gd2/README.md).
+```powershell
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r training\requirements.txt
+python -m training.train            # LSTM + Transformer -> models/recognizer/<gói>/
+python -m training.stress           # so sánh độ bền khi nhiễu tăng
+python -m training.latency --bundle models\recognizer\<gói> --stride-ms 167 --n-stable 2 --apply
+python -m data_collection.attempts  # tỷ lệ mẫu bị loại sau buổi quay
+```
+Khi chưa có mẫu tự quay, mô hình được huấn luyện ở chế độ *bootstrap* (chỉ có 30 video QIPEDC). Kết quả
+khi đó chỉ để kiểm thử kỹ thuật.
+
 ## Cấu trúc
 
 ```
@@ -78,8 +92,10 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
                            window (cửa sổ 80 frame, đoạn ký, nội suy theo thời gian)
   validation_log.py        log lỗi xác thực JSON lines (dùng chung mọi bước)
   resources/vocab.json     30 gloss (miền Nam) + mã video QIPEDC
-data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê
-training/          (GĐ2)
+  schemas/gloss.py         GlossPrediction
+  recognition/             đặc trưng, LSTM/Transformer, gói mô hình, nhận dạng trực tuyến, GlossValidator
+data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê, log lần quay
+training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhiễu, dò độ trễ
 frontend/  observability/  deployment/  experiments/   (GĐ4–7)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm
 data/  models/  logs/      sinh ra khi chạy, không commit
