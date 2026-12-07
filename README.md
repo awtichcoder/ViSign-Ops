@@ -95,6 +95,15 @@ python -m backend.compose --mock --faults bad_json,ok "bạn:0.9|hiểu:0.8"   #
 python -m backend.llm_ping                                                 # kiểm tra kết nối endpoint
 ```
 
+## Thí nghiệm GĐ7
+
+Script thí nghiệm **từ chối chạy khi `MOCK_LLM=true`**, trừ khi có cờ `--allow-mock`. Khi đó kết quả bị đánh
+dấu `llm_backend: mock`, có hậu tố `_MOCK` và không được commit.
+```powershell
+python -m experiments.exp_a_retry                # thí nghiệm A: 0 / 1 / 3 retry, có hoặc không kèm lỗi
+python -m experiments.exp_a_retry --allow-mock --faults bad_json,reinterpret,ok   # chỉ thử pipeline
+```
+
 ## Cấu trúc
 
 ```
@@ -103,7 +112,7 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
   keypoints/               layout (bố cục), normalize (chuẩn hóa), validator (cổng xác thực),
                            window (cửa sổ 80 frame, đoạn ký, nội suy theo thời gian)
   validation_log.py        log lỗi xác thực JSON lines (dùng chung mọi bước)
-  resources/vocab.json     30 gloss (miền Nam) + mã video QIPEDC
+  resources/vocab.json     30 gloss (miền Nam), mã video QIPEDC, cách viết chấp nhận, từ cấm
   schemas/gloss.py         GlossPrediction
   recognition/             đặc trưng, LSTM/Transformer, gói mô hình, nhận dạng trực tuyến, GlossValidator
   schemas/translation.py   SignTranslation (kiểm tra theo đầu vào, chống suy diễn)
@@ -113,7 +122,8 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
   llm_ping.py              kiểm tra kết nối endpoint
 data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê, log lần quay
 training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhiễu, dò độ trễ
-frontend/  observability/  deployment/  experiments/   (GĐ4–7)
+experiments/       script thí nghiệm GĐ7 (chặn chạy bằng mock nếu không có --allow-mock)
+frontend/  observability/  deployment/   (GĐ4–6)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm
 data/  models/  logs/      sinh ra khi chạy, không commit
 ```

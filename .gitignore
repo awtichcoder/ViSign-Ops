@@ -46,3 +46,6 @@ build/
 .idea/
 .vscode/
 *.log
+
+# Kết quả thí nghiệm chạy bằng mock (chỉ thử pipeline)
+experiments/results/*_MOCK*

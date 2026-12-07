@@ -4,7 +4,8 @@ Người dùng yêu cầu ngày 06/12/2026, áp dụng khi làm GĐ3.
 
 **Trạng thái (06/12/2026): đã làm xong cả bốn mục bên dưới.**
 - Prompt `v1` ở `backend/compose/prompt.py`.
-- Bảng quy tắc ở `backend/resources/gloss_rules.json`.
+- Cách viết được chấp nhận và từ cấm nằm trong file từ điển `backend/resources/vocab.json`
+  (`accepted`, `number`, `forbidden`, `forbidden_global`; đã chuyển từ `gloss_rules.json` ngày 07/12/2026).
 - Kiểm tra tự động: `tests/test_compose.py`, gồm ví dụ prompt chỉ dùng từ trong từ điển và qua được schema,
   và "vui mừng" ≠ "cảm ơn".
 

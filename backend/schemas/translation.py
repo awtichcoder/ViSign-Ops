@@ -1,54 +1,130 @@
 """Schema đầu ra của bước ghép câu bằng LLM.
 
-Hai tầng kiểm tra:
-1. Nội tại (luôn chạy): JSON đúng 4 trường, gloss thuộc từ điển, confidence trong [0, 1],
-   uncertain_glosses ⊆ glosses, câu không rỗng.
-2. Theo đầu vào (khi truyền context={"input": [(gloss, confidence), ...]}):
-   - glosses phải đúng chuỗi gloss đầu vào (cùng thứ tự);
-   - uncertain_glosses phải đúng các gloss có độ tin cậy < ngưỡng (mặc định 0.6);
-   - mỗi gloss phải xuất hiện trong câu (chính nó hoặc biến thể ở gloss_rules.json): không bỏ ý;
-   - câu không chứa khái niệm bị cấm suy diễn, ví dụ "vui mừng" không được thành "cảm ơn".
+Hai nhóm lỗi (ghi log và thống kê riêng, xem `error_category`):
 
-Mỗi lỗi có `type` riêng (gloss_mismatch, uncertain_mismatch, gloss_missing_in_sentence,
-reinterpretation, ...) để log và thống kê theo loại lỗi.
+1. format: JSON hỏng, sai kiểu, thiếu/thừa trường, gloss ngoài từ điển, confidence ngoài [0, 1],
+   uncertain_glosses không thuộc glosses. Khi có context={"input": [(gloss, confidence), ...]}:
+   glosses phải chép đúng chuỗi đầu vào và uncertain_glosses đúng các gloss < ngưỡng (0.6).
+   Đây là so khớp giá trị trường, máy kiểm được tuyệt đối, nên thuộc nhóm format.
+2. semantic (chỉ khi context có "input" và "semantic" khác False, tức VALIDATION_LEVEL=format+semantic):
+   - gloss_missing_in_sentence: mỗi gloss phải có trong câu, dạng chính nó hoặc cách viết được chấp nhận
+     (`accepted` trong vocab.json; chữ số cho gloss số đếm; chuỗi số ghép "mười hai" = "12");
+   - reinterpretation: câu không chứa khái niệm bị cấm (`forbidden`, `forbidden_global` trong vocab.json),
+     ví dụ "vui mừng" không được thành "cảm ơn".
+   So khớp không phân biệt hoa/thường và vị trí dấu thanh ("khỏe" = "khoẻ").
 """
 
 from __future__ import annotations
 
-import json
 import re
 import unicodedata
+from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
-from backend.vocab import load_vocab, normalize_text
+from backend.vocab import fold_tone, load_vocab, match_key
 
-RULES_PATH = Path(__file__).resolve().parents[1] / "resources" / "gloss_rules.json"
 UNCERTAIN_BELOW = 0.6
 MAX_SENTENCE_CHARS = 300
 
+ValidationLevel = Literal["format", "format+semantic"]
+ErrorCategory = Literal["format", "semantic", "call"]
+SEMANTIC_ERRORS = frozenset({"gloss_missing_in_sentence", "reinterpretation"})
+
+
+def error_category(error_type: str) -> ErrorCategory:
+    """format (JSON/kiểu/trường) | semantic (thiếu gloss, suy diễn ý cấm) | call (lỗi gọi LLM: mạng/HTTP)."""
+    if error_type.startswith("llm_"):
+        return "call"
+    return "semantic" if error_type in SEMANTIC_ERRORS else "format"
+
+
+Phrase = tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class GlossRules:
+    accepted: dict[str, tuple[Phrase, ...]]     # gloss -> các cụm từ (đã fold) được chấp nhận trong câu
+    forbidden: dict[str, tuple[Phrase, ...]]    # gloss -> khái niệm cấm khi gloss này có trong đầu vào
+    forbidden_global: tuple[Phrase, ...]
+    number: dict[str, int]                      # gloss số đếm -> giá trị
+
+
+def _phrase(text: str) -> Phrase:
+    return tuple(match_key(text).split())
+
 
 @lru_cache(maxsize=1)
-def load_rules() -> tuple[dict[str, list[str]], dict[str, list[str]]]:
-    data = json.loads(RULES_PATH.read_text(encoding="utf-8"))
-    surface = {normalize_text(k): [normalize_text(x) for x in v] for k, v in data["surface"].items()}
-    forbidden = {normalize_text(k) if k != "_global" else k: [normalize_text(x) for x in v]
-                 for k, v in data["forbidden"].items()}
-    return surface, forbidden
+def load_rules() -> GlossRules:
+    """Đọc từ vocab.json (file từ điển); không hard-code trong code."""
+    v = load_vocab()
+    accepted, forbidden, number = {}, {}, {}
+    for e in v.glosses:
+        forms = [e.gloss, *e.accepted] + ([str(e.number)] if e.number is not None else [])
+        accepted[e.gloss] = tuple(dict.fromkeys(_phrase(f) for f in forms))
+        forbidden[e.gloss] = tuple(_phrase(f) for f in e.forbidden)
+        if e.number is not None:
+            number[e.gloss] = e.number
+    return GlossRules(accepted, forbidden, tuple(_phrase(f) for f in v.forbidden_global), number)
 
 
 def syllables(text: str) -> list[str]:
-    """Tách câu thành âm tiết/chữ số (chữ thường, NFC), bỏ dấu câu."""
-    return re.findall(r"[^\W_]+", unicodedata.normalize("NFC", text).lower())
+    """Tách câu thành âm tiết/chữ số (chữ thường, không phân biệt vị trí dấu thanh), bỏ dấu câu."""
+    return [fold_tone(t) for t in re.findall(r"[^\W_]+", unicodedata.normalize("NFC", text).lower())]
 
 
-def contains_phrase(tokens: list[str], phrase: str) -> bool:
-    p = phrase.split()
-    return any(tokens[i: i + len(p)] == p for i in range(len(tokens) - len(p) + 1))
+def contains_phrase(tokens: list[str], phrase: Phrase | str) -> bool:
+    p = _phrase(phrase) if isinstance(phrase, str) else phrase
+    return any(tuple(tokens[i: i + len(p)]) == p for i in range(len(tokens) - len(p) + 1))
+
+
+def numeral(values: list[int]) -> str | None:
+    """Chuỗi gloss số liền nhau -> chữ số. [10, 2] -> "12", [2, 10] -> "20", [2, 10, 3] -> "23",
+    [1, 2, 3] -> "123" (đọc từng chữ số). Trả None nếu không ghép được rõ ràng."""
+    if len(values) < 2:
+        return None
+    if values.count(10) == 1:
+        i = values.index(10)
+        before, after = values[:i], values[i + 1:]
+        if len(before) > 1 or len(after) > 1 or (before and before[0] == 0) or (after and after[0] == 10):
+            return None
+        return str((before[0] if before else 1) * 10 + (after[0] if after else 0))
+    if 10 in values:
+        return None
+    return "".join(str(x) for x in values)
+
+
+def missing_glosses(glosses: list[str], sentence: str, rules: GlossRules | None = None) -> list[str]:
+    r = rules or load_rules()
+    tokens = syllables(sentence)
+    covered: set[int] = set()
+    # chuỗi gloss số liền nhau có thể viết thành một số: "mười" + "hai" -> "12"
+    i = 0
+    while i < len(glosses):
+        j = i
+        while j < len(glosses) and glosses[j] in r.number:
+            j += 1
+        if j - i >= 2:
+            num = numeral([r.number[g] for g in glosses[i:j]])
+            if num is not None and num in tokens:
+                covered.update(range(i, j))
+        i = max(j, i + 1)
+    out = [g for k, g in enumerate(glosses)
+           if k not in covered and not any(contains_phrase(tokens, p) for p in r.accepted.get(g, (_phrase(g),)))]
+    return list(dict.fromkeys(out))
+
+
+def forbidden_hits(glosses: list[str], sentence: str, rules: GlossRules | None = None) -> list[str]:
+    r = rules or load_rules()
+    tokens = syllables(sentence)
+    allowed = {p for g in glosses for p in r.accepted.get(g, ())}
+    banned = set(r.forbidden_global)
+    for g in glosses:
+        banned.update(r.forbidden.get(g, ()))
+    return sorted(" ".join(b) for b in banned if b not in allowed and contains_phrase(tokens, b))
 
 
 def _canonical_gloss(v: object) -> str:
@@ -91,10 +167,11 @@ class SignTranslation(BaseModel):
                                       {"x": extra})
         ctx: dict[str, Any] = info.context or {}
         if "input" in ctx:
-            self._check_against_input(ctx["input"], float(ctx.get("uncertain_below", UNCERTAIN_BELOW)))
+            self._check_against_input(ctx["input"], float(ctx.get("uncertain_below", UNCERTAIN_BELOW)),
+                                      semantic=bool(ctx.get("semantic", True)))
         return self
 
-    def _check_against_input(self, items: list[tuple[str, float]], below: float) -> None:
+    def _check_against_input(self, items: list[tuple[str, float]], below: float, semantic: bool = True) -> None:
         want = [_canonical_gloss(g) for g, _ in items]
         if self.glosses != want:
             raise PydanticCustomError("gloss_mismatch", "glosses phải đúng chuỗi đầu vào {want}, nhận {got}",
@@ -104,19 +181,14 @@ class SignTranslation(BaseModel):
             raise PydanticCustomError("uncertain_mismatch",
                                       "uncertain_glosses phải là các gloss có độ tin cậy < {b}: {want}",
                                       {"b": below, "want": sorted(want_unc)})
-        surface, forbidden = load_rules()
-        tokens = syllables(self.sentence_vi)
-        missing = [g for g in dict.fromkeys(want)
-                   if not any(contains_phrase(tokens, s) for s in surface.get(normalize_text(g), [normalize_text(g)]))]
+        if not semantic:
+            return
+        missing = missing_glosses(want, self.sentence_vi)
         if missing:
             raise PydanticCustomError("gloss_missing_in_sentence",
-                                      "câu thiếu ý của gloss {m}: phải dùng chính từ đó (hoặc biến thể của nó)",
+                                      "câu thiếu ý của gloss {m}: phải dùng chính từ đó (hoặc cách viết được chấp nhận)",
                                       {"m": missing})
-        allowed = {s for g in want for s in surface.get(normalize_text(g), [normalize_text(g)])}
-        banned = list(forbidden.get("_global", []))
-        for g in want:
-            banned += forbidden.get(normalize_text(g), [])
-        hits = sorted({b for b in banned if b not in allowed and contains_phrase(tokens, b)})
+        hits = forbidden_hits(want, self.sentence_vi)
         if hits:
             raise PydanticCustomError("reinterpretation",
                                       "câu có từ {h} không có trong gloss đầu vào: không suy diễn sang nghĩa khác",

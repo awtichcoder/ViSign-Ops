@@ -1,6 +1,6 @@
 """Bộ nhớ đệm kết quả ghép câu: cùng chuỗi gloss thì trả kết quả đã lưu, không gọi lại LLM.
 
-Khóa = (phiên bản prompt, model, chuỗi gloss, các gloss "không chắc"). Đổi prompt, đổi model hoặc
+Khóa = (phiên bản prompt, model, mức xác thực, chuỗi gloss, các gloss "không chắc"). Đổi prompt, đổi model, đổi mức xác thực hoặc
 độ tin cậy vượt qua ngưỡng 0.6 thì là khóa khác. Chỉ lưu kết quả LLM đã qua xác thực (không lưu fallback).
 Tùy chọn ghi ra file JSON (COMPOSE_CACHE_PATH) để giữ qua các lần chạy.
 """
@@ -19,10 +19,11 @@ from backend.schemas.translation import SignTranslation
 from backend.vocab import normalize_text
 
 
-def cache_key(prompt_version: str, model: str, items: Sequence[tuple[str, float]], uncertain_below: float) -> str:
+def cache_key(prompt_version: str, model: str, items: Sequence[tuple[str, float]], uncertain_below: float,
+              validation_level: str = "format+semantic") -> str:
     glosses = [normalize_text(g) for g, _ in items]
     unsure = [i for i, (_, c) in enumerate(items) if c < uncertain_below]
-    return json.dumps([prompt_version, model, glosses, unsure], ensure_ascii=False)
+    return json.dumps([prompt_version, model, validation_level, glosses, unsure], ensure_ascii=False)
 
 
 class TranslationCache:

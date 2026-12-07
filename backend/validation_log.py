@@ -4,6 +4,8 @@ Mỗi dòng là một lỗi:
     {"ts": "...", "stage": "keypoint", "version": "v1", "attempt": null,
      "error_type": "too_short", "field": "left_hand", "message": "...",
      "raw_output": {...}, "suppressed": 0}
+Bước ghép câu thêm các trường cố định (`context`): llm_backend (mock|real), model, prompt_version,
+validation_level; và `category` (format|semantic|call) cho từng lỗi.
 
 - Lỗi Pydantic được tách thành từng dòng theo từng trường bị lỗi.
 - Chống ngập log: với bước chạy theo frame (30 lần/giây), có thể đặt
@@ -44,10 +46,12 @@ class ValidationLogger:
         stage: str,
         version: str = "v1",
         min_interval_s: float = 0.0,
+        context: dict[str, Any] | None = None,
     ) -> None:
         self.path = Path(path)
         self.stage = stage
         self.version = version
+        self.context = dict(context or {})      # trường cố định ghi vào mọi dòng (vd. llm_backend, model)
         self.min_interval_s = min_interval_s
         self.counts: Counter[tuple[str, str]] = Counter()
         self._last_write: dict[tuple[str, str], float] = {}
@@ -70,6 +74,7 @@ class ValidationLogger:
         message: str,
         raw_output: Any = None,
         attempt: int | None = None,
+        category: str | None = None,
     ) -> None:
         key = (error_type, field)
         now = time.monotonic()
@@ -83,7 +88,9 @@ class ValidationLogger:
                 "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                 "stage": self.stage,
                 "version": self.version,
+                **self.context,
                 "attempt": attempt,
+                **({"category": category} if category is not None else {}),
                 "error_type": error_type,
                 "field": field,
                 "message": message,

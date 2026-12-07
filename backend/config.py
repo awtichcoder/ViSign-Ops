@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     compose_cache_size: int = Field(default=512, ge=0)
     compose_cache_path: Path | None = None                 # đặt để giữ cache qua các lần chạy
     compose_log_path: Path = ROOT / "logs" / "compose_validation.jsonl"
+    # format = chỉ kiểm JSON/kiểu/trường; format+semantic = thêm kiểm câu đủ gloss và không suy diễn ý cấm
+    validation_level: Literal["format", "format+semantic"] = "format+semantic"
 
     # --- chi phí ước tính (USD / 1 triệu token). 0 = chưa biết giá -> chi phí ghi 0 ------------
     llm_price_input_per_1m: float = Field(default=0.0, ge=0.0)

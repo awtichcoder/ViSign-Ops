@@ -138,6 +138,11 @@ class LLMClient:
         return cls(OpenAIBackend(s, http_client=http_client), s)
 
     @property
+    def backend_kind(self) -> str:
+        """"mock" | "real": ghi vào mọi log và trace để không lẫn số liệu giả lập với số liệu thật."""
+        return "mock" if self.backend.name == "mock" else "real"
+
+    @property
     def model(self) -> str:
         return "mock" if self.backend.name == "mock" else str(self.settings.openai_model)
 

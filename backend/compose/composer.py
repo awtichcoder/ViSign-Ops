@@ -7,6 +7,10 @@ Thứ tự xử lý (tiết kiệm token trước, rồi mới gọi LLM):
    ghi log từng lỗi (JSON lines), retry tối đa max_retries lần, mỗi lần gửi kèm đầu ra lỗi
    + thông báo lỗi ngắn (hoặc không kèm, cho thí nghiệm A).                         source="llm"
 4. vẫn lỗi, hoặc lỗi gọi API (mạng/HTTP) -> fallback: nối gloss theo luật.          source="fallback"
+
+Mức xác thực (VALIDATION_LEVEL): "format" chỉ kiểm JSON/kiểu/trường; "format+semantic" (mặc định) thêm kiểm
+câu đủ gloss và không suy diễn ý cấm. Mọi dòng log và `trace_attributes()` đều ghi llm_backend (mock|real),
+model, prompt_version, validation_level; lỗi được chia nhóm format | semantic | call.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from backend.compose.prompt import PROMPT_VERSION, first_messages, retry_message
 from backend.config import Settings, get_settings
 from backend.llm.client import LLMClient, LLMError, LLMResult
 from backend.schemas.gloss import GlossPrediction
-from backend.schemas.translation import SignTranslation, error_items
+from backend.schemas.translation import SignTranslation, ValidationLevel, error_category, error_items
 from backend.validation_log import ValidationLogger
 from backend.vocab import normalize_text
 
@@ -40,6 +44,31 @@ class ComposeResult:
     calls: list[LLMResult] = field(default_factory=list)
     errors: list[tuple[int, str, str, str]] = field(default_factory=list)   # (lần thử, loại, trường, thông báo)
     latency_ms: float = 0.0
+    # nhãn chạy: ghi vào log và trace để tách số liệu mock khỏi số liệu thật
+    llm_backend: str = ""               # "mock" | "real"
+    model: str = ""
+    prompt_version: str = ""
+    validation_level: str = ""
+
+    def error_counts(self) -> dict[str, int]:
+        out = {"format": 0, "semantic": 0, "call": 0}
+        for _, typ, _, _ in self.errors:
+            out[error_category(typ)] += 1
+        return out
+
+    def trace_attributes(self) -> dict[str, object]:
+        """Thuộc tính gắn vào span ghép câu (GĐ5). Không chứa khóa hay header."""
+        counts = self.error_counts()
+        return {
+            "llm.backend": self.llm_backend, "llm.model": self.model,
+            "compose.prompt_version": self.prompt_version, "compose.validation_level": self.validation_level,
+            "compose.source": self.source, "compose.attempts": self.attempts,
+            "compose.first_pass_ok": self.first_pass_ok, "compose.schema_valid": self.schema_valid,
+            "compose.errors.format": counts["format"], "compose.errors.semantic": counts["semantic"],
+            "compose.errors.call": counts["call"],
+            "llm.tokens.input": self.input_tokens, "llm.tokens.output": self.output_tokens,
+            "llm.cost_usd": self.cost_usd, "compose.latency_ms": round(self.latency_ms, 2),
+        }
 
     @property
     def attempts(self) -> int:
@@ -89,6 +118,7 @@ class SentenceComposer:
         max_retries: int | None = None,
         retry_with_error: bool | None = None,
         prompt_version: str = PROMPT_VERSION,
+        validation_level: ValidationLevel | None = None,
     ) -> None:
         s = settings or get_settings()
         self.client = client
@@ -97,9 +127,17 @@ class SentenceComposer:
         self.max_retries = s.compose_max_retries if max_retries is None else max_retries
         self.retry_with_error = s.compose_retry_with_error if retry_with_error is None else retry_with_error
         self.prompt_version = prompt_version
+        self.validation_level: ValidationLevel = validation_level or s.validation_level
         self.cache = cache if cache is not None else TranslationCache(s.compose_cache_size, s.compose_cache_path)
         self.logger = logger if logger is not None else ValidationLogger(Path(s.compose_log_path), stage="compose",
                                                                          version=prompt_version)
+        # mọi dòng log của bước ghép câu mang nhãn backend/model/prompt/mức xác thực (kể cả logger truyền vào)
+        self.logger.context.update(self.run_labels)
+
+    @property
+    def run_labels(self) -> dict[str, str]:
+        return {"llm_backend": self.client.backend_kind, "model": self.client.model,
+                "prompt_version": self.prompt_version, "validation_level": self.validation_level}
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None, **kwargs: object) -> "SentenceComposer":
@@ -115,10 +153,13 @@ class SentenceComposer:
         if len(items) == 1:
             res = self._single(items)
         else:
-            key = cache_key(self.prompt_version, self.client.model, items, self.below)
+            key = cache_key(self.prompt_version, self.client.model, items, self.below, self.validation_level)
             hit = self.cache.get(key)
             res = ComposeResult(hit, "cache") if hit is not None else self._call_llm(items, key)
         res.latency_ms = (time.perf_counter() - t0) * 1000
+        labels = self.run_labels
+        res.llm_backend, res.model = labels["llm_backend"], labels["model"]
+        res.prompt_version, res.validation_level = labels["prompt_version"], labels["validation_level"]
         return res
 
     def _single(self, items: list[tuple[str, float]]) -> ComposeResult:
@@ -132,7 +173,7 @@ class SentenceComposer:
             return self._fallback(items, errors=[(0, *x) for x in error_items(e)])
 
     def _call_llm(self, items: list[tuple[str, float]], key: str) -> ComposeResult:
-        ctx = {"input": items, "uncertain_below": self.below}
+        ctx = {"input": items, "uncertain_below": self.below, "semantic": self.validation_level == "format+semantic"}
         calls: list[LLMResult] = []
         errors: list[tuple[int, str, str, str]] = []
         messages = first_messages(items, self.below)
@@ -141,7 +182,8 @@ class SentenceComposer:
                 call = self.client.complete(messages, json_mode=True)
             except LLMError as e:
                 errors.append((attempt, f"llm_{e.kind}", "__call__", e.message))
-                self.logger.log(f"llm_{e.kind}", "__call__", e.message, raw_output=None, attempt=attempt)
+                self.logger.log(f"llm_{e.kind}", "__call__", e.message, raw_output=None, attempt=attempt,
+                                category="call")
                 break                       # lỗi mạng/HTTP: SDK đã retry ở tầng HTTP -> fallback luôn
             calls.append(call)
             try:
@@ -172,4 +214,4 @@ class SentenceComposer:
 
     def _log(self, e: ValidationError, raw: object, attempt: int | None) -> None:
         for typ, fld, msg in error_items(e):
-            self.logger.log(typ, fld, msg, raw_output=raw, attempt=attempt)
+            self.logger.log(typ, fld, msg, raw_output=raw, attempt=attempt, category=error_category(typ))

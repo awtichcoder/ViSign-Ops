@@ -55,6 +55,9 @@ class GlossEntry(BaseModel):
     gloss: str = Field(min_length=1)
     slug: str = Field(pattern=r"^[a-z0-9_]+$")  # tên thư mục an toàn (ASCII)
     category: str
+    number: int | None = Field(default=None, ge=0, le=10)   # gloss số đếm: chữ số cũng được chấp nhận trong câu
+    accepted: list[str] = Field(default_factory=list)      # cách viết khác được chấp nhận trong câu (ngoài gloss)
+    forbidden: list[str] = Field(default_factory=list)     # khái niệm khác LLM hay suy diễn sang: cấm trong câu
     qipedc: QipedcRef
 
 
@@ -63,6 +66,7 @@ class Vocabulary(BaseModel):
 
     version: int
     note: str = ""
+    forbidden_global: list[str] = Field(default_factory=list)   # cấm trong mọi câu, trừ khi là gloss đầu vào
     glosses: list[GlossEntry]
 
     def model_post_init(self, _ctx: object) -> None:
@@ -81,15 +85,14 @@ class Vocabulary(BaseModel):
     def find(self, key: str) -> GlossEntry:
         """Tìm theo gloss (có dấu) hoặc slug. Ném KeyError nếu không có."""
         k = normalize_text(key)
+        folded = match_key(key)
         for g in self.glosses:
-            if normalize_text(g.gloss) == k or g.slug == k:
+            if normalize_text(g.gloss) == k or g.slug == k or match_key(g.gloss) == folded:
                 return g
         raise KeyError(f"'{key}' không có trong từ điển")
 
     def __contains__(self, gloss: object) -> bool:
-        return isinstance(gloss, str) and normalize_text(gloss) in {
-            normalize_text(g.gloss) for g in self.glosses
-        }
+        return isinstance(gloss, str) and match_key(gloss) in {match_key(g.gloss) for g in self.glosses}
 
     def __len__(self) -> int:
         return len(self.glosses)
@@ -98,6 +101,26 @@ class Vocabulary(BaseModel):
 def normalize_text(s: str) -> str:
     """NFC + lower + bỏ khoảng trắng thừa: tránh lệch do cách gõ dấu (NFD/NFC)."""
     return " ".join(unicodedata.normalize("NFC", s).lower().split())
+
+
+# dấu thanh (huyền, sắc, ngã, hỏi, nặng) ở dạng tổ hợp NFD
+_TONE_MARKS = frozenset("̣̀́̃̉")
+
+
+def fold_tone(word: str) -> str:
+    """Bỏ khác biệt vị trí dấu thanh trong một âm tiết: "khỏe" == "khoẻ", "hòa" == "hoà", "thủy" == "thuỷ".
+
+    Tách dấu thanh ra, giữ các dấu khác (mũ, trăng, móc) tại chỗ, rồi đặt dấu thanh cuối âm tiết.
+    Kết quả chỉ dùng để SO SÁNH, không để hiển thị.
+    """
+    d = unicodedata.normalize("NFD", word.lower())
+    tones = "".join(c for c in d if c in _TONE_MARKS)
+    return unicodedata.normalize("NFC", "".join(c for c in d if c not in _TONE_MARKS)) + tones
+
+
+def match_key(s: str) -> str:
+    """Khóa so khớp: chữ thường, NFC, bỏ khoảng trắng thừa, không phân biệt vị trí dấu thanh."""
+    return " ".join(fold_tone(w) for w in normalize_text(s).split())
 
 
 @lru_cache(maxsize=4)

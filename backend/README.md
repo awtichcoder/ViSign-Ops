@@ -50,22 +50,29 @@ Mỗi bước bên dưới đều nhằm tiết kiệm token trước khi phải
 | LLM + `SignTranslation` | xác thực; lỗi thì retry tối đa 3 lần, gửi kèm đầu ra lỗi và thông báo ngắn | có |
 | fallback | vẫn lỗi sau 3 lần retry, hoặc lỗi mạng/HTTP: nối gloss theo luật, confidence thấp | — |
 
-**`SignTranslation`** (`schemas/translation.py`) kiểm tra hai tầng:
-- Nội tại:
-  - đủ đúng 4 trường, không có trường thừa;
-  - gloss thuộc từ điển;
-  - `confidence` là số trong [0, 1], không nhận chuỗi;
-  - `uncertain_glosses` ⊆ `glosses`.
-- So với đầu vào:
-  - `glosses` đúng chuỗi đầu vào, đúng thứ tự;
-  - `uncertain_glosses` đúng các gloss có độ tin cậy < 0.6;
-  - mỗi gloss xuất hiện trong câu (chính nó hoặc biến thể của nó: "má" cho "mẹ", "5" cho "năm"…);
-  - câu không chứa khái niệm bị cấm suy diễn ("cảm ơn", "ngày mai"…).
+**`SignTranslation`** (`schemas/translation.py`) chia lỗi thành hai nhóm:
 
-  Bảng biến thể và bảng từ cấm nằm ở `resources/gloss_rules.json`.
+| nhóm | lỗi | luôn chạy? |
+|---|---|---|
+| **format** (JSON/kiểu/trường) | JSON hỏng; thiếu hoặc thừa trường; gloss ngoài từ điển; `confidence` không phải số trong [0, 1]; `uncertain_glosses` ⊄ `glosses`; `glosses` không chép đúng chuỗi đầu vào; `uncertain_glosses` không đúng các gloss < 0.6 | có |
+| **semantic** (nghĩa của câu) | `gloss_missing_in_sentence`: câu thiếu ý của một gloss; `reinterpretation`: câu có khái niệm bị cấm ("cảm ơn", "ngày mai"…) | chỉ khi `VALIDATION_LEVEL=format+semantic` (mặc định) |
 
-**Log lỗi xác thực:** `logs/compose_validation.jsonl`, mỗi lỗi một dòng gồm thời điểm, phiên bản prompt,
-lần thử, loại lỗi, trường bị lỗi và đầu ra gốc.
+Lỗi gọi API (mạng/HTTP) thuộc nhóm thứ ba, `call`.
+
+Cách viết được chấp nhận nằm trong **file từ điển** `resources/vocab.json`, không hard-code:
+- `accepted` của từng gloss: "má" cho "mẹ", "ăn"/"món ăn" cho "đồ ăn", "khỏe" cho "sức khỏe", "tháng sau" cho "tháng"…
+- `number`: gloss số đếm được chấp nhận cả chữ và chữ số ("hai" hoặc "2"). Chuỗi số liền nhau được ghép
+  thành một số ("mười" + "hai" = "12", "hai" + "mười" = "20").
+- `forbidden` của từng gloss và `forbidden_global`: khái niệm hay bị suy diễn sang, cấm xuất hiện trong câu.
+
+So khớp không phân biệt hoa/thường và vị trí dấu thanh ("khỏe" = "khoẻ").
+
+**Log lỗi xác thực:** `logs/compose_validation.jsonl`, mỗi lỗi một dòng gồm:
+- thời điểm, lần thử;
+- `category` (format | semantic | call), loại lỗi, trường bị lỗi, đầu ra gốc;
+- nhãn chạy: `llm_backend` (mock | real), `model`, `prompt_version`, `validation_level`.
+
+Các nhãn chạy này cũng có trong `ComposeResult.trace_attributes()`, sẽ được gắn vào span ở GĐ5.
 
 **Prompt:** `compose/prompt.py`, phiên bản `v1`. Prompt ngắn, có đúng 1 ví dụ, chỉ dùng từ trong từ điển 30 từ
 (có test kiểm tra), và có quy tắc *"vui mừng" không được dịch thành "cảm ơn"*.

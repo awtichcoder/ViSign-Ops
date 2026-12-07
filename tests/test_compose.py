@@ -16,9 +16,10 @@ from backend.config import Settings
 from backend.llm.client import LLMClient
 from backend.llm.mock import MockBackend
 from backend.schemas.gloss import GlossPrediction
-from backend.schemas.translation import SignTranslation, error_items, load_rules
+from backend.schemas.translation import (SignTranslation, error_category, error_items, load_rules, numeral,
+                                         syllables)
 from backend.validation_log import ValidationLogger
-from backend.vocab import load_vocab, normalize_text
+from backend.vocab import load_vocab, match_key
 
 ITEMS = [("chúng tôi", 0.95), ("đi học", 0.90), ("ba", 0.88), ("tháng", 0.55)]
 
@@ -96,12 +97,87 @@ def test_error_items_give_field_for_root_errors() -> None:
     assert ("uncertain_mismatch", "uncertain_glosses") in {(t, f) for t, f, _ in error_items(ei.value)}
 
 
-def test_rules_cover_whole_vocab() -> None:
-    surface, forbidden = load_rules()
-    labels = {normalize_text(g) for g in load_vocab().labels}
-    assert set(surface) == labels
-    assert all(normalize_text(g) in surface[normalize_text(g)] for g in labels)   # chính gloss luôn được chấp nhận
-    assert set(forbidden) - {"_global"} <= labels
+def test_rules_come_from_vocab_file_and_cover_it() -> None:
+    rules = load_rules()
+    labels = load_vocab().labels
+    assert set(rules.accepted) == set(labels)
+    assert all(tuple(match_key(g).split()) in rules.accepted[g] for g in labels)          # chính gloss luôn được chấp nhận
+    assert set(rules.forbidden) <= set(labels) and rules.forbidden_global
+    assert rules.number["hai"] == 2 and ("2",) in rules.accepted["hai"]     # số đếm: tự chấp nhận chữ số
+    assert not (Path("backend/resources/gloss_rules.json").exists())      # không còn file luật riêng
+
+
+def test_tone_placement_and_case_folding() -> None:
+    assert syllables("SỨC KHOẺ") == syllables("sức khỏe")
+    assert load_vocab().find("sức khoẻ").gloss == "sức khỏe"
+    assert numeral([10, 2]) == "12" and numeral([2, 10]) == "20" and numeral([2, 10, 3]) == "23"
+    assert numeral([10, 5]) == "15" and numeral([1, 2, 3]) == "123" and numeral([10, 10]) is None
+
+
+def sem(items: list[tuple[str, float]], sentence: str, level: str = "format+semantic") -> SignTranslation:
+    data = {"glosses": [g for g, _ in items], "sentence_vi": sentence, "confidence": 0.8,
+            "uncertain_glosses": [g for g, c in items if c < 0.6]}
+    return SignTranslation.model_validate(data, context={"input": items, "semantic": level == "format+semantic"})
+
+
+def _g(*glosses: str) -> list[tuple[str, float]]:
+    return [(g, 0.9) for g in glosses]
+
+
+# Câu ĐÚNG nhưng dùng cách viết khác gloss: phải được chấp nhận
+CORRECT_VARIANTS = [
+    (_g("hai", "tháng"), "Đã 2 tháng rồi."),                         # chữ số
+    (_g("mười", "hai", "tháng"), "12 tháng."),                        # chuỗi số ghép thành một số
+    (_g("mười", "năm", "tháng"), "Mười lăm tháng."),                  # năm -> lăm
+    (_g("hai", "mười", "tháng"), "Hai mươi tháng."),                  # mười -> mươi
+    (_g("bốn", "tháng"), "Tháng tư."),                                # bốn -> tư
+    (_g("mẹ", "đồ ăn"), "Má nấu món ăn."),                            # mẹ -> má, đồ ăn -> món ăn
+    (_g("chúng tôi", "đồ ăn"), "Chúng tôi ăn cơm."),                  # đồ ăn -> ăn
+    (_g("sức khỏe", "bố"), "Ba khoẻ không?"),                         # sức khỏe -> khoẻ (dấu kiểu cũ), bố -> ba
+    (_g("mẹ", "sức khỏe"), "MẸ CÓ KHỎE KHÔNG?"),                      # chữ hoa
+    (_g("tháng", "làm việc"), "Tháng sau tôi đi làm."),               # tháng sau; làm việc -> đi làm
+    (_g("vui mừng", "bạn"), "Mừng quá, gặp bạn rồi!"),                # vui mừng -> mừng
+    (_g("giúp đỡ", "chị"), "Chị giúp em nhé."),                       # giúp đỡ -> giúp
+    (_g("chào", "ông bà"), "Xin chào ông bà."),
+]
+
+# Câu SAI THẬT: đổi nghĩa, thiếu ý hoặc thêm ý: phải bị chặn ở tầng semantic
+WRONG = [
+    (_g("vui mừng", "bạn"), "Cảm ơn bạn.", "gloss_missing_in_sentence"),            # suy diễn vui mừng -> cảm ơn
+    (_g("hai", "tháng"), "3 tháng.", "gloss_missing_in_sentence"),                  # sai số
+    (_g("mười", "hai", "tháng"), "21 tháng.", "gloss_missing_in_sentence"),         # ghép số sai thứ tự
+    (_g("bố", "sức khỏe"), "Mẹ khỏe không?", "gloss_missing_in_sentence"),          # đổi người
+    (_g("tháng", "đi học"), "Tháng này đi học, ngày mai nghỉ.", "reinterpretation"),  # thêm ý "ngày mai"
+    (_g("chúng tôi", "giúp đỡ", "bạn"), "Chúng tôi giúp bạn, cảm ơn nhiều.", "reinterpretation"),
+]
+
+
+@pytest.mark.parametrize("items, sentence", CORRECT_VARIANTS)
+def test_semantic_accepts_variant_spellings(items: list[tuple[str, float]], sentence: str) -> None:
+    sem(items, sentence)
+
+
+@pytest.mark.parametrize("items, sentence, err", WRONG)
+def test_semantic_rejects_truly_wrong(items: list[tuple[str, float]], sentence: str, err: str) -> None:
+    with pytest.raises(ValidationError) as ei:
+        sem(items, sentence)
+    assert types(ei) == {err} and error_category(err) == "semantic"
+
+
+@pytest.mark.parametrize("items, sentence, err", WRONG)
+def test_format_level_skips_semantic_but_keeps_format(items: list[tuple[str, float]], sentence: str,
+                                                      err: str) -> None:
+    sem(items, sentence, level="format")                         # câu sai nghĩa vẫn qua ở mức format
+    with pytest.raises(ValidationError) as ei:                     # nhưng lỗi trường vẫn bị chặn
+        SignTranslation.model_validate({"glosses": ["bạn"], "sentence_vi": sentence, "confidence": 0.8,
+                                        "uncertain_glosses": []}, context={"input": items, "semantic": False})
+    assert error_category(next(iter(types(ei)))) == "format"
+
+
+def test_error_categories() -> None:
+    assert error_category("json_invalid") == "format" and error_category("extra_forbidden") == "format"
+    assert error_category("gloss_mismatch") == "format" and error_category("confidence_type") == "format"
+    assert error_category("reinterpretation") == "semantic" and error_category("llm_http") == "call"
 
 
 # ---- prompt ---------------------------------------------------------------------------------
@@ -179,6 +255,39 @@ def test_retry_with_error_feedback_then_success(tmp_path: Path) -> None:
     assert [(r["attempt"], r["error_type"]) for r in log] == [(1, "json_invalid"), (2, "gloss_missing_in_sentence")]
     assert log[0]["stage"] == "compose" and log[0]["raw_output"].startswith("Đây là")
     assert res.input_tokens > 0 and res.output_tokens > 0
+
+
+def test_log_and_trace_carry_backend_model_prompt_level_category(tmp_path: Path) -> None:
+    comp, _ = make_composer(tmp_path, faults=["bad_json", "reinterpret", "ok"])
+    res = comp.compose([("vui mừng", 0.9), ("bạn", 0.8)])
+    log = read_log(tmp_path)
+    assert [r["category"] for r in log] == ["format", "semantic"]
+    for r in log:
+        assert (r["llm_backend"], r["model"], r["prompt_version"], r["validation_level"]) == \
+            ("mock", "mock", "v1", "format+semantic")
+    attrs = res.trace_attributes()
+    assert attrs["llm.backend"] == "mock" and attrs["llm.model"] == "mock"
+    assert attrs["compose.prompt_version"] == "v1" and attrs["compose.validation_level"] == "format+semantic"
+    assert (attrs["compose.errors.format"], attrs["compose.errors.semantic"], attrs["compose.errors.call"]) == (1, 1, 0)
+    single = comp.compose([("bạn", 0.9)])                       # không gọi LLM vẫn có nhãn
+    assert single.trace_attributes()["llm.backend"] == "mock"
+
+
+def test_validation_level_format_accepts_reinterpretation(tmp_path: Path) -> None:
+    comp, _ = make_composer(tmp_path, faults=["reinterpret"], validation_level="format")
+    res = comp.compose([("vui mừng", 0.9), ("bạn", 0.8)])
+    assert res.source == "llm" and res.first_pass_ok and res.translation.sentence_vi.startswith("Cảm ơn")
+    assert res.trace_attributes()["compose.validation_level"] == "format"
+    s = Settings(_env_file=None, validation_level="format")  # type: ignore[call-arg]
+    assert SentenceComposer.from_settings(s, logger=ValidationLogger(tmp_path / "x.jsonl", "compose")).validation_level == "format"
+    assert Settings(_env_file=None).validation_level == "format+semantic"  # type: ignore[call-arg]
+
+
+def test_real_backend_is_labelled_real(tmp_path: Path) -> None:
+    class Fake:
+        name = "openai"
+    s = Settings(_env_file=None, mock_llm=False, openai_model="m-x")  # type: ignore[call-arg]
+    assert LLMClient(Fake(), s).backend_kind == "real" and LLMClient(Fake(), s).model == "m-x"  # type: ignore[arg-type]
 
 
 def test_retry_without_error_feedback_resends_original(tmp_path: Path) -> None:
