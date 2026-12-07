@@ -1,0 +1,2051 @@
+{
+ "versions": {
+  "mediapipe_py": "1.3.0",
+  "tasks_vision": "1.3.0",
+  "model_crc32": "58eaa20e"
+ },
+ "videos": [
+  {
+   "id": "W03075",
+   "gloss": "tạm biệt",
+   "kind": "hai tay",
+   "frames": 94,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "D0134",
+   "gloss": "chúng tôi",
+   "kind": "hai tay",
+   "frames": 128,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "W03043",
+   "gloss": "sức khỏe",
+   "kind": "hai tay",
+   "frames": 85,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "D0444",
+   "gloss": "đồ ăn",
+   "kind": "hai tay, gần mặt",
+   "frames": 114,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "D0151N",
+   "gloss": "ông bà",
+   "kind": "tay chạm mặt",
+   "frames": 112,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "W01591N",
+   "gloss": "hiểu",
+   "kind": "tay chạm mặt",
+   "frames": 117,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "W00570N",
+   "gloss": "chị",
+   "kind": "hai tay, chạm mặt",
+   "frames": 100,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "D0533",
+   "gloss": "bốn",
+   "kind": "tay ra khỏi khung, gần mặt",
+   "frames": 112,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "W01190",
+   "gloss": "đi",
+   "kind": "tay ra khỏi khung",
+   "frames": 107,
+   "fps": 29.97002997002997
+  },
+  {
+   "id": "W00325",
+   "gloss": "bố",
+   "kind": "23.98 fps, ra khỏi khung",
+   "frames": 97,
+   "fps": 23.976023976023978
+  }
+ ],
+ "crc_mismatch": 0,
+ "thresholds": {
+  "mean": 0.02,
+  "p95": 0.05,
+  "order_ratio": 5.0,
+  "lr": 1.0,
+  "occlusion": 0.05,
+  "missing_block": 1.0,
+  "argmax": 0.95,
+  "sequence": 0.9
+ },
+ "delegates": {
+  "CPU": {
+   "aggregate": {
+    "blocks": {
+     "pose": {
+      "frames_compared": 1066,
+      "mean": 0.002192584391815263,
+      "mean_xy": 0.00044038298415429854,
+      "raw_mean": 0.0004117170605722819,
+      "p95": 0.023476434871554375,
+      "p95_xy": 0.005213311407715082,
+      "max": 0.1061730682849884,
+      "order_max_ratio": 7.9538340990197
+     },
+     "face": {
+      "frames_compared": 1066,
+      "mean": 0.000204372611673838,
+      "mean_xy": 0.0001813410739688505,
+      "raw_mean": 7.694047161959276e-05,
+      "p95": 0.0020947062876075506,
+      "p95_xy": 0.002081956947222352,
+      "max": 0.003634706139564514,
+      "order_max_ratio": 2.1563694961213202
+     },
+     "left_hand": {
+      "frames_compared": 443,
+      "mean": 0.00836965310309528,
+      "mean_xy": 0.007607433826620028,
+      "raw_mean": 0.007567009981053785,
+      "p95": 0.092311330139637,
+      "p95_xy": 0.09016339480876923,
+      "max": 0.3299780488014221,
+      "order_max_ratio": 3.2966973617772863
+     },
+     "right_hand": {
+      "frames_compared": 672,
+      "mean": 0.004983072833142831,
+      "mean_xy": 0.004403345253389749,
+      "raw_mean": 0.0043289644085457235,
+      "p95": 0.11850503832101822,
+      "p95_xy": 0.11469601094722748,
+      "max": 0.3070151209831238,
+      "order_max_ratio": 3.0023401399203062
+     }
+    },
+    "occlusion_mismatch": 0.013133208255159476,
+    "occlusion_detail": {
+     "py_only": 5,
+     "web_only": 9,
+     "near_transition": 11,
+     "total": 14
+    },
+    "lr_match": 1.0,
+    "lr_checked": 1115
+   },
+   "per_video": {
+    "W03075": {
+     "frames": 94,
+     "valid_py": 94,
+     "valid_web": 94,
+     "blocks": {
+      "pose": {
+       "frames_compared": 94,
+       "mean": 0.00121824792586267,
+       "p95": 0.004495700355619192,
+       "mean_xy": 0.00013768392091151327,
+       "p95_xy": 0.00036901445128023624,
+       "max": 0.02049359306693077,
+       "order_max_ratio": 3.1772877070498318,
+       "order_worst_index": 24,
+       "raw_mean": 0.0001075203848894787
+      },
+      "face": {
+       "frames_compared": 94,
+       "mean": 0.00012964036432094872,
+       "p95": 0.00029304795316420496,
+       "mean_xy": 0.00010196755465585738,
+       "p95_xy": 0.00023607666662428528,
+       "max": 0.0006192043656483293,
+       "order_max_ratio": 1.7207962533303518,
+       "order_worst_index": 152,
+       "raw_mean": 6.470002087074236e-05
+      },
+      "left_hand": {
+       "frames_compared": 94,
+       "mean": 0.0002607236383482814,
+       "p95": 0.0005633739638142288,
+       "mean_xy": 0.00019097772019449621,
+       "p95_xy": 0.00048320056521333754,
+       "max": 0.001289897016249597,
+       "order_max_ratio": 1.7013224830767966,
+       "order_worst_index": 12,
+       "raw_mean": 9.035214745851494e-05
+      },
+      "right_hand": {
+       "frames_compared": 93,
+       "mean": 0.00037360191345214844,
+       "p95": 0.0010980633087456226,
+       "mean_xy": 0.00022084165539126843,
+       "p95_xy": 0.0005815928452648222,
+       "max": 0.005294338334351778,
+       "order_max_ratio": 1.6219640353159084,
+       "order_worst_index": 4,
+       "raw_mean": 0.0001732535267856656
+      }
+     },
+     "occlusion_mismatch": 0.0,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 0
+     },
+     "hands_py": [
+      1.0,
+      0.989
+     ],
+     "hands_web": [
+      1.0,
+      0.989
+     ],
+     "lr_checked": 187,
+     "lr_match": 1.0
+    },
+    "D0134": {
+     "frames": 128,
+     "valid_py": 128,
+     "valid_web": 128,
+     "blocks": {
+      "pose": {
+       "frames_compared": 128,
+       "mean": 0.0017155330860987306,
+       "p95": 0.005522304680198431,
+       "mean_xy": 0.00022649318270850927,
+       "p95_xy": 0.0005870509776286781,
+       "max": 0.017026390880346298,
+       "order_max_ratio": 3.6488651472322147,
+       "order_worst_index": 15,
+       "raw_mean": 0.0002281187262445817
+      },
+      "face": {
+       "frames_compared": 128,
+       "mean": 0.000129060004837811,
+       "p95": 0.00028286062297411263,
+       "mean_xy": 0.00011139944399474189,
+       "p95_xy": 0.00026379560586065054,
+       "max": 0.0005749041447415948,
+       "order_max_ratio": 1.562578955041729,
+       "order_worst_index": 306,
+       "raw_mean": 5.711521740030783e-05
+      },
+      "left_hand": {
+       "frames_compared": 116,
+       "mean": 0.013915580697357655,
+       "p95": 0.047210659831762314,
+       "mean_xy": 0.01297145988792181,
+       "p95_xy": 0.04622640088200569,
+       "max": 0.2270490676164627,
+       "order_max_ratio": 2.5089137506470034,
+       "order_worst_index": 16,
+       "raw_mean": 0.012956216806950794
+      },
+      "right_hand": {
+       "frames_compared": 104,
+       "mean": 0.02019616775214672,
+       "p95": 0.11850503832101822,
+       "mean_xy": 0.01863020658493042,
+       "p95_xy": 0.11469601094722748,
+       "max": 0.22160115838050842,
+       "order_max_ratio": 1.6632152323856968,
+       "order_worst_index": 8,
+       "raw_mean": 0.018604322486939447
+      }
+     },
+     "occlusion_mismatch": 0.0859375,
+     "occlusion_detail": {
+      "py_only": 2,
+      "web_only": 9,
+      "near_transition": 11,
+      "total": 11
+     },
+     "hands_py": [
+      0.906,
+      0.828
+     ],
+     "hands_web": [
+      0.914,
+      0.875
+     ],
+     "lr_checked": 220,
+     "lr_match": 1.0
+    },
+    "W03043": {
+     "frames": 85,
+     "valid_py": 85,
+     "valid_web": 85,
+     "blocks": {
+      "pose": {
+       "frames_compared": 85,
+       "mean": 0.002288339426741004,
+       "p95": 0.008228030055761337,
+       "mean_xy": 0.0003358644898980856,
+       "p95_xy": 0.0007803438929840922,
+       "max": 0.058018479496240616,
+       "order_max_ratio": 6.491290989653604,
+       "order_worst_index": 13,
+       "raw_mean": 0.00031439120814692425
+      },
+      "face": {
+       "frames_compared": 85,
+       "mean": 0.0001519144861958921,
+       "p95": 0.00032850162824615836,
+       "mean_xy": 0.00013373553520068526,
+       "p95_xy": 0.00030935631366446614,
+       "max": 0.0006449800566770136,
+       "order_max_ratio": 1.486878017522739,
+       "order_worst_index": 361,
+       "raw_mean": 5.89062555323161e-05
+      },
+      "left_hand": {
+       "frames_compared": 84,
+       "mean": 0.0013814870035275817,
+       "p95": 0.005495352670550346,
+       "mean_xy": 0.0008816623012535274,
+       "p95_xy": 0.0029956859070807695,
+       "max": 0.04263859987258911,
+       "order_max_ratio": 1.4827459805802905,
+       "order_worst_index": 0,
+       "raw_mean": 0.0008293816404625185
+      },
+      "right_hand": {
+       "frames_compared": 64,
+       "mean": 0.0014583216980099678,
+       "p95": 0.0035957209765911102,
+       "mean_xy": 0.001029799459502101,
+       "p95_xy": 0.0025439627934247255,
+       "max": 0.12649279832839966,
+       "order_max_ratio": 3.0023401399203062,
+       "order_worst_index": 0,
+       "raw_mean": 0.0009906140897236477
+      }
+     },
+     "occlusion_mismatch": 0.0,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 0
+     },
+     "hands_py": [
+      0.988,
+      0.753
+     ],
+     "hands_web": [
+      0.988,
+      0.753
+     ],
+     "lr_checked": 148,
+     "lr_match": 1.0
+    },
+    "D0444": {
+     "frames": 114,
+     "valid_py": 114,
+     "valid_web": 114,
+     "blocks": {
+      "pose": {
+       "frames_compared": 114,
+       "mean": 0.0018947887001559138,
+       "p95": 0.00611661234870553,
+       "mean_xy": 0.0004029905248899013,
+       "p95_xy": 0.001198346959426999,
+       "max": 0.028019195422530174,
+       "order_max_ratio": 3.2619165286091087,
+       "order_worst_index": 18,
+       "raw_mean": 0.0004005911471188143
+      },
+      "face": {
+       "frames_compared": 114,
+       "mean": 0.00018973810074385256,
+       "p95": 0.00039174931589514017,
+       "mean_xy": 0.0001665064482949674,
+       "p95_xy": 0.000379736942704767,
+       "max": 0.0006001840229146183,
+       "order_max_ratio": 1.6716968692147318,
+       "order_worst_index": 288,
+       "raw_mean": 7.181037509008384e-05
+      },
+      "left_hand": {
+       "frames_compared": 45,
+       "mean": 0.0036150182131677866,
+       "p95": 0.02400808595120907,
+       "mean_xy": 0.0019294219091534615,
+       "p95_xy": 0.009270582348108292,
+       "max": 0.06930612772703171,
+       "order_max_ratio": 2.6115333699791665,
+       "order_worst_index": 0,
+       "raw_mean": 0.0018367822185023236
+      },
+      "right_hand": {
+       "frames_compared": 57,
+       "mean": 0.0018733012257143855,
+       "p95": 0.009704208001494408,
+       "mean_xy": 0.0011571302311494946,
+       "p95_xy": 0.004092409275472164,
+       "max": 0.025331908836960793,
+       "order_max_ratio": 1.5357515904962253,
+       "order_worst_index": 20,
+       "raw_mean": 0.0010718286711549573
+      }
+     },
+     "occlusion_mismatch": 0.008771929824561403,
+     "occlusion_detail": {
+      "py_only": 1,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 1
+     },
+     "hands_py": [
+      0.404,
+      0.5
+     ],
+     "hands_web": [
+      0.395,
+      0.5
+     ],
+     "lr_checked": 102,
+     "lr_match": 1.0
+    },
+    "D0151N": {
+     "frames": 112,
+     "valid_py": 112,
+     "valid_web": 112,
+     "blocks": {
+      "pose": {
+       "frames_compared": 112,
+       "mean": 0.0018915273249149323,
+       "p95": 0.0070057520642876625,
+       "mean_xy": 0.0003070029488299042,
+       "p95_xy": 0.0010027997195720673,
+       "max": 0.028209703043103218,
+       "order_max_ratio": 4.002197406182241,
+       "order_worst_index": 24,
+       "raw_mean": 0.0002724244739038895
+      },
+      "face": {
+       "frames_compared": 112,
+       "mean": 0.0001614957582205534,
+       "p95": 0.0003439848660491407,
+       "mean_xy": 0.0001382583286613226,
+       "p95_xy": 0.00031549707637168467,
+       "max": 0.0005998646374791861,
+       "order_max_ratio": 1.681361836892848,
+       "order_worst_index": 291,
+       "raw_mean": 8.312443967091388e-05
+      },
+      "left_hand": {
+       "frames_compared": 7,
+       "mean": 0.004570776596665382,
+       "p95": 0.014972170814871788,
+       "mean_xy": 0.004220341332256794,
+       "p95_xy": 0.014918284490704536,
+       "max": 0.025504212826490402,
+       "order_max_ratio": 3.2966973617772863,
+       "order_worst_index": 20,
+       "raw_mean": 0.004213517705993577
+      },
+      "right_hand": {
+       "frames_compared": 105,
+       "mean": 0.00484087411314249,
+       "p95": 0.016030320897698402,
+       "mean_xy": 0.004374919459223747,
+       "p95_xy": 0.015277603641152382,
+       "max": 0.3070151209831238,
+       "order_max_ratio": 2.190944271218643,
+       "order_worst_index": 8,
+       "raw_mean": 0.004347647181305599
+      }
+     },
+     "occlusion_mismatch": 0.0,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 0
+     },
+     "hands_py": [
+      0.062,
+      0.938
+     ],
+     "hands_web": [
+      0.062,
+      0.938
+     ],
+     "lr_checked": 112,
+     "lr_match": 1.0
+    },
+    "W01591N": {
+     "frames": 117,
+     "valid_py": 117,
+     "valid_web": 117,
+     "blocks": {
+      "pose": {
+       "frames_compared": 117,
+       "mean": 0.0016232685884460807,
+       "p95": 0.005279242526739836,
+       "mean_xy": 0.00030647570383735,
+       "p95_xy": 0.0009868851630017161,
+       "max": 0.012543712742626667,
+       "order_max_ratio": 7.9538340990197,
+       "order_worst_index": 21,
+       "raw_mean": 0.0002970255596240255
+      },
+      "face": {
+       "frames_compared": 117,
+       "mean": 0.0001331990642938763,
+       "p95": 0.0003346784214954823,
+       "mean_xy": 0.0001089206853066571,
+       "p95_xy": 0.0002761551586445421,
+       "max": 0.0006669638678431511,
+       "order_max_ratio": 1.9271849191658201,
+       "order_worst_index": 58,
+       "raw_mean": 6.853715321301512e-05
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 46,
+       "mean": 0.0005169541691429913,
+       "p95": 0.0014182226732373238,
+       "mean_xy": 0.00030589764355681837,
+       "p95_xy": 0.0007600208045914769,
+       "max": 0.0030426436569541693,
+       "order_max_ratio": 1.3447761457409635,
+       "order_worst_index": 12,
+       "raw_mean": 0.00024961037700355613
+      }
+     },
+     "occlusion_mismatch": 0.0,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 0
+     },
+     "hands_py": [
+      0.0,
+      0.393
+     ],
+     "hands_web": [
+      0.0,
+      0.393
+     ],
+     "lr_checked": 46,
+     "lr_match": 1.0
+    },
+    "W00570N": {
+     "frames": 100,
+     "valid_py": 100,
+     "valid_web": 100,
+     "blocks": {
+      "pose": {
+       "frames_compared": 100,
+       "mean": 0.0010850324761122465,
+       "p95": 0.0030398182570934296,
+       "mean_xy": 0.00019133472233079374,
+       "p95_xy": 0.0005013135960325599,
+       "max": 0.01975754275918007,
+       "order_max_ratio": 3.650165955646678,
+       "order_worst_index": 17,
+       "raw_mean": 0.00017572520304257502
+      },
+      "face": {
+       "frames_compared": 100,
+       "mean": 0.00014147705223876983,
+       "p95": 0.0003099791647400707,
+       "mean_xy": 0.00011659544543363154,
+       "p95_xy": 0.0002735799353104085,
+       "max": 0.0006878035492263734,
+       "order_max_ratio": 1.6270657019391066,
+       "order_worst_index": 132,
+       "raw_mean": 8.036291041072687e-05
+      },
+      "left_hand": {
+       "frames_compared": 97,
+       "mean": 0.018127059563994408,
+       "p95": 0.092311330139637,
+       "mean_xy": 0.017082741484045982,
+       "p95_xy": 0.09016339480876923,
+       "max": 0.3299780488014221,
+       "order_max_ratio": 2.8526704919222547,
+       "order_worst_index": 8,
+       "raw_mean": 0.017102611222330137
+      },
+      "right_hand": {
+       "frames_compared": 77,
+       "mean": 0.0021847321186214685,
+       "p95": 0.008332737721502781,
+       "mean_xy": 0.0016257540555670857,
+       "p95_xy": 0.006401442922651768,
+       "max": 0.030553478747606277,
+       "order_max_ratio": 1.9232040944310984,
+       "order_worst_index": 8,
+       "raw_mean": 0.00160472694713821
+      }
+     },
+     "occlusion_mismatch": 0.01,
+     "occlusion_detail": {
+      "py_only": 1,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 1
+     },
+     "hands_py": [
+      0.98,
+      0.77
+     ],
+     "hands_web": [
+      0.97,
+      0.77
+     ],
+     "lr_checked": 174,
+     "lr_match": 1.0
+    },
+    "D0533": {
+     "frames": 112,
+     "valid_py": 112,
+     "valid_web": 112,
+     "blocks": {
+      "pose": {
+       "frames_compared": 112,
+       "mean": 0.0020239234436303377,
+       "p95": 0.007186546456068754,
+       "mean_xy": 0.0005095466040074825,
+       "p95_xy": 0.0012041684240102768,
+       "max": 0.03301219642162323,
+       "order_max_ratio": 6.586658415289736,
+       "order_worst_index": 19,
+       "raw_mean": 0.0005082138542691144
+      },
+      "face": {
+       "frames_compared": 112,
+       "mean": 0.0002497929672244936,
+       "p95": 0.0006548007950186729,
+       "mean_xy": 0.00022761458239983767,
+       "p95_xy": 0.0006466768682003021,
+       "max": 0.0011661880416795611,
+       "order_max_ratio": 1.5625367105146963,
+       "order_worst_index": 132,
+       "raw_mean": 7.24770542685999e-05
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 53,
+       "mean": 0.0011429465375840664,
+       "p95": 0.004514812491834164,
+       "mean_xy": 0.0008721987251192331,
+       "p95_xy": 0.002735329559072852,
+       "max": 0.037477344274520874,
+       "order_max_ratio": 2.902479791301901,
+       "order_worst_index": 8,
+       "raw_mean": 0.0007173901780693218
+      }
+     },
+     "occlusion_mismatch": 0.0,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 0
+     },
+     "hands_py": [
+      0.0,
+      0.473
+     ],
+     "hands_web": [
+      0.0,
+      0.473
+     ],
+     "lr_checked": 53,
+     "lr_match": 1.0
+    },
+    "W01190": {
+     "frames": 107,
+     "valid_py": 107,
+     "valid_web": 107,
+     "blocks": {
+      "pose": {
+       "frames_compared": 107,
+       "mean": 0.0015989826060831547,
+       "p95": 0.004966907203197479,
+       "mean_xy": 0.0003514666750561446,
+       "p95_xy": 0.000929596892092377,
+       "max": 0.030050475150346756,
+       "order_max_ratio": 6.845362202542734,
+       "order_worst_index": 21,
+       "raw_mean": 0.0003368826961031752
+      },
+      "face": {
+       "frames_compared": 107,
+       "mean": 0.00012750168389175087,
+       "p95": 0.00023856777988839895,
+       "mean_xy": 0.00011261755571467802,
+       "p95_xy": 0.000219788053072989,
+       "max": 0.0004957168712280691,
+       "order_max_ratio": 1.4619603747717105,
+       "order_worst_index": 397,
+       "raw_mean": 5.048301704119035e-05
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 39,
+       "mean": 0.0005627915961667895,
+       "p95": 0.0018034044187515974,
+       "mean_xy": 0.0004426647792570293,
+       "p95_xy": 0.0014913714258000255,
+       "max": 0.003996157553046942,
+       "order_max_ratio": 1.583990760727213,
+       "order_worst_index": 4,
+       "raw_mean": 0.0003889518490972735
+      }
+     },
+     "occlusion_mismatch": 0.0,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 0
+     },
+     "hands_py": [
+      0.0,
+      0.364
+     ],
+     "hands_web": [
+      0.0,
+      0.364
+     ],
+     "lr_checked": 39,
+     "lr_match": 1.0
+    },
+    "W00325": {
+     "frames": 97,
+     "valid_py": 97,
+     "valid_web": 97,
+     "blocks": {
+      "pose": {
+       "frames_compared": 97,
+       "mean": 0.007058034650981426,
+       "p95": 0.023476434871554375,
+       "mean_xy": 0.001741998246870935,
+       "p95_xy": 0.005213311407715082,
+       "max": 0.1061730682849884,
+       "order_max_ratio": 2.4553982672027312,
+       "order_worst_index": 19,
+       "raw_mean": 0.0015607337932826496
+      },
+      "face": {
+       "frames_compared": 97,
+       "mean": 0.0006718911463394761,
+       "p95": 0.0020947062876075506,
+       "mean_xy": 0.0006359292892739177,
+       "p95_xy": 0.002081956947222352,
+       "max": 0.003634706139564514,
+       "order_max_ratio": 2.1563694961213202,
+       "order_worst_index": 63,
+       "raw_mean": 0.0001706019625283702
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 34,
+       "mean": 0.006780784577131271,
+       "p95": 0.03129953891038895,
+       "mean_xy": 0.006088038440793753,
+       "p95_xy": 0.02882489189505577,
+       "max": 0.14287574589252472,
+       "order_max_ratio": 2.623551746572036,
+       "order_worst_index": 4,
+       "raw_mean": 0.005554959472072053
+      }
+     },
+     "occlusion_mismatch": 0.010309278350515464,
+     "occlusion_detail": {
+      "py_only": 1,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 1
+     },
+     "hands_py": [
+      0.0,
+      0.361
+     ],
+     "hands_web": [
+      0.0,
+      0.351
+     ],
+     "lr_checked": 34,
+     "lr_match": 1.0
+    }
+   },
+   "glosses": [
+    {
+     "bundle": "lstm-voc3-bootstrap-20261206-1930",
+     "argmax_agree": 1.0,
+     "windows": 133,
+     "n_videos": 10,
+     "same_sequence": 10,
+     "videos": {
+      "W03075": {
+       "windows": 10,
+       "argmax_agree": 1.0,
+       "py": [
+        "tạm biệt"
+       ],
+       "web": [
+        "tạm biệt"
+       ],
+       "label": "tạm biệt"
+      },
+      "D0134": {
+       "windows": 17,
+       "argmax_agree": 1.0,
+       "py": [
+        "chúng tôi"
+       ],
+       "web": [
+        "chúng tôi"
+       ],
+       "label": "chúng tôi"
+      },
+      "W03043": {
+       "windows": 9,
+       "argmax_agree": 1.0,
+       "py": [
+        "sức khỏe"
+       ],
+       "web": [
+        "sức khỏe"
+       ],
+       "label": "sức khỏe"
+      },
+      "D0444": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "đồ ăn"
+       ],
+       "web": [
+        "đồ ăn"
+       ],
+       "label": "đồ ăn"
+      },
+      "D0151N": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "ông bà"
+       ],
+       "web": [
+        "ông bà"
+       ],
+       "label": "ông bà"
+      },
+      "W01591N": {
+       "windows": 15,
+       "argmax_agree": 1.0,
+       "py": [
+        "hiểu"
+       ],
+       "web": [
+        "hiểu"
+       ],
+       "label": "hiểu"
+      },
+      "W00570N": {
+       "windows": 11,
+       "argmax_agree": 1.0,
+       "py": [
+        "chị"
+       ],
+       "web": [
+        "chị"
+       ],
+       "label": "chị"
+      },
+      "D0533": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "bốn"
+       ],
+       "web": [
+        "bốn"
+       ],
+       "label": "bốn"
+      },
+      "W01190": {
+       "windows": 13,
+       "argmax_agree": 1.0,
+       "py": [
+        "đi"
+       ],
+       "web": [
+        "đi"
+       ],
+       "label": "đi"
+      },
+      "W00325": {
+       "windows": 16,
+       "argmax_agree": 1.0,
+       "py": [
+        "bố"
+       ],
+       "web": [
+        "bố"
+       ],
+       "label": "bố"
+      }
+     },
+     "arch": "lstm"
+    },
+    {
+     "bundle": "transformer-voc3-bootstrap-20261206-1930",
+     "argmax_agree": 1.0,
+     "windows": 133,
+     "n_videos": 10,
+     "same_sequence": 10,
+     "videos": {
+      "W03075": {
+       "windows": 10,
+       "argmax_agree": 1.0,
+       "py": [
+        "tạm biệt"
+       ],
+       "web": [
+        "tạm biệt"
+       ],
+       "label": "tạm biệt"
+      },
+      "D0134": {
+       "windows": 17,
+       "argmax_agree": 1.0,
+       "py": [
+        "chúng tôi"
+       ],
+       "web": [
+        "chúng tôi"
+       ],
+       "label": "chúng tôi"
+      },
+      "W03043": {
+       "windows": 9,
+       "argmax_agree": 1.0,
+       "py": [
+        "sức khỏe"
+       ],
+       "web": [
+        "sức khỏe"
+       ],
+       "label": "sức khỏe"
+      },
+      "D0444": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "đồ ăn"
+       ],
+       "web": [
+        "đồ ăn"
+       ],
+       "label": "đồ ăn"
+      },
+      "D0151N": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "em trai"
+       ],
+       "web": [
+        "em trai"
+       ],
+       "label": "ông bà"
+      },
+      "W01591N": {
+       "windows": 15,
+       "argmax_agree": 1.0,
+       "py": [
+        "hiểu"
+       ],
+       "web": [
+        "hiểu"
+       ],
+       "label": "hiểu"
+      },
+      "W00570N": {
+       "windows": 11,
+       "argmax_agree": 1.0,
+       "py": [
+        "chị"
+       ],
+       "web": [
+        "chị"
+       ],
+       "label": "chị"
+      },
+      "D0533": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "bốn"
+       ],
+       "web": [
+        "bốn"
+       ],
+       "label": "bốn"
+      },
+      "W01190": {
+       "windows": 13,
+       "argmax_agree": 1.0,
+       "py": [
+        "đi"
+       ],
+       "web": [
+        "đi"
+       ],
+       "label": "đi"
+      },
+      "W00325": {
+       "windows": 16,
+       "argmax_agree": 1.0,
+       "py": [
+        "bố"
+       ],
+       "web": [
+        "bố"
+       ],
+       "label": "bố"
+      }
+     },
+     "arch": "transformer"
+    }
+   ],
+   "missing_block_ok": 1.0,
+   "invalid_messages": 0,
+   "web_points_before_cut": {
+    "pose": [
+     33
+    ],
+    "face": [
+     478
+    ]
+   },
+   "verdict": {
+    "mean": true,
+    "p95": false,
+    "order": false,
+    "lr": true,
+    "occlusion": true,
+    "missing_block": true,
+    "argmax": true,
+    "sequence": true
+   }
+  },
+  "GPU": {
+   "aggregate": {
+    "blocks": {
+     "pose": {
+      "frames_compared": 1066,
+      "mean": 0.04588611240500469,
+      "mean_xy": 0.008192916591625528,
+      "raw_mean": 0.014118301790795075,
+      "p95": 0.18155603110790253,
+      "p95_xy": 0.0342768058180809,
+      "max": 0.5161474943161011,
+      "order_max_ratio": 2.484611192331774
+     },
+     "face": {
+      "frames_compared": 1066,
+      "mean": 0.01598801737560368,
+      "mean_xy": 0.015980767502010874,
+      "raw_mean": 0.0031424808245500823,
+      "p95": 0.022532813251018524,
+      "p95_xy": 0.022530723363161087,
+      "max": 0.02624148689210415,
+      "order_max_ratio": 1.2078703170579705
+     },
+     "left_hand": {
+      "frames_compared": 431,
+      "mean": 0.03442717356966018,
+      "mean_xy": 0.032402356295671376,
+      "raw_mean": 0.027497297802737127,
+      "p95": 0.16041870415210724,
+      "p95_xy": 0.15974533557891846,
+      "max": 0.3142856955528259,
+      "order_max_ratio": 3.2768378053209535
+     },
+     "right_hand": {
+      "frames_compared": 664,
+      "mean": 0.02546822075473975,
+      "mean_xy": 0.02398269975849663,
+      "raw_mean": 0.014525196444377716,
+      "p95": 0.13007627427577972,
+      "p95_xy": 0.12685206532478333,
+      "max": 0.34004226326942444,
+      "order_max_ratio": 2.0075360288562445
+     }
+    },
+    "occlusion_mismatch": 0.058161350844277676,
+    "occlusion_detail": {
+     "py_only": 25,
+     "web_only": 37,
+     "near_transition": 48,
+     "total": 62
+    },
+    "lr_match": 1.0,
+    "lr_checked": 1095
+   },
+   "per_video": {
+    "W03075": {
+     "frames": 94,
+     "valid_py": 94,
+     "valid_web": 94,
+     "blocks": {
+      "pose": {
+       "frames_compared": 94,
+       "mean": 0.04849480465054512,
+       "p95": 0.13317395746707916,
+       "mean_xy": 0.008129218593239784,
+       "p95_xy": 0.020725052803754807,
+       "max": 0.5161474943161011,
+       "order_max_ratio": 1.5214586854896852,
+       "order_worst_index": 17,
+       "raw_mean": 0.012054134611433363
+      },
+      "face": {
+       "frames_compared": 94,
+       "mean": 0.016340550035238266,
+       "p95": 0.020225293934345245,
+       "mean_xy": 0.016335077583789825,
+       "p95_xy": 0.020220404490828514,
+       "max": 0.024870362132787704,
+       "order_max_ratio": 1.1235275665671458,
+       "order_worst_index": 103,
+       "raw_mean": 0.003404636837969363
+      },
+      "left_hand": {
+       "frames_compared": 94,
+       "mean": 0.018407993018627167,
+       "p95": 0.025392740964889526,
+       "mean_xy": 0.018347980454564095,
+       "p95_xy": 0.025368481874465942,
+       "max": 0.02889905869960785,
+       "order_max_ratio": 1.0455079285374493,
+       "order_worst_index": 0,
+       "raw_mean": 0.009561079280801212
+      },
+      "right_hand": {
+       "frames_compared": 93,
+       "mean": 0.01937040686607361,
+       "p95": 0.02648010663688183,
+       "mean_xy": 0.018785132095217705,
+       "p95_xy": 0.023537635803222656,
+       "max": 0.04617580771446228,
+       "order_max_ratio": 1.0358580726716382,
+       "order_worst_index": 20,
+       "raw_mean": 0.007629802974289249
+      }
+     },
+     "occlusion_mismatch": 0.010638297872340425,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 1,
+      "near_transition": 1,
+      "total": 1
+     },
+     "hands_py": [
+      1.0,
+      0.989
+     ],
+     "hands_web": [
+      1.0,
+      1.0
+     ],
+     "lr_checked": 187,
+     "lr_match": 1.0
+    },
+    "D0134": {
+     "frames": 128,
+     "valid_py": 128,
+     "valid_web": 128,
+     "blocks": {
+      "pose": {
+       "frames_compared": 128,
+       "mean": 0.04311131313443184,
+       "p95": 0.13144198060035706,
+       "mean_xy": 0.005816423799842596,
+       "p95_xy": 0.017137624323368073,
+       "max": 0.19512024521827698,
+       "order_max_ratio": 1.4999937817978624,
+       "order_worst_index": 15,
+       "raw_mean": 0.012777485405681742
+      },
+      "face": {
+       "frames_compared": 128,
+       "mean": 0.016356566920876503,
+       "p95": 0.0200046319514513,
+       "mean_xy": 0.016351692378520966,
+       "p95_xy": 0.01998775266110897,
+       "max": 0.025961752980947495,
+       "order_max_ratio": 1.100659737737259,
+       "order_worst_index": 103,
+       "raw_mean": 0.003121150035942346
+      },
+      "left_hand": {
+       "frames_compared": 109,
+       "mean": 0.048182930797338486,
+       "p95": 0.14293457567691803,
+       "mean_xy": 0.04678212106227875,
+       "p95_xy": 0.14214815199375153,
+       "max": 0.28097426891326904,
+       "order_max_ratio": 2.2985207684278284,
+       "order_worst_index": 8,
+       "raw_mean": 0.044442973965159144
+      },
+      "right_hand": {
+       "frames_compared": 101,
+       "mean": 0.04016641899943352,
+       "p95": 0.13007627427577972,
+       "mean_xy": 0.03789942339062691,
+       "p95_xy": 0.12685206532478333,
+       "max": 0.24484460055828094,
+       "order_max_ratio": 1.5811476992673525,
+       "order_worst_index": 8,
+       "raw_mean": 0.030679571908071256
+      }
+     },
+     "occlusion_mismatch": 0.21875,
+     "occlusion_detail": {
+      "py_only": 12,
+      "web_only": 16,
+      "near_transition": 26,
+      "total": 28
+     },
+     "hands_py": [
+      0.906,
+      0.828
+     ],
+     "hands_web": [
+      0.883,
+      0.883
+     ],
+     "lr_checked": 210,
+     "lr_match": 1.0
+    },
+    "W03043": {
+     "frames": 85,
+     "valid_py": 85,
+     "valid_web": 85,
+     "blocks": {
+      "pose": {
+       "frames_compared": 85,
+       "mean": 0.05736076086759567,
+       "p95": 0.15335844457149506,
+       "mean_xy": 0.009317786432802677,
+       "p95_xy": 0.026134785264730453,
+       "max": 0.35943806171417236,
+       "order_max_ratio": 1.5231394987681186,
+       "order_worst_index": 17,
+       "raw_mean": 0.013295831239647483
+      },
+      "face": {
+       "frames_compared": 85,
+       "mean": 0.014808534644544125,
+       "p95": 0.021191023290157318,
+       "mean_xy": 0.014796793460845947,
+       "p95_xy": 0.02116539143025875,
+       "max": 0.025163089856505394,
+       "order_max_ratio": 1.0981766404274158,
+       "order_worst_index": 103,
+       "raw_mean": 0.0035653459190855626
+      },
+      "left_hand": {
+       "frames_compared": 79,
+       "mean": 0.029041701927781105,
+       "p95": 0.09242026507854462,
+       "mean_xy": 0.023557381704449654,
+       "p95_xy": 0.06379121541976929,
+       "max": 0.3142856955528259,
+       "order_max_ratio": 3.2768378053209535,
+       "order_worst_index": 8,
+       "raw_mean": 0.018439948799504464
+      },
+      "right_hand": {
+       "frames_compared": 64,
+       "mean": 0.02142559364438057,
+       "p95": 0.031160622835159302,
+       "mean_xy": 0.020388929173350334,
+       "p95_xy": 0.02597888931632042,
+       "max": 0.20603720843791962,
+       "order_max_ratio": 1.5127560236730735,
+       "order_worst_index": 0,
+       "raw_mean": 0.0099139494570171
+      }
+     },
+     "occlusion_mismatch": 0.058823529411764705,
+     "occlusion_detail": {
+      "py_only": 5,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 5
+     },
+     "hands_py": [
+      0.988,
+      0.753
+     ],
+     "hands_web": [
+      0.929,
+      0.753
+     ],
+     "lr_checked": 143,
+     "lr_match": 1.0
+    },
+    "D0444": {
+     "frames": 114,
+     "valid_py": 114,
+     "valid_web": 114,
+     "blocks": {
+      "pose": {
+       "frames_compared": 114,
+       "mean": 0.033579736948013306,
+       "p95": 0.10426893830299377,
+       "mean_xy": 0.0060854461044073105,
+       "p95_xy": 0.01729104109108448,
+       "max": 0.3276694118976593,
+       "order_max_ratio": 1.461382040132022,
+       "order_worst_index": 20,
+       "raw_mean": 0.01221725221856273
+      },
+      "face": {
+       "frames_compared": 114,
+       "mean": 0.014950275421142578,
+       "p95": 0.018209438771009445,
+       "mean_xy": 0.014944837428629398,
+       "p95_xy": 0.018205687403678894,
+       "max": 0.02093532308936119,
+       "order_max_ratio": 1.1249052003390734,
+       "order_worst_index": 103,
+       "raw_mean": 0.0031752433876353907
+      },
+      "left_hand": {
+       "frames_compared": 45,
+       "mean": 0.023057039827108383,
+       "p95": 0.0640420913696289,
+       "mean_xy": 0.02017326094210148,
+       "p95_xy": 0.043218180537223816,
+       "max": 0.1522766798734665,
+       "order_max_ratio": 1.15581642001106,
+       "order_worst_index": 4,
+       "raw_mean": 0.012282147557445796
+      },
+      "right_hand": {
+       "frames_compared": 56,
+       "mean": 0.022217439487576485,
+       "p95": 0.052803970873355865,
+       "mean_xy": 0.019160151481628418,
+       "p95_xy": 0.03479905426502228,
+       "max": 0.1118476390838623,
+       "order_max_ratio": 1.2190379025001727,
+       "order_worst_index": 0,
+       "raw_mean": 0.010030671582139763
+      }
+     },
+     "occlusion_mismatch": 0.03508771929824561,
+     "occlusion_detail": {
+      "py_only": 2,
+      "web_only": 2,
+      "near_transition": 3,
+      "total": 4
+     },
+     "hands_py": [
+      0.404,
+      0.5
+     ],
+     "hands_web": [
+      0.404,
+      0.5
+     ],
+     "lr_checked": 101,
+     "lr_match": 1.0
+    },
+    "D0151N": {
+     "frames": 112,
+     "valid_py": 112,
+     "valid_web": 112,
+     "blocks": {
+      "pose": {
+       "frames_compared": 112,
+       "mean": 0.044021591544151306,
+       "p95": 0.13353922963142395,
+       "mean_xy": 0.006192602217197418,
+       "p95_xy": 0.016285767778754234,
+       "max": 0.2374815195798874,
+       "order_max_ratio": 1.352449314885301,
+       "order_worst_index": 15,
+       "raw_mean": 0.013989186730372445
+      },
+      "face": {
+       "frames_compared": 112,
+       "mean": 0.017341088503599167,
+       "p95": 0.022532813251018524,
+       "mean_xy": 0.017335467040538788,
+       "p95_xy": 0.022530723363161087,
+       "max": 0.025542614981532097,
+       "order_max_ratio": 1.1259644394958361,
+       "order_worst_index": 54,
+       "raw_mean": 0.0031998223519279787
+      },
+      "left_hand": {
+       "frames_compared": 6,
+       "mean": 0.03373683616518974,
+       "p95": 0.09187515825033188,
+       "mean_xy": 0.03191225975751877,
+       "p95_xy": 0.0888553112745285,
+       "max": 0.181918203830719,
+       "order_max_ratio": 2.4412809187058735,
+       "order_worst_index": 16,
+       "raw_mean": 0.029626965873285154
+      },
+      "right_hand": {
+       "frames_compared": 105,
+       "mean": 0.026386354118585587,
+       "p95": 0.05966406315565109,
+       "mean_xy": 0.02540336363017559,
+       "p95_xy": 0.05762281268835068,
+       "max": 0.34004226326942444,
+       "order_max_ratio": 1.966019432836545,
+       "order_worst_index": 12,
+       "raw_mean": 0.015572984160878841
+      }
+     },
+     "occlusion_mismatch": 0.08928571428571429,
+     "occlusion_detail": {
+      "py_only": 1,
+      "web_only": 9,
+      "near_transition": 10,
+      "total": 10
+     },
+     "hands_py": [
+      0.062,
+      0.938
+     ],
+     "hands_web": [
+      0.071,
+      1.0
+     ],
+     "lr_checked": 111,
+     "lr_match": 1.0
+    },
+    "W01591N": {
+     "frames": 117,
+     "valid_py": 117,
+     "valid_web": 117,
+     "blocks": {
+      "pose": {
+       "frames_compared": 117,
+       "mean": 0.038802411407232285,
+       "p95": 0.1069439947605133,
+       "mean_xy": 0.006885081063956022,
+       "p95_xy": 0.02064763754606247,
+       "max": 0.2260521799325943,
+       "order_max_ratio": 1.82903616180773,
+       "order_worst_index": 17,
+       "raw_mean": 0.013389134456585454
+      },
+      "face": {
+       "frames_compared": 117,
+       "mean": 0.016343170776963234,
+       "p95": 0.01939299702644348,
+       "mean_xy": 0.01633673533797264,
+       "p95_xy": 0.019380806013941765,
+       "max": 0.021707942709326744,
+       "order_max_ratio": 1.1135544922577068,
+       "order_worst_index": 103,
+       "raw_mean": 0.0032477936315258543
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 46,
+       "mean": 0.017426976934075356,
+       "p95": 0.026295047253370285,
+       "mean_xy": 0.017016567289829254,
+       "p95_xy": 0.025767933577299118,
+       "max": 0.05281504988670349,
+       "order_max_ratio": 1.0719581313507354,
+       "order_worst_index": 0,
+       "raw_mean": 0.0061389127633406995
+      }
+     },
+     "occlusion_mismatch": 0.008547008547008548,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 1,
+      "near_transition": 1,
+      "total": 1
+     },
+     "hands_py": [
+      0.0,
+      0.393
+     ],
+     "hands_web": [
+      0.0,
+      0.402
+     ],
+     "lr_checked": 46,
+     "lr_match": 1.0
+    },
+    "W00570N": {
+     "frames": 100,
+     "valid_py": 100,
+     "valid_web": 100,
+     "blocks": {
+      "pose": {
+       "frames_compared": 100,
+       "mean": 0.051270268857479095,
+       "p95": 0.162637859582901,
+       "mean_xy": 0.006588001269847155,
+       "p95_xy": 0.01906014233827591,
+       "max": 0.3006848394870758,
+       "order_max_ratio": 2.206687100577292,
+       "order_worst_index": 17,
+       "raw_mean": 0.01296516167484493
+      },
+      "face": {
+       "frames_compared": 100,
+       "mean": 0.014888270758092403,
+       "p95": 0.017550833523273468,
+       "mean_xy": 0.014881249517202377,
+       "p95_xy": 0.017548948526382446,
+       "max": 0.019532300531864166,
+       "order_max_ratio": 1.057942198916346,
+       "order_worst_index": 185,
+       "raw_mean": 0.0032851276459565466
+      },
+      "left_hand": {
+       "frames_compared": 98,
+       "mean": 0.044097334146499634,
+       "p95": 0.16041870415210724,
+       "mean_xy": 0.04266480356454849,
+       "p95_xy": 0.15974533557891846,
+       "max": 0.3109256327152252,
+       "order_max_ratio": 2.836034391036824,
+       "order_worst_index": 8,
+       "raw_mean": 0.04001117701935118
+      },
+      "right_hand": {
+       "frames_compared": 74,
+       "mean": 0.030165275558829308,
+       "p95": 0.08008497953414917,
+       "mean_xy": 0.028235873207449913,
+       "p95_xy": 0.07847414165735245,
+       "max": 0.23544684052467346,
+       "order_max_ratio": 1.4362679381495047,
+       "order_worst_index": 12,
+       "raw_mean": 0.02073457206274331
+      }
+     },
+     "occlusion_mismatch": 0.1,
+     "occlusion_detail": {
+      "py_only": 3,
+      "web_only": 7,
+      "near_transition": 6,
+      "total": 10
+     },
+     "hands_py": [
+      0.98,
+      0.77
+     ],
+     "hands_web": [
+      0.99,
+      0.8
+     ],
+     "lr_checked": 172,
+     "lr_match": 1.0
+    },
+    "D0533": {
+     "frames": 112,
+     "valid_py": 112,
+     "valid_web": 112,
+     "blocks": {
+      "pose": {
+       "frames_compared": 112,
+       "mean": 0.057830069214105606,
+       "p95": 0.18155603110790253,
+       "mean_xy": 0.010977279394865036,
+       "p95_xy": 0.0342768058180809,
+       "max": 0.3463357090950012,
+       "order_max_ratio": 2.2140031644165683,
+       "order_worst_index": 19,
+       "raw_mean": 0.01668392554998632
+      },
+      "face": {
+       "frames_compared": 112,
+       "mean": 0.0164450965821743,
+       "p95": 0.020677153021097183,
+       "mean_xy": 0.016433633863925934,
+       "p95_xy": 0.020663343369960785,
+       "max": 0.02624148689210415,
+       "order_max_ratio": 1.2078703170579705,
+       "order_worst_index": 103,
+       "raw_mean": 0.0023392223562850025
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 53,
+       "mean": 0.017659347504377365,
+       "p95": 0.03263603523373604,
+       "mean_xy": 0.016744645312428474,
+       "p95_xy": 0.028226714581251144,
+       "max": 0.08318838477134705,
+       "order_max_ratio": 1.4163769436419271,
+       "order_worst_index": 20,
+       "raw_mean": 0.005436789498647991
+      }
+     },
+     "occlusion_mismatch": 0.0,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 0
+     },
+     "hands_py": [
+      0.0,
+      0.473
+     ],
+     "hands_web": [
+      0.0,
+      0.473
+     ],
+     "lr_checked": 53,
+     "lr_match": 1.0
+    },
+    "W01190": {
+     "frames": 107,
+     "valid_py": 107,
+     "valid_web": 107,
+     "blocks": {
+      "pose": {
+       "frames_compared": 107,
+       "mean": 0.041947245597839355,
+       "p95": 0.09170353412628174,
+       "mean_xy": 0.011065619997680187,
+       "p95_xy": 0.03259991481900215,
+       "max": 0.29496514797210693,
+       "order_max_ratio": 1.927824023222269,
+       "order_worst_index": 18,
+       "raw_mean": 0.016410599602220882
+      },
+      "face": {
+       "frames_compared": 107,
+       "mean": 0.015560075640678406,
+       "p95": 0.018646107986569405,
+       "mean_xy": 0.015554936602711678,
+       "p95_xy": 0.018641838803887367,
+       "max": 0.020586779341101646,
+       "order_max_ratio": 1.0997000087859514,
+       "order_worst_index": 103,
+       "raw_mean": 0.0028186134286034303
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 39,
+       "mean": 0.019105346873402596,
+       "p95": 0.03708136826753616,
+       "mean_xy": 0.017841357737779617,
+       "p95_xy": 0.029124435037374496,
+       "max": 0.08961023390293121,
+       "order_max_ratio": 1.2509198186663526,
+       "order_worst_index": 8,
+       "raw_mean": 0.008368974119406652
+      }
+     },
+     "occlusion_mismatch": 0.009345794392523364,
+     "occlusion_detail": {
+      "py_only": 0,
+      "web_only": 1,
+      "near_transition": 1,
+      "total": 1
+     },
+     "hands_py": [
+      0.0,
+      0.364
+     ],
+     "hands_web": [
+      0.0,
+      0.374
+     ],
+     "lr_checked": 39,
+     "lr_match": 1.0
+    },
+    "W00325": {
+     "frames": 97,
+     "valid_py": 97,
+     "valid_web": 97,
+     "blocks": {
+      "pose": {
+       "frames_compared": 97,
+       "mean": 0.04712815582752228,
+       "p95": 0.11323186755180359,
+       "mean_xy": 0.012039638124406338,
+       "p95_xy": 0.02984946221113205,
+       "max": 0.2033577859401703,
+       "order_max_ratio": 2.484611192331774,
+       "order_worst_index": 20,
+       "raw_mean": 0.017569308077902645
+      },
+      "face": {
+       "frames_compared": 97,
+       "mean": 0.016500603407621384,
+       "p95": 0.021260477602481842,
+       "mean_xy": 0.01648974046111107,
+       "p95_xy": 0.02124694176018238,
+       "max": 0.02261417917907238,
+       "order_max_ratio": 1.1525071611444604,
+       "order_worst_index": 103,
+       "raw_mean": 0.0034519595734364894
+      },
+      "left_hand": {
+       "frames_compared": 0
+      },
+      "right_hand": {
+       "frames_compared": 33,
+       "mean": 0.02884046547114849,
+       "p95": 0.06932087987661362,
+       "mean_xy": 0.02572559379041195,
+       "p95_xy": 0.06449353694915771,
+       "max": 0.2522098422050476,
+       "order_max_ratio": 2.0075360288562445,
+       "order_worst_index": 0,
+       "raw_mean": 0.017389701065443252
+      }
+     },
+     "occlusion_mismatch": 0.020618556701030927,
+     "occlusion_detail": {
+      "py_only": 2,
+      "web_only": 0,
+      "near_transition": 0,
+      "total": 2
+     },
+     "hands_py": [
+      0.0,
+      0.361
+     ],
+     "hands_web": [
+      0.0,
+      0.34
+     ],
+     "lr_checked": 33,
+     "lr_match": 1.0
+    }
+   },
+   "glosses": [
+    {
+     "bundle": "lstm-voc3-bootstrap-20261206-1930",
+     "argmax_agree": 0.9924812030075187,
+     "windows": 133,
+     "n_videos": 10,
+     "same_sequence": 10,
+     "videos": {
+      "W03075": {
+       "windows": 10,
+       "argmax_agree": 1.0,
+       "py": [
+        "tạm biệt"
+       ],
+       "web": [
+        "tạm biệt"
+       ],
+       "label": "tạm biệt"
+      },
+      "D0134": {
+       "windows": 17,
+       "argmax_agree": 1.0,
+       "py": [
+        "chúng tôi"
+       ],
+       "web": [
+        "chúng tôi"
+       ],
+       "label": "chúng tôi"
+      },
+      "W03043": {
+       "windows": 9,
+       "argmax_agree": 1.0,
+       "py": [
+        "sức khỏe"
+       ],
+       "web": [
+        "sức khỏe"
+       ],
+       "label": "sức khỏe"
+      },
+      "D0444": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "đồ ăn"
+       ],
+       "web": [
+        "đồ ăn"
+       ],
+       "label": "đồ ăn"
+      },
+      "D0151N": {
+       "windows": 14,
+       "argmax_agree": 0.9285714285714286,
+       "py": [
+        "ông bà"
+       ],
+       "web": [
+        "ông bà"
+       ],
+       "label": "ông bà"
+      },
+      "W01591N": {
+       "windows": 15,
+       "argmax_agree": 1.0,
+       "py": [
+        "hiểu"
+       ],
+       "web": [
+        "hiểu"
+       ],
+       "label": "hiểu"
+      },
+      "W00570N": {
+       "windows": 11,
+       "argmax_agree": 1.0,
+       "py": [
+        "chị"
+       ],
+       "web": [
+        "chị"
+       ],
+       "label": "chị"
+      },
+      "D0533": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "bốn"
+       ],
+       "web": [
+        "bốn"
+       ],
+       "label": "bốn"
+      },
+      "W01190": {
+       "windows": 13,
+       "argmax_agree": 1.0,
+       "py": [
+        "đi"
+       ],
+       "web": [
+        "đi"
+       ],
+       "label": "đi"
+      },
+      "W00325": {
+       "windows": 16,
+       "argmax_agree": 1.0,
+       "py": [
+        "bố"
+       ],
+       "web": [
+        "bố"
+       ],
+       "label": "bố"
+      }
+     },
+     "arch": "lstm"
+    },
+    {
+     "bundle": "transformer-voc3-bootstrap-20261206-1930",
+     "argmax_agree": 0.9924812030075187,
+     "windows": 133,
+     "n_videos": 10,
+     "same_sequence": 10,
+     "videos": {
+      "W03075": {
+       "windows": 10,
+       "argmax_agree": 1.0,
+       "py": [
+        "tạm biệt"
+       ],
+       "web": [
+        "tạm biệt"
+       ],
+       "label": "tạm biệt"
+      },
+      "D0134": {
+       "windows": 17,
+       "argmax_agree": 0.9411764705882353,
+       "py": [
+        "chúng tôi"
+       ],
+       "web": [
+        "chúng tôi"
+       ],
+       "label": "chúng tôi"
+      },
+      "W03043": {
+       "windows": 9,
+       "argmax_agree": 1.0,
+       "py": [
+        "sức khỏe"
+       ],
+       "web": [
+        "sức khỏe"
+       ],
+       "label": "sức khỏe"
+      },
+      "D0444": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "đồ ăn"
+       ],
+       "web": [
+        "đồ ăn"
+       ],
+       "label": "đồ ăn"
+      },
+      "D0151N": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "em trai"
+       ],
+       "web": [
+        "em trai"
+       ],
+       "label": "ông bà"
+      },
+      "W01591N": {
+       "windows": 15,
+       "argmax_agree": 1.0,
+       "py": [
+        "hiểu"
+       ],
+       "web": [
+        "hiểu"
+       ],
+       "label": "hiểu"
+      },
+      "W00570N": {
+       "windows": 11,
+       "argmax_agree": 1.0,
+       "py": [
+        "chị"
+       ],
+       "web": [
+        "chị"
+       ],
+       "label": "chị"
+      },
+      "D0533": {
+       "windows": 14,
+       "argmax_agree": 1.0,
+       "py": [
+        "bốn"
+       ],
+       "web": [
+        "bốn"
+       ],
+       "label": "bốn"
+      },
+      "W01190": {
+       "windows": 13,
+       "argmax_agree": 1.0,
+       "py": [
+        "đi"
+       ],
+       "web": [
+        "đi"
+       ],
+       "label": "đi"
+      },
+      "W00325": {
+       "windows": 16,
+       "argmax_agree": 1.0,
+       "py": [
+        "bố"
+       ],
+       "web": [
+        "bố"
+       ],
+       "label": "bố"
+      }
+     },
+     "arch": "transformer"
+    }
+   ],
+   "missing_block_ok": 1.0,
+   "invalid_messages": 0,
+   "web_points_before_cut": {
+    "pose": [
+     33
+    ],
+    "face": [
+     478
+    ]
+   },
+   "verdict": {
+    "mean": false,
+    "p95": false,
+    "order": true,
+    "lr": true,
+    "occlusion": false,
+    "missing_block": true,
+    "argmax": true,
+    "sequence": true
+   }
+  }
+ },
+ "env": {
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "webgl": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "hardwareConcurrency": 20
+ },
+ "timing": {
+  "python (CPU)": {
+   "p50": 97.38049999987197,
+   "p95": 116.02352500017332,
+   "mean": 98.80849277672284,
+   "fps": 10.12058753147562
+  },
+  "web CPU (Chrome headless)": {
+   "p50": 235.79999999981374,
+   "p95": 268.29999999993015,
+   "mean": 221.31735459661442,
+   "fps": 4.518398486294293
+  },
+  "web GPU (Chrome headless)": {
+   "p50": 116.5,
+   "p95": 145.67499999981374,
+   "mean": 129.31482176359665,
+   "fps": 7.733065601931715
+  }
+ }
+}

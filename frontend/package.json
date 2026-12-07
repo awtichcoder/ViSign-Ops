@@ -1,0 +1,17 @@
+{
+  "name": "visign-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "ViSign Ops frontend. GĐ4 bước 1: bài kiểm tra so khớp MediaPipe web và Python (parity/).",
+  "scripts": {
+    "parity": "node parity/run_web.mjs",
+    "test": "node --test \"src/**/*.test.js\""
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.3.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

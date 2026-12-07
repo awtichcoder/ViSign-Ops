@@ -23,7 +23,7 @@ webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transforme
 | GĐ1 | Thu dữ liệu, trích keypoint, schema `KeypointFrame`, từ điển 30 từ miền Nam, cửa sổ 80 frame | ✅ xong |
 | GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng (LSTM, Transformer), schema `GlossPrediction`, độ trễ cửa sổ trượt | ✅ xong (bootstrap, chờ dữ liệu tự quay) |
 | GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ✅ xong (mock; chờ cấu hình endpoint) |
-| GĐ4 | Backend FastAPI + WebSocket, frontend React | ⏳ |
+| GĐ4 | Backend FastAPI + WebSocket, frontend React | 🔄 bài so khớp MediaPipe xong ([kết quả](docs/gd4/README.md)), chờ chọn hướng |
 | GĐ5 | Tracing, dashboard, cảnh báo | ⏳ |
 | GĐ6 | Router canary, rollback | ⏳ |
 | GĐ7 | Thí nghiệm A, B, C | ⏳ |
@@ -122,8 +122,10 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
   llm_ping.py              kiểm tra kết nối endpoint
 data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê, log lần quay
 training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhiễu, dò độ trễ
+tools/             mediapipe_parity: so khớp MediaPipe web và Python (GĐ4)
+frontend/          keypoints.js (chuyển kết quả MediaPipe web -> bản tin), trang kiểm thử parity/
 experiments/       script thí nghiệm GĐ7 (chặn chạy bằng mock nếu không có --allow-mock)
-frontend/  observability/  deployment/   (GĐ4–6)
+observability/  deployment/   (GĐ5–6)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm
 data/  models/  logs/      sinh ra khi chạy, không commit
 ```
