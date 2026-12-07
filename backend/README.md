@@ -5,6 +5,7 @@
 | `schemas/`, `keypoints/`, `validation_log.py`, `vocab.py` | GĐ1 | KeypointFrame, chuẩn hóa, log lỗi xác thực, từ điển 30 từ |
 | `recognition/` | GĐ2 | mô hình nhận dạng, gói mô hình, nhận dạng trực tuyến, GlossPrediction |
 | `config.py`, `llm/`, `compose/`, `llm_ping.py` | GĐ3 | cấu hình .env, LLMClient, ghép câu |
+| `live/`, `keypoints/message.py` | GĐ4 | máy chủ live cục bộ: frame JPEG -> MediaPipe -> gloss -> câu |
 
 ## GĐ3: ghép câu bằng LLM
 
@@ -76,3 +77,34 @@ Các nhãn chạy này cũng có trong `ComposeResult.trace_attributes()`, sẽ 
 
 **Prompt:** `compose/prompt.py`, phiên bản `v1`. Prompt ngắn, có đúng 1 ví dụ, chỉ dùng từ trong từ điển 30 từ
 (có test kiểm tra), và có quy tắc *"vui mừng" không được dịch thành "cảm ơn"*.
+
+## GĐ4: máy chủ live (`live/`)
+
+```powershell
+cd frontend; npm install; npm run build; cd ..
+python -m backend.live          # mở http://127.0.0.1:8000
+```
+
+- **Chỉ chạy cục bộ.**
+  - `LIVE_HOST` chỉ nhận `127.0.0.1`, `::1` hoặc `localhost`, kiểm tra cả ở cấu hình lẫn lúc chạy.
+  - Header `Host` phải là máy cục bộ (chống DNS rebinding).
+  - WebSocket chỉ nhận `Origin` là trang trên máy cục bộ.
+  - Mỗi lúc chỉ một phiên camera.
+- **Frame chỉ nằm trong bộ nhớ.**
+  - Không ghi đĩa.
+  - Không đưa nội dung frame vào log, trace hay tin nhắn gửi về.
+  - Lỗi giải mã chỉ ghi số byte.
+- **Không dồn frame**, chặn ở hai đầu:
+  - Trình duyệt không gửi frame mới khi frame trước chưa đi hết. Frame bị bỏ được đếm là `skipped`.
+  - Backend có `LatestSlot`, hàng đợi độ dài 1: MediaPipe chạy ở luồng riêng và luôn lấy frame mới nhất.
+  - Số frame bị bỏ ghi vào trace mỗi câu: `frames.dropped`, `frames.dropped_since_last`, `client.skipped`.
+- **Các bước xử lý mỗi frame:**
+  1. JPEG được giải mã rồi đưa qua MediaPipe Python, đúng bản đã dùng để trích dữ liệu huấn luyện.
+  2. `KeypointValidator` kiểm tra keypoint.
+  3. `OnlineRecognizer` dùng gói LSTM mới nhất hoặc `LIVE_BUNDLE` để ra gloss.
+  4. `SentenceBuffer` gom gloss, kết thúc câu khi dừng ký 1,5 s hoặc bấm nút.
+  5. `SentenceComposer` ghép câu ở luồng riêng, nên LLM chậm không làm chặn MediaPipe.
+- **Trace:** `logs/live_trace.jsonl`, mỗi câu một dòng. Gồm thuộc tính ghép câu (`llm.backend`, model, prompt,
+  mức xác thực, token, chi phí) cộng số liệu pipeline (frame nhận, xử lý, bỏ; FPS; MediaPipe ms).
+- **Cùng pipeline khi quay dữ liệu:** `data_collection/record.py` dùng `live.frames` và `live.pipeline`: cùng cỡ frame,
+  cùng JPEG, cùng FPS tối đa, cùng cách bỏ frame cũ.

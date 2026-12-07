@@ -1,0 +1,93 @@
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1d2330;
+  --muted: #687086;
+  --border: #dfe3ea;
+  --accent: #2f6fde;
+  --warn-bg: #fff4dc;
+  --warn: #8a5a00;
+  --ok-bg: #e3f5ee;
+  --ok: #17694b;
+  --danger-bg: #fdeaea;
+  --danger: #9b1c1c;
+  --uncertain: #b26b00;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c;
+    --surface: #1b1f29;
+    --text: #e8ebf2;
+    --muted: #9aa3b5;
+    --border: #2c3240;
+    --accent: #6c9cf0;
+    --warn-bg: #3a2d10;
+    --warn: #f2c66d;
+    --ok-bg: #12352a;
+    --ok: #7fd8b4;
+    --danger-bg: #3d1717;
+    --danger: #f3a3a3;
+    --uncertain: #f2b05b;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+h1 { margin: 0; font-size: 1.5rem; }
+h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 16px 0 8px; }
+.sub { color: var(--muted); }
+.badge { margin-left: auto; padding: 3px 10px; border-radius: 999px; font-size: 0.85rem; }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.alert { background: var(--danger-bg); color: var(--danger); padding: 8px 12px; border-radius: 8px; }
+.note { background: var(--warn-bg); color: var(--warn); padding: 8px 12px; border-radius: 8px; }
+.muted { color: var(--muted); }
+
+main { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+.stage, .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+.video-box { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
+.video-box video, .video-box .overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.mirrored { transform: scaleX(-1); } /* chỉ lật phần hiển thị; frame gửi đi không lật */
+.video-placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; color: #c9cfdb; text-align: center; padding: 16px;
+}
+
+.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+button {
+  font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 1.05rem; }
+button.link { border: none; background: none; color: var(--accent); padding: 0 6px; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; }
+.chip { padding: 4px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); }
+.chip small { margin-left: 6px; color: var(--muted); }
+.chip.uncertain, .meta .uncertain { color: var(--uncertain); border-style: dashed; }
+.sentence { font-size: 1.6rem; margin: 0 0 6px; line-height: 1.3; }
+.meta { color: var(--muted); margin: 0; font-size: 0.9rem; }
+.history { color: var(--muted); padding-left: 20px; }
+
+.stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 16px;
+}
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.stat-label { display: block; font-size: 0.75rem; color: var(--muted); }
+.stat-value { font-size: 1.05rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.stages { margin-top: 12px; color: var(--muted); }
+.stages table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.stages td { padding: 2px 12px 2px 0; }
+.stages td + td { text-align: right; color: var(--text); }

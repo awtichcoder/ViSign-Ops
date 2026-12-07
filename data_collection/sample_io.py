@@ -48,6 +48,8 @@ class SampleMeta(BaseModel):
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
     extractor: str = "mediapipe-holistic-landmarker-float16"
     mediapipe_version: str = ""
+    # pipeline frame lúc quay, ví dụ "live:640x360_q80@15fps" (cùng pipeline với lúc chạy thật). None = dữ liệu cũ
+    frame_pipeline: str | None = None
 
     @model_validator(mode="after")
     def _lengths(self) -> "SampleMeta":

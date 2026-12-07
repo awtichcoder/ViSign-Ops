@@ -3,6 +3,11 @@
 Ngày 06/12/2026. Gói mô hình: `lstm-voc3-bootstrap-20261206-1930`, `transformer-voc3-bootstrap-20261206-1930`.
 Máy đo: Intel i9-13900H, chỉ CPU, không GPU.
 
+> **Cập nhật GĐ4 (07/12/2026):** có thêm gói `…-20261207-1249` (tăng cường FPS 8–15) và `…-20261207-1328`
+> (FPS 8–15 + nhiễu MediaPipe đo được). Live dùng gói mới nhất (`…-1328`). `stress.md` đã chạy lại với cả 6 gói
+> và thêm cột nhiễu MediaPipe thật: xem [docs/gd4/README.md](../gd4/README.md) §5. Số liệu bên dưới vẫn của gói
+> `…-1930`; mọi lựa chọn vẫn TẠM THỜI.
+
 > ## ⚠ Đây là kiểm thử pipeline, CHƯA phải độ chính xác thật
 > Chưa có mẫu tự quay, nên cả hai mô hình chỉ được huấn luyện trên **30 video tham chiếu QIPEDC, mỗi từ
 > đúng 1 video của 1 người ký**. Tập val lấy từ chính 30 video đó, chỉ khác phép tăng cường (chế độ `bootstrap`).

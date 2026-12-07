@@ -119,6 +119,18 @@ def load_bundle(folder: Path) -> Predictor:
     return Predictor(cfg, model)
 
 
+def find_bundle(arch: str = "lstm", root: Path = MODELS_DIR) -> Path:
+    """Gói mới nhất của một kiến trúc (theo created_at)."""
+    best: tuple[str, Path] | None = None
+    for p in root.glob("*/bundle.json"):
+        cfg = json.loads(p.read_text(encoding="utf-8"))
+        if cfg.get("arch") == arch and (best is None or cfg["created_at"] > best[0]):
+            best = (cfg["created_at"], p.parent)
+    if best is None:
+        raise FileNotFoundError(f"không có gói mô hình '{arch}' trong {root}: chạy python -m training.train")
+    return best[1]
+
+
 def write_json(path: Path, obj: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")

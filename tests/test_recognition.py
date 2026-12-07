@@ -186,7 +186,7 @@ def test_positive_and_blank_spans() -> None:
 def test_augment_keeps_missing_parts_zero() -> None:
     raw = np.stack([join_raw(make_parts(seed=i, left=False)) for i in range(10)])
     feat = window_features(raw, np.arange(10) * 33.0, 1.0)
-    out = augment_features(feat, np.random.default_rng(1), AugmentConfig(hand_drop_p=0.0))
+    out = augment_features(feat, np.random.default_rng(1), AugmentConfig(hand_drop_p=0.0, mp_noise=0.0))
     assert np.all(out[:, L.FEAT_LEFT] == 0) and np.any(out[:, L.FEAT_RIGHT] != 0)
     assert not np.allclose(out, feat)
 
@@ -207,7 +207,8 @@ def test_stress_levels_scale_augmentation() -> None:
     from training.stress import scaled
 
     base, strong = scaled(1.0), scaled(2.5)
-    assert base == AugmentConfig()
+    assert base == AugmentConfig(fps_p=0.0, mp_noise=0.0, mp_noise_p=0.0)   # "FPS gốc", không nhiễu thật
+    assert scaled(1.0, mp=2.0).mp_noise == 2.0 and scaled(1.0, mp=2.0).mp_noise_p == 1.0
     assert strong.rot_deg == pytest.approx(30.0) and strong.hand_drop_max == 20
     assert strong.hand_drop_p <= 0.9
 
@@ -222,3 +223,37 @@ def test_real_latency_refuses_signer_seen_in_training(tmp_path: Path) -> None:
     folder = save_bundle(model, cfg, tmp_path)
     with pytest.raises(SystemExit, match="có trong tập train"):
         latency_main(["--bundle", str(folder), "--signer", "S02"])
+
+
+def test_subsample_fps_simulates_live_rate() -> None:
+    from training.data import subsample_fps
+
+    rng = np.random.default_rng(0)
+    ts = np.arange(0, 3000, 1000 / 30)                     # 30 FPS, 3 s
+    raw = np.arange(len(ts), dtype=np.float32)[:, None].repeat(4, 1)
+    for fps in (8.0, 10.0, 15.0):
+        sub_raw, sub_ts = subsample_fps(raw, ts, fps, rng)
+        rate = 1000 / np.median(np.diff(sub_ts))
+        assert abs(rate - fps) / fps < 0.3 and np.all(np.diff(sub_ts) > 0)
+        assert np.array_equal(sub_raw[:, 0], np.searchsorted(ts, sub_ts))   # frame thật, không bịa
+    slow_ts = np.arange(0, 3000, 1000 / 6)                 # đã thưa hơn 8 FPS: giữ nguyên
+    assert len(subsample_fps(raw[: len(slow_ts)], slow_ts, 10.0, rng)[1]) == len(slow_ts)
+    from training.stress import scaled
+    assert scaled(1.0, fps_p=1.0).fps_p == 1.0 and scaled(1.0).fps_p == 0.0
+
+
+def test_mediapipe_noise_matches_measured_structure() -> None:
+    from training.data import MP_NOISE, mediapipe_noise
+
+    rng = np.random.default_rng(3)
+    offs, drops = zip(*(mediapipe_noise(80, rng) for _ in range(400)))
+    off, drop = np.concatenate(offs), np.concatenate(drops)
+    per_frame = np.linalg.norm(off, axis=3).mean(axis=2)                  # (frame, tay)
+    jump = per_frame > 0.1
+    assert 0.3 * MP_NOISE["jump_frac"] < jump.mean() < 3 * MP_NOISE["jump_frac"]
+    assert 0.3 * MP_NOISE["drop_frac"] < drop.mean() < 3 * MP_NOISE["drop_frac"]
+    calm_y = off[..., 1][~jump].std()
+    assert 0.5 * MP_NOISE["calm_rigid"][1] < calm_y < 3 * MP_NOISE["calm_rigid"][1]
+    held, _ = mediapipe_noise(80, rng, hold=3)                             # live ~10 FPS: giữ 3 frame cửa sổ
+    assert np.array_equal(held[0], held[2]) and not np.array_equal(held[2], held[3])
+    assert mediapipe_noise(80, rng, k=0.0)[0].std() == 0

@@ -11,6 +11,7 @@ Quy tắc phát gloss (StabilityGate):
 
 from __future__ import annotations
 
+import time
 from collections import deque
 
 import numpy as np
@@ -76,6 +77,7 @@ class OnlineRecognizer:
         self.gate = StabilityGate(self.params, predictor.blank_index)
         self.last_probs: np.ndarray | None = None
         self.window_log: list[tuple[int, np.ndarray]] | None = None   # bật để ghi (t, xác suất) mỗi cửa sổ
+        self.last_timing: dict[str, float] | None = None   # ms của lần suy luận gần nhất: features, model
         self.reset()
 
     def reset(self) -> None:
@@ -100,10 +102,13 @@ class OnlineRecognizer:
             return None
         self._last_infer = now
 
+        t0 = time.perf_counter()
         ts = np.array([t for t, _ in self._buf])
         raw = np.stack([f for _, f in self._buf])
         feats = window_features(raw, ts, self.aspect, span_ms=(now - WINDOW_MS, now))
+        t1 = time.perf_counter()
         self.last_probs = self.predictor.predict_proba(feats)[0]
+        self.last_timing = {"features": (t1 - t0) * 1000, "model": (time.perf_counter() - t1) * 1000}
         if self.window_log is not None:
             self.window_log.append((now, self.last_probs))
         decision = self.gate.update(self.last_probs)

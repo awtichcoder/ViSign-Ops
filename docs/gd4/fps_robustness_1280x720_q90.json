@@ -1,0 +1,1010 @@
+{
+ "frame_config": "1280x720_q90",
+ "rates": [
+  8.0,
+  10.0,
+  15.0
+ ],
+ "videos": {
+  "tạm biệt": {
+   "kind": "hai tay",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "tạm biệt"
+     ],
+     "8 FPS": [
+      "tạm biệt"
+     ],
+     "10 FPS": [
+      "tạm biệt"
+     ],
+     "15 FPS": [
+      "tạm biệt"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "tạm biệt"
+     ],
+     "8 FPS": [
+      "tạm biệt"
+     ],
+     "10 FPS": [
+      "tạm biệt"
+     ],
+     "15 FPS": [
+      "tạm biệt"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "tạm biệt"
+     ],
+     "8 FPS": [
+      "tạm biệt"
+     ],
+     "10 FPS": [
+      "tạm biệt"
+     ],
+     "15 FPS": [
+      "tạm biệt"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "tạm biệt"
+     ],
+     "8 FPS": [
+      "tạm biệt"
+     ],
+     "10 FPS": [
+      "tạm biệt"
+     ],
+     "15 FPS": [
+      "tạm biệt"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "tạm biệt"
+     ],
+     "8 FPS": [
+      "tạm biệt"
+     ],
+     "10 FPS": [
+      "tạm biệt"
+     ],
+     "15 FPS": [
+      "tạm biệt"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "tạm biệt"
+     ],
+     "8 FPS": [
+      "tạm biệt"
+     ],
+     "10 FPS": [
+      "tạm biệt"
+     ],
+     "15 FPS": [
+      "tạm biệt"
+     ]
+    }
+   }
+  },
+  "chúng tôi": {
+   "kind": "hai tay",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "chúng tôi"
+     ],
+     "8 FPS": [
+      "chúng tôi"
+     ],
+     "10 FPS": [
+      "chúng tôi"
+     ],
+     "15 FPS": [
+      "chúng tôi"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "chúng tôi"
+     ],
+     "8 FPS": [
+      "chúng tôi"
+     ],
+     "10 FPS": [
+      "chúng tôi"
+     ],
+     "15 FPS": [
+      "chúng tôi"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "chúng tôi"
+     ],
+     "8 FPS": [
+      "chúng tôi"
+     ],
+     "10 FPS": [
+      "chúng tôi"
+     ],
+     "15 FPS": [
+      "chúng tôi"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "chúng tôi"
+     ],
+     "8 FPS": [
+      "chúng tôi"
+     ],
+     "10 FPS": [
+      "chúng tôi"
+     ],
+     "15 FPS": [
+      "chúng tôi"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "chúng tôi"
+     ],
+     "8 FPS": [
+      "chúng tôi"
+     ],
+     "10 FPS": [
+      "chúng tôi"
+     ],
+     "15 FPS": [
+      "chúng tôi"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "chúng tôi"
+     ],
+     "8 FPS": [
+      "chúng tôi"
+     ],
+     "10 FPS": [
+      "chúng tôi"
+     ],
+     "15 FPS": [
+      "chúng tôi"
+     ]
+    }
+   }
+  },
+  "sức khỏe": {
+   "kind": "hai tay",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "sức khỏe"
+     ],
+     "8 FPS": [
+      "sức khỏe"
+     ],
+     "10 FPS": [
+      "sức khỏe"
+     ],
+     "15 FPS": [
+      "sức khỏe"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "sức khỏe"
+     ],
+     "8 FPS": [
+      "sức khỏe"
+     ],
+     "10 FPS": [
+      "sức khỏe"
+     ],
+     "15 FPS": [
+      "sức khỏe"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "sức khỏe"
+     ],
+     "8 FPS": [
+      "sức khỏe"
+     ],
+     "10 FPS": [
+      "sức khỏe"
+     ],
+     "15 FPS": [
+      "sức khỏe"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "sức khỏe"
+     ],
+     "8 FPS": [
+      "sức khỏe"
+     ],
+     "10 FPS": [
+      "sức khỏe"
+     ],
+     "15 FPS": [
+      "sức khỏe"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "sức khỏe"
+     ],
+     "8 FPS": [
+      "sức khỏe"
+     ],
+     "10 FPS": [
+      "sức khỏe"
+     ],
+     "15 FPS": [
+      "sức khỏe"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "sức khỏe"
+     ],
+     "8 FPS": [
+      "sức khỏe"
+     ],
+     "10 FPS": [
+      "sức khỏe"
+     ],
+     "15 FPS": [
+      "sức khỏe"
+     ]
+    }
+   }
+  },
+  "đồ ăn": {
+   "kind": "hai tay, gần mặt",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "đồ ăn"
+     ],
+     "8 FPS": [
+      "đồ ăn"
+     ],
+     "10 FPS": [
+      "đồ ăn"
+     ],
+     "15 FPS": [
+      "đồ ăn"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "đồ ăn"
+     ],
+     "8 FPS": [
+      "đồ ăn"
+     ],
+     "10 FPS": [
+      "đồ ăn"
+     ],
+     "15 FPS": [
+      "đồ ăn"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "đồ ăn"
+     ],
+     "8 FPS": [
+      "đồ ăn"
+     ],
+     "10 FPS": [
+      "đồ ăn"
+     ],
+     "15 FPS": [
+      "đồ ăn"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "đồ ăn"
+     ],
+     "8 FPS": [
+      "đồ ăn"
+     ],
+     "10 FPS": [
+      "đồ ăn"
+     ],
+     "15 FPS": [
+      "đồ ăn"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "đồ ăn"
+     ],
+     "8 FPS": [
+      "đồ ăn"
+     ],
+     "10 FPS": [
+      "đồ ăn"
+     ],
+     "15 FPS": [
+      "đồ ăn"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "đồ ăn"
+     ],
+     "8 FPS": [
+      "đồ ăn"
+     ],
+     "10 FPS": [
+      "đồ ăn"
+     ],
+     "15 FPS": [
+      "đồ ăn"
+     ]
+    }
+   }
+  },
+  "ông bà": {
+   "kind": "tay chạm mặt",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "ông bà"
+     ],
+     "8 FPS": [],
+     "10 FPS": [
+      "ông bà"
+     ],
+     "15 FPS": [
+      "ông bà"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "ông bà"
+     ],
+     "8 FPS": [],
+     "10 FPS": [
+      "ông bà"
+     ],
+     "15 FPS": [
+      "ông bà"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "ông bà"
+     ],
+     "8 FPS": [
+      "ông bà"
+     ],
+     "10 FPS": [
+      "ông bà"
+     ],
+     "15 FPS": [
+      "ông bà"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "ông bà"
+     ],
+     "8 FPS": [
+      "ông bà"
+     ],
+     "10 FPS": [
+      "ông bà"
+     ],
+     "15 FPS": [
+      "ông bà"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "ông bà"
+     ],
+     "8 FPS": [
+      "ông bà"
+     ],
+     "10 FPS": [
+      "ông bà"
+     ],
+     "15 FPS": [
+      "ông bà"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "ông bà"
+     ],
+     "8 FPS": [
+      "ông bà"
+     ],
+     "10 FPS": [
+      "ông bà"
+     ],
+     "15 FPS": [
+      "ông bà"
+     ]
+    }
+   }
+  },
+  "hiểu": {
+   "kind": "tay chạm mặt",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "hiểu"
+     ],
+     "8 FPS": [
+      "hiểu"
+     ],
+     "10 FPS": [
+      "hiểu"
+     ],
+     "15 FPS": [
+      "hiểu"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "hiểu"
+     ],
+     "8 FPS": [
+      "hiểu"
+     ],
+     "10 FPS": [
+      "hiểu"
+     ],
+     "15 FPS": [
+      "hiểu"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "hiểu"
+     ],
+     "8 FPS": [
+      "hiểu"
+     ],
+     "10 FPS": [
+      "hiểu"
+     ],
+     "15 FPS": [
+      "hiểu"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "hiểu"
+     ],
+     "8 FPS": [
+      "hiểu"
+     ],
+     "10 FPS": [
+      "hiểu"
+     ],
+     "15 FPS": [
+      "hiểu"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "hiểu"
+     ],
+     "8 FPS": [
+      "hiểu"
+     ],
+     "10 FPS": [
+      "hiểu"
+     ],
+     "15 FPS": [
+      "hiểu"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "hiểu"
+     ],
+     "8 FPS": [
+      "hiểu"
+     ],
+     "10 FPS": [
+      "hiểu"
+     ],
+     "15 FPS": [
+      "hiểu"
+     ]
+    }
+   }
+  },
+  "chị": {
+   "kind": "hai tay, chạm mặt",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "chị"
+     ],
+     "8 FPS": [
+      "chị"
+     ],
+     "10 FPS": [
+      "chị"
+     ],
+     "15 FPS": [
+      "chị"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "chị"
+     ],
+     "8 FPS": [
+      "chị"
+     ],
+     "10 FPS": [
+      "chị"
+     ],
+     "15 FPS": [
+      "chị"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "chị"
+     ],
+     "8 FPS": [
+      "chị"
+     ],
+     "10 FPS": [
+      "chị"
+     ],
+     "15 FPS": [
+      "chị"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "chị"
+     ],
+     "8 FPS": [
+      "chị"
+     ],
+     "10 FPS": [
+      "chị"
+     ],
+     "15 FPS": [
+      "chị"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "chị"
+     ],
+     "8 FPS": [
+      "chị"
+     ],
+     "10 FPS": [
+      "chị"
+     ],
+     "15 FPS": [
+      "chị"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "chị"
+     ],
+     "8 FPS": [
+      "chị"
+     ],
+     "10 FPS": [
+      "chị"
+     ],
+     "15 FPS": [
+      "chị"
+     ]
+    }
+   }
+  },
+  "bốn": {
+   "kind": "tay ra khỏi khung, gần mặt",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "bốn"
+     ],
+     "8 FPS": [
+      "bốn"
+     ],
+     "10 FPS": [
+      "bốn"
+     ],
+     "15 FPS": [
+      "bốn"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "bốn"
+     ],
+     "8 FPS": [
+      "bốn"
+     ],
+     "10 FPS": [
+      "bốn"
+     ],
+     "15 FPS": [
+      "bốn"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "bốn"
+     ],
+     "8 FPS": [
+      "bốn"
+     ],
+     "10 FPS": [
+      "bốn"
+     ],
+     "15 FPS": [
+      "bốn"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "bốn"
+     ],
+     "8 FPS": [
+      "bốn"
+     ],
+     "10 FPS": [
+      "bốn"
+     ],
+     "15 FPS": [
+      "bốn"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "bốn"
+     ],
+     "8 FPS": [
+      "bốn"
+     ],
+     "10 FPS": [
+      "bốn"
+     ],
+     "15 FPS": [
+      "bốn"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "bốn"
+     ],
+     "8 FPS": [
+      "bốn"
+     ],
+     "10 FPS": [
+      "bốn"
+     ],
+     "15 FPS": [
+      "bốn"
+     ]
+    }
+   }
+  },
+  "đi": {
+   "kind": "tay ra khỏi khung",
+   "fps_source": 29.97002997002997,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "đi"
+     ],
+     "8 FPS": [
+      "đi"
+     ],
+     "10 FPS": [
+      "đi"
+     ],
+     "15 FPS": [
+      "đi"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "đi"
+     ],
+     "8 FPS": [
+      "đi"
+     ],
+     "10 FPS": [
+      "đi"
+     ],
+     "15 FPS": [
+      "đi"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "đi"
+     ],
+     "8 FPS": [
+      "đi"
+     ],
+     "10 FPS": [
+      "đi"
+     ],
+     "15 FPS": [
+      "đi"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "đi"
+     ],
+     "8 FPS": [
+      "đi"
+     ],
+     "10 FPS": [
+      "đi"
+     ],
+     "15 FPS": [
+      "đi"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "đi"
+     ],
+     "8 FPS": [
+      "đi"
+     ],
+     "10 FPS": [
+      "đi"
+     ],
+     "15 FPS": [
+      "đi"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "đi"
+     ],
+     "8 FPS": [
+      "đi"
+     ],
+     "10 FPS": [
+      "đi"
+     ],
+     "15 FPS": [
+      "đi"
+     ]
+    }
+   }
+  },
+  "bố": {
+   "kind": "23.98 fps, ra khỏi khung",
+   "fps_source": 23.976023976023978,
+   "sequences": {
+    "lstm-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "bố"
+     ],
+     "8 FPS": [
+      "bố"
+     ],
+     "10 FPS": [
+      "bố"
+     ],
+     "15 FPS": [
+      "bố"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "bố"
+     ],
+     "8 FPS": [
+      "bố"
+     ],
+     "10 FPS": [
+      "bố"
+     ],
+     "15 FPS": [
+      "bố"
+     ]
+    },
+    "lstm-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "bố"
+     ],
+     "8 FPS": [
+      "bố"
+     ],
+     "10 FPS": [
+      "bố"
+     ],
+     "15 FPS": [
+      "bố"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261206-1930": {
+     "gốc": [
+      "bố"
+     ],
+     "8 FPS": [
+      "bố"
+     ],
+     "10 FPS": [
+      "bố"
+     ],
+     "15 FPS": [
+      "bố"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1249": {
+     "gốc": [
+      "bố"
+     ],
+     "8 FPS": [
+      "bố"
+     ],
+     "10 FPS": [
+      "bố"
+     ],
+     "15 FPS": [
+      "bố"
+     ]
+    },
+    "transformer-voc3-bootstrap-20261207-1328": {
+     "gốc": [
+      "bố"
+     ],
+     "8 FPS": [
+      "bố"
+     ],
+     "10 FPS": [
+      "bố"
+     ],
+     "15 FPS": [
+      "bố"
+     ]
+    }
+   }
+  }
+ },
+ "bundles": {
+  "lstm-voc3-bootstrap-20261206-1930": {
+   "8 FPS": {
+    "same_as_native": 9,
+    "correct": 9
+   },
+   "10 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "15 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "gốc": {
+    "correct": 10
+   }
+  },
+  "lstm-voc3-bootstrap-20261207-1249": {
+   "8 FPS": {
+    "same_as_native": 9,
+    "correct": 9
+   },
+   "10 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "15 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "gốc": {
+    "correct": 10
+   }
+  },
+  "lstm-voc3-bootstrap-20261207-1328": {
+   "8 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "10 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "15 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "gốc": {
+    "correct": 10
+   }
+  },
+  "transformer-voc3-bootstrap-20261206-1930": {
+   "8 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "10 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "15 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "gốc": {
+    "correct": 10
+   }
+  },
+  "transformer-voc3-bootstrap-20261207-1249": {
+   "8 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "10 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "15 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "gốc": {
+    "correct": 10
+   }
+  },
+  "transformer-voc3-bootstrap-20261207-1328": {
+   "8 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "10 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "15 FPS": {
+    "same_as_native": 10,
+    "correct": 10
+   },
+   "gốc": {
+    "correct": 10
+   }
+  }
+ }
+}

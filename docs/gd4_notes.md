@@ -2,7 +2,7 @@
 
 Người dùng quyết định ngày 06/12/2026.
 
-**Kết quả bài so khớp (07/12/2026): cả hai bản web KHÔNG ĐẠT đủ ngưỡng, và không nhanh hơn Python trên máy dev.** Theo quy tắc ở mục 2, đề xuất chuyển sang MediaPipe ở backend Python cục bộ; chờ người dùng xác nhận. Chi tiết: [gd4/README.md](gd4/README.md).
+**Kết quả bài so khớp (07/12/2026): cả hai bản web KHÔNG ĐẠT đủ ngưỡng, và không nhanh hơn Python trên máy dev.** Theo quy tắc ở mục 2, người dùng đồng ý chuyển sang MediaPipe ở backend Python cục bộ (07/12). Ghi chú này giữ nguyên làm lịch sử; kết quả GĐ4: [gd4/README.md](gd4/README.md).
 
 ## 1. Quyết định
 - **MediaPipe chạy trên trình duyệt** (`@mediapipe/tasks-vision`, `HolisticLandmarker`, chế độ VIDEO, dùng GPU

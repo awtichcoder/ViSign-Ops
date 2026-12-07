@@ -10,7 +10,7 @@ Dịch ngôn ngữ ký hiệu tiếng Việt (biến thể miền Nam) **thời 
 Đồ án sinh viên. Chỉ xử lý chiều ký hiệu → tiếng Việt, chạy trên CPU laptop.
 
 ```
-webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transformer ─► GlossPrediction ✔
+webcam (trình duyệt) ─JPEG, WebSocket 127.0.0.1─► MediaPipe Holistic (backend Python) ─► KeypointFrame ✔ ─► LSTM/Transformer ─► GlossPrediction ✔
                                 (công cụ 1)                (công cụ 2)
       ─► gom câu ─► LLM ─► SignTranslation ✔ (retry/fallback/cache) ─► hiển thị + giọng nói
 ✔ = xác thực bằng schema Pydantic, lỗi ghi vào logs/*.jsonl (JSON lines)
@@ -23,7 +23,7 @@ webcam ─► MediaPipe Holistic ─► KeypointFrame ✔ ─► LSTM/Transforme
 | GĐ1 | Thu dữ liệu, trích keypoint, schema `KeypointFrame`, từ điển 30 từ miền Nam, cửa sổ 80 frame | ✅ xong |
 | GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng (LSTM, Transformer), schema `GlossPrediction`, độ trễ cửa sổ trượt | ✅ xong (bootstrap, chờ dữ liệu tự quay) |
 | GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ✅ xong (mock; chờ cấu hình endpoint) |
-| GĐ4 | Backend FastAPI + WebSocket, frontend React | 🔄 bài so khớp MediaPipe xong ([kết quả](docs/gd4/README.md)), chờ chọn hướng |
+| GĐ4 | Backend FastAPI + WebSocket (MediaPipe ở backend cục bộ), frontend React | ✅ xong ([kết quả](docs/gd4/README.md)) |
 | GĐ5 | Tracing, dashboard, cảnh báo | ⏳ |
 | GĐ6 | Router canary, rollback | ⏳ |
 | GĐ7 | Thí nghiệm A, B, C | ⏳ |
@@ -95,6 +95,32 @@ python -m backend.compose --mock --faults bad_json,ok "bạn:0.9|hiểu:0.8"   #
 python -m backend.llm_ping                                                 # kiểm tra kết nối endpoint
 ```
 
+## Chạy GĐ4: giao diện live
+
+Chi tiết ở [backend/README.md](backend/README.md) và [docs/gd4/README.md](docs/gd4/README.md).
+```powershell
+pip install -r backend\requirements.txt
+cd frontend; npm install; npm run build; cd ..
+python -m backend.live            # mở http://127.0.0.1:8000, bấm "Bật camera"
+```
+- Máy chủ **chỉ nghe trên 127.0.0.1**. Frame camera chỉ đi từ trình duyệt tới backend trên cùng máy, chỉ nằm trong
+  bộ nhớ, không ghi đĩa. Frame chỉ an toàn khi trình duyệt và backend cùng chạy trên một máy.
+- Câu tự kết thúc khi dừng ký 1,5 s, hoặc bấm "Kết thúc câu" (Enter). Bật "Đọc thành tiếng" để nghe câu
+  (cần giọng tiếng Việt trong hệ điều hành).
+- Thanh số liệu ở cuối trang: FPS camera, FPS gửi, FPS xử lý, số frame bị bỏ, thời gian MediaPipe; bấm
+  "Thời gian từng bước" để xem nén JPEG, giải mã, MediaPipe, chuẩn hóa, mô hình, gửi WebSocket.
+- **Chưa test với webcam thật.** Tự chạy và gửi lại số liệu theo [docs/gd4/webcam.md](docs/gd4/webcam.md).
+
+Công cụ đo của GĐ4:
+```powershell
+python -m tools.mediapipe_parity      # so khớp MediaPipe web và Python
+python -m tools.noise_floor           # mức nền nhiễu của MediaPipe (JPEG 95, dịch 1 pixel)
+python -m tools.live_configs          # độ phân giải × JPEG so với cấu hình gốc (tiêu chí theo mức nền)
+python -m tools.fps_robustness        # chuỗi gloss ở 8/10/15 FPS so với FPS gốc
+python -m tools.live_e2e              # FPS đầu-cuối với camera giả của Chrome
+python -m tools.live_report           # tóm tắt trace phiên live gần nhất (để gửi lại)
+```
+
 ## Thí nghiệm GĐ7
 
 Script thí nghiệm **từ chối chạy khi `MOCK_LLM=true`**, trừ khi có cờ `--allow-mock`. Khi đó kết quả bị đánh
@@ -122,8 +148,9 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
   llm_ping.py              kiểm tra kết nối endpoint
 data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê, log lần quay
 training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhiễu, dò độ trễ
-tools/             mediapipe_parity: so khớp MediaPipe web và Python (GĐ4)
-frontend/          keypoints.js (chuyển kết quả MediaPipe web -> bản tin), trang kiểm thử parity/
+backend/live/      máy chủ live: FastAPI + WebSocket, hàng đợi 1 frame, MediaPipe ở luồng riêng, trace
+tools/             công cụ đo GĐ4 (so khớp, cấu hình frame, FPS, đầu-cuối)
+frontend/          giao diện React (camera -> JPEG -> WebSocket; gloss, câu, giọng nói, FPS), trang kiểm thử parity/
 experiments/       script thí nghiệm GĐ7 (chặn chạy bằng mock nếu không có --allow-mock)
 observability/  deployment/   (GĐ5–6)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm

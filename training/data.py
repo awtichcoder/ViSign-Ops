@@ -17,7 +17,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from backend.keypoints import layout as L
-from backend.keypoints.window import WINDOW_MS, signing_segment
+from backend.keypoints.window import WINDOW_FRAMES, WINDOW_MS, signing_segment
 from backend.recognition.features import N_POINTS, window_features
 from backend.vocab import load_vocab
 from data_collection.sample_io import DATA_RAW, iter_samples, load_sample
@@ -79,9 +79,64 @@ class AugmentConfig:
     noise: float = 0.01          # nhiễu Gauss (độ rộng vai)
     hand_drop_p: float = 0.3     # xác suất mất tay một đoạn ngắn (MediaPipe bỏ sót)
     hand_drop_max: int = 8       # số frame tối đa bị mất
+    # FPS live thấp và không đều (MediaPipe ở backend, hàng đợi bỏ frame cũ): giảm mẫu chuỗi gốc xuống
+    # ngẫu nhiên fps_range FPS (bước lệch ±fps_jitter) TRƯỚC khi nội suy về 80 frame
+    fps_p: float = 0.5
+    fps_range: tuple[float, float] = (8.0, 15.0)
+    fps_jitter: float = 0.2
+    # nhiễu MediaPipe THẬT (MP_NOISE, đo bằng tools.noise_floor): mp_noise = hệ số (1 = như đo được), áp dụng cho
+    # cửa sổ với xác suất mp_noise_p
+    mp_noise: float = 1.0
+    mp_noise_p: float = 0.5
 
 
-def augment_features(feat: np.ndarray, rng: np.random.Generator, cfg: AugmentConfig = AugmentConfig()) -> np.ndarray:
+# Nhiễu của MediaPipe đo được (docs/gd4/noise_floor.md, phép thử JPEG 95 trên 10 video QIPEDC): cùng frame, thay đổi
+# không nhìn thấy được, keypoint tay vẫn dao động. Đơn vị = bề rộng vai, độ lệch chuẩn theo x / y / z.
+MP_NOISE = {
+    "calm_rigid": (0.0054, 0.0150, 0.0089),    # frame thường: lệch cả bàn tay
+    "calm_point": (0.0070, 0.0127, 0.0046),    # frame thường: lệch từng điểm quanh tâm bàn tay
+    "jump_frac": 0.023,                         # tỷ lệ frame "nhảy" (sai số TB > 0.1 vai)
+    "jump_run": 1.2,                            # số frame liền nhau trung bình của một cú nhảy (tối đa 3)
+    "jump_rigid": (0.018, 0.112, 0.045),        # khi nhảy: lệch cả bàn tay (RMS), chủ yếu theo y
+    "jump_point": (0.0223, 0.0774, 0.0198),     # khi nhảy: lệch từng điểm
+    "drop_frac": 0.03,                          # tỷ lệ frame mỗi tay bị thấy/mất lệch (57% sát lúc tay vào/ra khung)
+    "drop_run": 1.5,
+}
+
+
+def _runs(n: int, frac: float, mean_run: float, rng: np.random.Generator) -> list[tuple[int, int]]:
+    """Các đoạn [đầu, cuối) chiếm khoảng `frac` của n frame, độ dài theo phân phối hình học trung bình mean_run."""
+    if frac <= 0:
+        return []
+    starts = np.flatnonzero(rng.random(n) < min(1.0, frac / max(mean_run, 1.0)))
+    return [(int(a), int(min(n, a + rng.geometric(1 / max(mean_run, 1.0))))) for a in starts]
+
+
+def mediapipe_noise(t: int, rng: np.random.Generator, k: float = 1.0, hold: int = 1) -> tuple[np.ndarray, np.ndarray]:
+    """Nhiễu kiểu MediaPipe cho hai tay -> (độ lệch (t, 2, 21, 3), mất tay (t, 2) bool).
+
+    k nhân biên độ dao động thường và tần suất nhảy / mất tay. hold: mỗi mẫu nhiễu giữ trong `hold` frame cửa sổ
+    (live ~10 FPS nội suy lên 80 frame / 2.67 s thì một frame thật trải ~3 frame cửa sổ)."""
+    m = MP_NOISE
+    n = -(-t // max(hold, 1))
+    off = np.zeros((n, 2, 21, 3), np.float32)
+    drop = np.zeros((n, 2), bool)
+    for h in range(2):
+        rigid = rng.normal(0, m["calm_rigid"], (n, 1, 3)) * k
+        point = rng.normal(0, m["calm_point"], (n, 21, 3)) * k
+        for a, b in _runs(n, m["jump_frac"] * k, m["jump_run"], rng):
+            rigid[a:b] += rng.normal(0, m["jump_rigid"], 3)          # cả bàn tay lệch cùng một hướng suốt cú nhảy
+            point[a:b] = rng.normal(0, m["jump_point"], (b - a, 21, 3))
+        for a, b in _runs(n, m["drop_frac"] * k, m["drop_run"], rng):
+            drop[a:b, h] = True
+        off[:, h] = rigid + point
+    if hold > 1:
+        off, drop = np.repeat(off, hold, axis=0), np.repeat(drop, hold, axis=0)
+    return off[:t], drop[:t]
+
+
+def augment_features(feat: np.ndarray, rng: np.random.Generator, cfg: AugmentConfig = AugmentConfig(),
+                     hold: int = 1) -> np.ndarray:
     t = len(feat)
     p = feat.reshape(t, N_POINTS, 3).copy()
     present = np.any(p != 0, axis=2)                       # (T, 98) điểm nào có dữ liệu
@@ -96,6 +151,12 @@ def augment_features(feat: np.ndarray, rng: np.random.Generator, cfg: AugmentCon
     p[..., :2] = (p[..., :2] @ rot.T) * s + rng.uniform(-cfg.shift, cfg.shift, 2)
     p[..., 2] *= s
     p += rng.normal(0, cfg.noise, p.shape).astype(np.float32)
+
+    if cfg.mp_noise > 0 and rng.random() < cfg.mp_noise_p:
+        off, drop = mediapipe_noise(t, rng, cfg.mp_noise, hold)
+        for h, pts in enumerate((LEFT_PTS, RIGHT_PTS)):
+            p[:, pts] += off[:, h]
+            present[drop[:, h], pts] = False
 
     if rng.random() < cfg.hand_drop_p:
         pts = LEFT_PTS if rng.random() < 0.5 else RIGHT_PTS
@@ -142,10 +203,36 @@ def blank_span(clip: Clip, rng: np.random.Generator, cfg: WindowConfig) -> tuple
     return start, start + dur
 
 
+def subsample_fps(raw: np.ndarray, ts: np.ndarray, fps: float, rng: np.random.Generator,
+                  jitter: float = 0.2) -> tuple[np.ndarray, np.ndarray]:
+    """Giả lập live ở `fps` FPS: giữ các frame gần nhất sau mỗi mốc lấy mẫu (bước lệch ±jitter, pha ngẫu nhiên).
+
+    Chuỗi gốc đã thưa hơn `fps` thì giữ nguyên.
+    """
+    t = np.asarray(ts, dtype=np.float64)
+    step = 1000.0 / fps
+    if len(t) < 3 or np.median(np.diff(t)) >= step:
+        return raw, t
+    marks, cur = [], t[0] + rng.uniform(0, step)
+    while cur <= t[-1]:
+        marks.append(cur)
+        cur += step * (1 + rng.uniform(-jitter, jitter))
+    idx = np.unique(np.clip(np.searchsorted(t, marks), 0, len(t) - 1))
+    if len(idx) < 2:
+        idx = np.array([0, len(t) - 1])
+    return raw[idx], t[idx]
+
+
 def make_window(clip: Clip, span: tuple[float, float], rng: np.random.Generator | None,
                 aug: AugmentConfig | None) -> np.ndarray:
-    feat = window_features(clip.raw, clip.ts, clip.aspect, span_ms=span)
-    return augment_features(feat, rng, aug) if (rng is not None and aug is not None) else feat
+    raw, ts = clip.raw, clip.ts
+    hold = 1
+    if rng is not None and aug is not None and aug.fps_p > 0 and rng.random() < aug.fps_p:
+        fps = rng.uniform(*aug.fps_range)
+        raw, ts = subsample_fps(raw, np.asarray(ts), fps, rng, aug.fps_jitter)
+        hold = max(1, round(WINDOW_FRAMES * 1000.0 / (span[1] - span[0]) / fps))   # frame cửa sổ / frame thật
+    feat = window_features(raw, ts, clip.aspect, span_ms=span)
+    return augment_features(feat, rng, aug, hold) if (rng is not None and aug is not None) else feat
 
 
 def build_set(

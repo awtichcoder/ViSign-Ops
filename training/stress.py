@@ -22,13 +22,24 @@ from training.evaluate import WATCH_PAIRS, evaluate
 from training.train import REPORT_DIR, choose_split
 
 LEVELS = (1.0, 1.5, 2.0, 2.5)
+FPS_MODES = {"gốc": 0.0, "8–15 FPS": 1.0}     # FPS đầu vào: giữ nguyên, hoặc luôn giảm mẫu như live
+# Nhiễu MediaPipe THẬT (training.data.MP_NOISE, đo bằng tools.noise_floor), thêm trên mức 1×. Nhiễu Gauss của
+# augmentation (0.01 vai/trục) không có các cú "nhảy" cả bàn tay ~0.12 vai mà MediaPipe thật có.
+MP_LEVELS = (1.0, 2.0)
 
 
-def scaled(k: float) -> AugmentConfig:
+def scaled(k: float, fps_p: float = 0.0, mp: float = 0.0) -> AugmentConfig:
+    """Augmentation mức k (k=1: như lúc huấn luyện), FPS đầu vào và nhiễu MediaPipe thật (luôn áp dụng nếu mp > 0)."""
     base = AugmentConfig()
     return replace(base, rot_deg=base.rot_deg * k, scale=base.scale * k, shift=base.shift * k,
                    hand_scale=base.hand_scale * k, noise=base.noise * k,
-                   hand_drop_p=min(0.9, base.hand_drop_p * k), hand_drop_max=int(round(base.hand_drop_max * k)))
+                   hand_drop_p=min(0.9, base.hand_drop_p * k), hand_drop_max=int(round(base.hand_drop_max * k)),
+                   fps_p=fps_p, mp_noise=mp, mp_noise_p=1.0 if mp > 0 else 0.0)
+
+
+def stress_levels() -> list[tuple[float, float]]:
+    """(mức augmentation, mức nhiễu MediaPipe thật)."""
+    return [(k, 0.0) for k in LEVELS] + [(1.0, m) for m in MP_LEVELS]
 
 
 def latest_bundles() -> list[Path]:
@@ -52,26 +63,33 @@ def main(argv: list[str] | None = None) -> int:
     predictors = [load_bundle(f) for f in folders]
     blank = predictors[0].blank_index
     _, _, val_clips, _ = choose_split(load_clips(), None)
-    sets = {k: build_set(val_clips, args.n_per_class, blank, np.random.default_rng(args.seed), aug=scaled(k))
-            for k in LEVELS}
+    sets = {(k, mp, f): build_set(val_clips, args.n_per_class, blank, np.random.default_rng(args.seed),
+                                  aug=scaled(k, fp, mp))
+            for f, fp in FPS_MODES.items() for k, mp in stress_levels()}
 
     rows, out = [], {}
     for pr in predictors:
-        for k, (x, y) in sets.items():
+        for (k, mp, fmode), (x, y) in sets.items():
             pred = pr.predict_proba(x).argmax(axis=1)
             rep = evaluate(y, pred, blank)
             pairs = {f"{a} ↔ {b}": rep["watch_pairs"][f"{a} → {b}"]["rate"] + rep["watch_pairs"][f"{b} → {a}"]["rate"]
                      for a, b in WATCH_PAIRS}
-            out.setdefault(pr.config.version, {})[str(k)] = {kk: v for kk, v in rep.items() if kk != "confusion"}
+            out.setdefault(pr.config.version, {})[f"{k}|{mp}|{fmode}"] = {kk: v for kk, v in rep.items()
+                                                                         if kk != "confusion"}
             top = ", ".join(f"{c['true']}→{c['pred']} ×{c['count']}" for c in rep["top_confusions"][:3]) or "-"
-            rows.append(f"| {pr.config.arch} | {k:g}× | {rep['chung']['accuracy']:.1%} | {rep['chung']['macro_f1']:.1%} "
+            rows.append(f"| {pr.config.version} | {fmode} | {k:g}× | {f'{mp:g}×' if mp else '–'} | {rep['chung']['accuracy']:.1%} | {rep['chung']['macro_f1']:.1%} "
                         f"| {rep['số đếm']['accuracy']:.1%} | {rep['từ thường']['accuracy']:.1%} | {rep['blank_recall']:.1%} "
                         f"| {' / '.join(f'{v / 2:.1%}' for v in pairs.values())} | {top} |")
 
     lines = ["Tập: " + ", ".join(f"`{p.config.version}`" for p in predictors) + f". {args.n_per_class} cửa sổ/gloss mỗi mức.",
              "Mức 1× = tăng cường lúc huấn luyện (xoay 12°, co giãn 12%, dịch 0.1 vai, cỡ tay 12%, nhiễu 0.01, mất tay ≤ 8 frame).", "",
-             "| kiến trúc | mức nhiễu | acc | macro-F1 | acc số đếm | acc từ thường | blank đúng | nhầm bố↔hiểu / em trai↔hiểu (TB 2 chiều) | nhầm nhiều nhất |",
-             "|---|---|---|---|---|---|---|---|---|", *rows]
+             "FPS đầu vào `8–15 FPS` = chuỗi gốc luôn bị giảm mẫu ngẫu nhiên 8–15 FPS (bước lệch ±20%) rồi nội suy "
+             "lại 80 frame, giống live.", "",
+             "Cột `nhiễu MediaPipe thật` = thêm nhiễu kiểu MediaPipe đo được (tools.noise_floor: dao động thường, cú "
+             "\"nhảy\" cả bàn tay ~0.12 vai ở ~2% frame, mất tay ngắn ~3% frame) trên mức 1×; 2× = gấp đôi biên độ "
+             "dao động và tần suất nhảy/mất tay.", "",
+             "| gói | FPS đầu vào | mức augmentation | nhiễu MediaPipe thật | acc | macro-F1 | acc số đếm | acc từ thường | blank đúng | nhầm bố↔hiểu / em trai↔hiểu (TB 2 chiều) | nhầm nhiều nhất |",
+             "|---|---|---|---|---|---|---|---|---|---|---|", *rows]
     text = "\n".join(lines)
     print(text)
     (REPORT_DIR / "stress.md").write_text(text + "\n", encoding="utf-8")

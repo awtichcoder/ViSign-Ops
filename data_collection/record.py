@@ -14,11 +14,17 @@ Phím tắt (cửa sổ webcam):
 
 Chỉ lưu keypoint, KHÔNG lưu video. Người ký phải được đăng ký đồng ý trước
 (python -m data_collection.consent add --signer S01).
+
+Dùng CHUNG pipeline với lúc chạy thật (backend/live): frame camera -> thu nhỏ về LIVE_WIDTH × LIVE_HEIGHT
+(giữ tỉ lệ) -> JPEG chất lượng LIVE_JPEG_QUALITY -> gửi tối đa LIVE_MAX_FPS frame/giây -> ô chờ độ dài 1 -> MediaPipe
+ở luồng riêng. Nhờ vậy dữ liệu huấn luyện có cùng độ nén, cùng FPS, cùng kiểu bỏ frame như khi dùng thật.
+Với --source (video file), frame được đọc theo đúng thời gian thực để giả lập camera.
 """
 
 from __future__ import annotations
 
 import argparse
+import queue
 import sys
 import time
 from dataclasses import dataclass
@@ -28,7 +34,10 @@ from pathlib import Path
 import cv2
 import mediapipe as mp
 
+from backend.config import get_settings
 from backend.keypoints.validator import KeypointValidator
+from backend.live.frames import FrameConfig, encode_jpeg, resize
+from backend.live.pipeline import FrameResult, KeypointPipeline
 from backend.keypoints.window import WINDOW_FRAMES, WINDOW_MS
 from backend.validation_log import ValidationLogger
 from backend.vocab import GlossEntry, load_vocab
@@ -36,7 +45,6 @@ from data_collection.attempts import log_attempt
 from data_collection.consent import has_consent
 from data_collection.download_references import DEFAULT_OUT as REF_DIR
 from data_collection.draw import draw_parts, put_texts
-from data_collection.extractor import HolisticExtractor
 from data_collection.recorder import QualityConfig, SampleRecorder, SampleResult
 from data_collection.sample_io import DATA_RAW, SampleMeta, delete_sample, save_sample
 
@@ -127,13 +135,25 @@ def play_reference(entry: GlossEntry) -> None:
     cv2.destroyWindow(win)
 
 
-def build_meta(res: SampleResult, entry: GlossEntry, signer: str, w: int, h: int, duration_ms: int) -> SampleMeta:
+def live_frame_config() -> FrameConfig:
+    s = get_settings()
+    return FrameConfig(s.live_width, s.live_height, s.live_jpeg_quality, s.live_max_fps)
+
+
+def send_size(w: int, h: int, cfg: FrameConfig) -> tuple[int, int]:
+    """Giống targetSize() ở frontend/src/live/sender.js: rộng theo cấu hình, cao theo tỉ lệ camera."""
+    width = min(cfg.width, w)
+    return width, int(round(width * h / w / 2) * 2)
+
+
+def build_meta(res: SampleResult, entry: GlossEntry, signer: str, w: int, h: int, duration_ms: int,
+               pipeline: str | None = None) -> SampleMeta:
     return SampleMeta(
         source="self", gloss=entry.gloss, gloss_id=entry.id, slug=entry.slug, signer_id=signer,
         n_frames=res.n_frames, timestamps_ms=res.timestamps_ms, fps=round(max(res.fps, 0.01), 2),
         frame_width=w, frame_height=h, aspect=w / h,
         valid_frames=res.valid_frames, hands_detected=res.hands_detected,
-        target_duration_ms=duration_ms, mediapipe_version=getattr(mp, "__version__", ""),
+        target_duration_ms=duration_ms, mediapipe_version=getattr(mp, "__version__", ""), frame_pipeline=pipeline,
     )
 
 
@@ -173,10 +193,18 @@ def main(argv: list[str] | None = None) -> int:
     last_msg: tuple[str, tuple[int, int, int]] = ("", WHITE)
     frame_idx = 0
     fps_ema = 0.0
-    t_prev = t0
 
-    print(f"Người ký {args.signer} — {len(sess.entries)} gloss, mục tiêu {args.samples} mẫu/gloss.")
-    with HolisticExtractor() as ex:
+    cfg = live_frame_config()
+    pipe_label = f"live:{cfg.label}@{cfg.max_fps:g}fps"
+    results: queue.Queue[FrameResult] = queue.Queue()
+    pipeline = KeypointPipeline(results.put).start()
+    last_parts = None
+    last_sent_ts = -10**9
+    rec_start_ts = 0
+    proc_w = proc_h = 0
+
+    print(f"Người ký {args.signer} — {len(sess.entries)} gloss, mục tiêu {args.samples} mẫu/gloss. Pipeline {pipe_label}.")
+    try:
         while True:
             ok, frame = cap.read()
             if not ok:
@@ -184,26 +212,46 @@ def main(argv: list[str] | None = None) -> int:
                     break
                 print("LỖI: mất tín hiệu camera.")
                 break
+            if src_fps:      # video file: đọc theo thời gian thực như camera
+                time.sleep(max(0.0, t0 + frame_idx / src_fps - time.monotonic()))
             now = time.monotonic()
             ts = int(frame_idx * 1000 / src_fps) if src_fps else int((now - t0) * 1000)
             frame_idx += 1
             h, w = frame.shape[:2]
-            parts = ex.process(frame, ts)  # frame CHƯA lật
-            dt = now - t_prev
-            t_prev = now
-            if dt > 0:
-                fps_ema = 0.9 * fps_ema + 0.1 / dt if fps_ema else 1 / dt
+            # ---- cùng pipeline với live: giới hạn FPS -> thu nhỏ -> JPEG -> ô chờ 1 frame -> MediaPipe -----
+            if ts - last_sent_ts >= 1000 / cfg.max_fps - 2:
+                sw, sh = send_size(w, h, cfg)
+                pipeline.submit(encode_jpeg(resize(frame, sw, sh), cfg.jpeg_quality or 90), ts)   # frame CHƯA lật
+                last_sent_ts = ts
+            fps_ema = pipeline.snapshot()["fps_processed"]
+            new_results: list[FrameResult] = []
+            while True:
+                try:
+                    new_results.append(results.get_nowait())
+                except queue.Empty:
+                    break
+            if new_results:
+                last_parts = new_results[-1].parts
+                proc_w, proc_h = new_results[-1].width, new_results[-1].height
 
             # ---- máy trạng thái ------------------------------------------------
             if state == State.COUNTDOWN and now >= state_until:
                 state = State.RECORDING
                 recorder.reset()
-            if state == State.RECORDING and recorder.add(parts, ts, w / h):
+                rec_start_ts = ts
+            finished = False
+            if state == State.RECORDING:
+                for r in new_results:
+                    if r.ts_ms >= rec_start_ts and recorder.add(r.parts, r.ts_ms, r.width / r.height):
+                        finished = True
+                        break
+            if finished:
                 res = recorder.finish()
                 if not args.source:   # chỉ buổi quay webcam thật; kiểm thử bằng file video không ghi
                     log_attempt(res, args.signer, sess.entry.gloss, quality)   # cả lượt bị loại
                 if res.accepted:
-                    path = save_sample(res.raw, build_meta(res, sess.entry, args.signer, w, h, recorder.duration_ms), args.out)
+                    path = save_sample(res.raw, build_meta(res, sess.entry, args.signer, proc_w, proc_h,
+                                                           recorder.duration_ms, pipe_label), args.out)
                     saved.append(path)
                     last_msg = (f"✓ Đã lưu mẫu {sess.count()}/{sess.target}  ({res.fps:.0f} FPS)", GREEN)
                 else:
@@ -227,7 +275,9 @@ def main(argv: list[str] | None = None) -> int:
 
             # ---- hiển thị (ảnh lật như gương, keypoint lật theo) ---------------
             view = cv2.flip(frame, 1)
-            draw_parts(view, parts, mirror=True)
+            parts = last_parts
+            if parts is not None:
+                draw_parts(view, parts, mirror=True)
             texts = [
                 (f"{sess.entry.gloss}", (12, 8), 40, WHITE),
                 (f"{args.signer} · mẫu {sess.count()}/{sess.target} · từ {sess.idx + 1}/{len(sess.entries)}"
@@ -244,8 +294,8 @@ def main(argv: list[str] | None = None) -> int:
                 texts.append((f"Đang quay {recorder.elapsed_ms / 1000:.1f}/{args.seconds:.1f} s", (w - 250, 18), 22, RED))
                 bar = int((w - 24) * min(1.0, recorder.elapsed_ms / recorder.duration_ms))
                 cv2.rectangle(view, (12, h - 10), (12 + bar, h - 4), RED, -1)
-            hands = (parts.left_hand is not None) + (parts.right_hand is not None)
-            if parts.pose is None:
+            hands = 0 if parts is None else (parts.left_hand is not None) + (parts.right_hand is not None)
+            if parts is None or parts.pose is None:
                 texts.append(("Không thấy người — lùi lại / bật đèn", (12, 95), 20, RED))
             elif hands == 0:
                 texts.append(("Không thấy tay", (12, 95), 20, YELLOW))
@@ -274,6 +324,8 @@ def main(argv: list[str] | None = None) -> int:
             elif key == ord("v") and state == State.IDLE:
                 play_reference(sess.entry)
 
+    finally:
+        pipeline.stop()
     cap.release()
     cv2.destroyAllWindows()
     s = validator.stats

@@ -2,10 +2,10 @@ Chế độ: **bootstrap**. Train 30 clip, val 30 clip, 30 epoch × 48 cửa s�
 
 | kiến trúc | tham số | suy luận (ms/cửa sổ) | train (s) | val acc | val macro-F1 | acc số đếm | acc từ thường | blank đúng |
 |---|---|---|---|---|---|---|---|---|
-| lstm | 714,731 | 16.88 | 354 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| transformer | 472,939 | 3.94 | 618 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| lstm | 714,731 | 8.04 | 651 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| transformer | 472,939 | 4.77 | 966 | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
 
-### lstm (`lstm-voc3-bootstrap-20261206-1930`)
+### lstm (`lstm-voc3-bootstrap-20261207-1328`)
 
 Kiểm định:
 
@@ -24,7 +24,7 @@ Cặp cần theo dõi (tỷ lệ cửa sổ của từ trái bị đoán thành 
 
 Nhầm nhiều nhất: 
 
-### transformer (`transformer-voc3-bootstrap-20261206-1930`)
+### transformer (`transformer-voc3-bootstrap-20261207-1328`)
 
 Kiểm định:
 

@@ -21,6 +21,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env"
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 
 
 class Settings(BaseSettings):
@@ -65,6 +66,19 @@ class Settings(BaseSettings):
     # format = chỉ kiểm JSON/kiểu/trường; format+semantic = thêm kiểm câu đủ gloss và không suy diễn ý cấm
     validation_level: Literal["format", "format+semantic"] = "format+semantic"
 
+    # --- live (GĐ4): máy chủ CHỈ chạy cục bộ ----------------------------------------------------------
+    # frame camera đi qua máy chủ này, nên chỉ được bind loopback (127.0.0.1 / ::1 / localhost), không 0.0.0.0
+    live_host: str = "127.0.0.1"
+    live_port: int = Field(default=8000, ge=1024, le=65535)
+    live_width: int = Field(default=1280, ge=160, le=1920)         # trình duyệt thu nhỏ frame về cỡ này (docs/gd4)
+    live_height: int = Field(default=720, ge=90, le=1080)
+    live_jpeg_quality: int = Field(default=70, ge=30, le=100)   # chọn ở tools.live_configs (docs/gd4)
+    live_max_fps: float = Field(default=15.0, gt=0, le=60)          # trình duyệt gửi tối đa ngần này frame/giây
+    live_max_frame_kb: int = Field(default=512, ge=16)              # frame lớn hơn bị từ chối
+    live_bundle: Path | None = None              # gói mô hình; None = gói LSTM mới nhất (lựa chọn TẠM THỜI ở GĐ2)
+    live_trace_path: Path = ROOT / "logs" / "live_trace.jsonl"
+    live_keypoint_log_path: Path = ROOT / "logs" / "validation_errors.jsonl"
+
     # --- chi phí ước tính (USD / 1 triệu token). 0 = chưa biết giá -> chi phí ghi 0 ------------
     llm_price_input_per_1m: float = Field(default=0.0, ge=0.0)
     llm_price_output_per_1m: float = Field(default=0.0, ge=0.0)
@@ -83,6 +97,13 @@ class Settings(BaseSettings):
         if not isinstance(v, dict) or not all(isinstance(k, str) and isinstance(x, str) for k, x in v.items()):
             raise ValueError("LLM_EXTRA_HEADERS phải là JSON object {\"tên\": \"giá trị\"} với giá trị là chuỗi")
         return v
+
+    @field_validator("live_host")
+    @classmethod
+    def _loopback_only(cls, v: str) -> str:
+        if v.strip().lower() not in LOOPBACK_HOSTS:
+            raise ValueError("LIVE_HOST chỉ được là 127.0.0.1, ::1 hoặc localhost: frame camera không được lộ ra mạng")
+        return v.strip().lower()
 
     @property
     def secrets(self) -> list[str]:

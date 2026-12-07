@@ -1,0 +1,144 @@
+{
+ "seconds": 45,
+ "camera": "1280x720@30 (Chrome fake camera)",
+ "frame_config": {
+  "width": 1280,
+  "height": 720,
+  "jpeg_quality": 70,
+  "max_fps": 15.0
+ },
+ "fps_camera": {
+  "mean": 28.98181818181818,
+  "min": 24.4,
+  "max": 30.1
+ },
+ "fps_sent": {
+  "mean": 11.627272727272727,
+  "min": 10.1,
+  "max": 12.9
+ },
+ "fps_processed": {
+  "mean": 10.157575757575756,
+  "min": 4.6,
+  "max": 12.9
+ },
+ "mediapipe_ms_p50": {
+  "mean": 71.37030303030302,
+  "min": 37.18,
+  "max": 192.74
+ },
+ "mediapipe_ms_p95": {
+  "mean": 125.46939393939394,
+  "min": 69.17,
+  "max": 192.74
+ },
+ "frames_received": 402,
+ "frames_processed": 338,
+ "frames_dropped_backend": 64,
+ "frames_skipped_browser": 278,
+ "keypoint_rejected": 0,
+ "keypoint_total": 338,
+ "expected_sentences": [
+  [
+   "chúng tôi",
+   "đi học"
+  ],
+  [
+   "bạn",
+   "hiểu"
+  ],
+  [
+   "mẹ",
+   "sức khỏe"
+  ],
+  [
+   "tạm biệt"
+  ]
+ ],
+ "sentences": [
+  {
+   "glosses": [
+    "bạn",
+    "hiểu"
+   ],
+   "sentence_vi": "Bạn hiểu.",
+   "source": "llm"
+  },
+  {
+   "glosses": [
+    "mẹ",
+    "sức khỏe"
+   ],
+   "sentence_vi": "Mẹ sức khỏe.",
+   "source": "llm"
+  },
+  {
+   "glosses": [
+    "tạm biệt"
+   ],
+   "sentence_vi": "Tạm biệt",
+   "source": "single"
+  },
+  {
+   "glosses": [
+    "chúng tôi",
+    "đi học"
+   ],
+   "sentence_vi": "Chúng tôi đi học.",
+   "source": "llm"
+  }
+ ],
+ "page_errors": [],
+ "stages_ms": {
+  "wait": {
+   "p50": 0.1,
+   "p95": 20.74,
+   "n": 200
+  },
+  "decode": {
+   "p50": 4.2,
+   "p95": 10.44,
+   "n": 200
+  },
+  "mediapipe": {
+   "p50": 37.18,
+   "p95": 69.17,
+   "n": 200
+  },
+  "validate": {
+   "p50": 0.28,
+   "p95": 0.57,
+   "n": 200
+  },
+  "features": {
+   "p50": 2.38,
+   "p95": 6.8,
+   "n": 154
+  },
+  "model": {
+   "p50": 4.89,
+   "p95": 12.22,
+   "n": 154
+  },
+  "ws_queue": {
+   "p50": 0.24,
+   "p95": 0.59,
+   "n": 200
+  },
+  "ws_send": {
+   "p50": 0.31,
+   "p95": 0.66,
+   "n": 200
+  },
+  "backend_total": {
+   "p50": 47.51,
+   "p95": 97.39,
+   "n": 200
+  }
+ },
+ "client_encode_ms_p50": {
+  "mean": 19.257575757575758,
+  "min": 13.5,
+  "max": 27.4
+ }
+}
