@@ -71,6 +71,27 @@ python -m data_collection.compare_signs
 Trong cửa sổ quay: SPACE bắt đầu/tạm dừng, V xem video mẫu, R xoá mẫu vừa quay, N/P đổi từ, Q thoát.
 Mỗi mẫu dài 2.67 s, được nội suy về 80 frame.
 
+Quay theo phiên (ILY và tập test webcam của S01). Mỗi phiên chỉ có một split:
+```powershell
+python -m data_collection.record_session --signer S01 --split train           # ILY 20 mẫu (train)
+python -m data_collection.record_session --signer S01 --split test            # ILY 5 + 30 từ × 5 (test)
+python -m data_collection.record_session --signer S01 --split test --resume   # tiếp phiên đang dở
+python -m data_collection.record_session --check                              # test có tách khỏi train không
+```
+Thứ tự các lượt được trộn. V xem video mẫu (ILY hiện mô tả hình tay). Mỗi lượt quay 2.67 s qua pipeline live
+với JPEG 90. Sau khi quay, xem lại khung xương: ENTER/K để giữ, R để quay lại. Mẫu được lưu ngay, nên thoát
+giữa chừng không mất gì. Script cảnh báo khi MediaPipe p50 > 60 ms. Mẫu test nằm ở `data/raw/self_test/` và
+không bao giờ được nạp vào train.
+
+Bộ Multi-VSL (WACV 2025) phục vụ huấn luyện nhiều người ký. **Dữ liệu này không nằm trong repo:**
+```powershell
+python -m data_collection.multi_vsl fetch-splits     # CSV chia dữ liệu của tác giả (không có video)
+python -m data_collection.multi_vsl check-splits
+python -m data_collection.multi_vsl select           # cần data/external/multi_vsl/label_map.json (từ tác giả)
+python -m data_collection.multi_vsl extract          # sau khi tải video center vào data/external/multi_vsl/videos/center/
+python -m data_collection.multi_vsl compare --md docs/multi_vsl/region_check.md
+```
+
 ## Chạy GĐ2: huấn luyện và đánh giá
 
 Chi tiết ở [training/README.md](training/README.md), kết quả ở [docs/gd2/README.md](docs/gd2/README.md).
@@ -146,7 +167,8 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
   llm/                     LLMClient, backend OpenAI và mock
   compose/                 prompt, cache, retry, fallback, gom câu
   llm_ping.py              kiểm tra kết nối endpoint
-data_collection/   quay webcam, trích keypoint từ video, sổ đồng ý, thống kê, log lần quay
+data_collection/   quay webcam (record, record_session theo phiên), trích keypoint từ video, sổ đồng ý,
+                   thống kê, log lần quay, multi_vsl (nạp/lọc/đối chiếu bộ Multi-VSL)
 training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhiễu, dò độ trễ
 backend/live/      máy chủ live: FastAPI + WebSocket, hàng đợi 1 frame, MediaPipe ở luồng riêng, trace
 tools/             công cụ đo GĐ4 (so khớp, cấu hình frame, FPS, đầu-cuối)
@@ -166,5 +188,12 @@ data/  models/  logs/      sinh ra khi chạy, không commit
 - Video tham chiếu QIPEDC (Bộ GD&ĐT, biến thể miền Nam), có bản sao SignConnect (MIT).
 - VOYA_VSL (MIT).
 - Dữ liệu tự quay, có phiếu đồng ý.
+- Multi-VSL (Dinh et al., WACV 2025), dùng theo sự cho phép của nhóm tác giả.
 
 Video QIPEDC không được đưa vào repo; script sẽ tải về khi chạy. Xem [docs/data_sources.md](docs/data_sources.md).
+
+**Multi-VSL không nằm trong repo.** Repo không chứa video Multi-VSL, keypoint trích từ video Multi-VSL hay
+bảng nhãn tác giả gửi, và không phân phối lại chúng. Nhóm tác giả cho phép đồ án dùng bộ dữ liệu qua email
+(chỉ cho học tập/nghiên cứu phi thương mại, phải trích dẫn bài báo, không phân phối lại video hay keypoint). Sự
+cho phép này **không chuyển cho người khác được**: ai muốn chạy lại phần Multi-VSL phải tự xin phép nhóm tác giả.
+Liên hệ qua [repo của tác giả](https://github.com/Etdihatthoc/Multi-VSL_WACV_2025).

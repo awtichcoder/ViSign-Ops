@@ -20,7 +20,7 @@ from backend.keypoints import layout as L
 from backend.keypoints.window import WINDOW_FRAMES, WINDOW_MS, signing_segment
 from backend.recognition.features import N_POINTS, window_features
 from backend.vocab import load_vocab
-from data_collection.sample_io import DATA_RAW, iter_samples, load_sample
+from data_collection.sample_io import DATA_RAW, Split, iter_samples, load_sample
 
 POSE_PTS = slice(0, 25)
 LEFT_PTS = slice(25 + 31, 25 + 31 + 21)
@@ -35,7 +35,7 @@ class Clip:
     aspect: float
     label: int                 # id gloss trong vocab
     gloss: str
-    source: str                # "self" | "qipedc"
+    source: str                # "self" | "qipedc" | "multi_vsl"
     signer: str
     seg: tuple[float, float]   # đoạn ký [đầu, cuối) theo ms
     name: str
@@ -45,12 +45,18 @@ class Clip:
         return self.seg[1] - self.seg[0]
 
 
-def load_clips(root: object = DATA_RAW, sources: tuple[str, ...] = ("self", "qipedc")) -> list[Clip]:
+def load_clips(root: object = DATA_RAW, sources: tuple[str, ...] = ("self", "qipedc"),
+               split: Split = "train") -> list[Clip]:
+    """Nạp mẫu. split="train" (mặc định, dùng cho huấn luyện/kiểm định): BỎ QUA mọi mẫu split="test", kể cả khi
+    nằm nhầm thư mục. split="test": chỉ nạp tập test tự quay ở data/raw/<nguồn>_test/."""
     vocab = load_vocab()
     clips: list[Clip] = []
     for source in sources:
-        for npy in iter_samples(root, source):  # type: ignore[arg-type]
+        folder = f"{source}_test" if split == "test" else source
+        for npy in iter_samples(root, folder):  # type: ignore[arg-type]
             raw, meta = load_sample(npy)
+            if meta.is_test != (split == "test"):
+                continue
             if meta.gloss not in vocab:
                 continue
             entry = vocab.find(meta.gloss)

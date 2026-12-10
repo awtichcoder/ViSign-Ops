@@ -7,7 +7,8 @@
 | **VOYA_VSL**: [Kateht/VOYA_VSL](https://huggingface.co/datasets/Kateht/VOYA_VSL) | Keypoint MediaPipe, 161 lớp (`class_0001..0161`), mỗi lớp 1001 chuỗi `(60, 1605)`, ~350 MB/lớp (~56 GB tổng) | MIT | Thử nhanh pipeline và kiến trúc mô hình; có thể tiền huấn luyện. **Không có lớp nào trùng 30 từ mục tiêu** (161 lớp đầu là địa danh, tên nước, cảm xúc…) |
 | **QIPEDC**: [qipedc.moet.gov.vn](https://qipedc.moet.gov.vn) | Từ điển ngôn ngữ ký hiệu Việt Nam ("Video 4000 từ", dự án QIPEDC của Bộ GD&ĐT): 4362 video, mã `D…`/`W…`, hậu tố B/N/T = biến thể Bắc/Nam/Trung | theo trang nguồn (chỉ dùng tra cứu, không phân phối lại video) | **Video tham chiếu chính thức**: mỗi gloss một video miền Nam để người tham gia ký đúng chuẩn; keypoint trích từ đó dùng làm tập test "người lạ" |
 | **SignConnect**: [Lakeserl/SignConnect](https://huggingface.co/datasets/Lakeserl/SignConnect) | Bản sao 4362 video QIPEDC trên Hugging Face, cùng tên file | MIT | Nguồn dự phòng khi QIPEDC không phản hồi (`download_references` tự chuyển) |
-| **Tự quay** | 30 từ × 30–50 mẫu × 3–5 người, 2.67 s/mẫu (nội suy về 80 frame) | dữ liệu riêng, có phiếu đồng ý | **Nguồn huấn luyện chính** |
+| **Tự quay** | ILY (S01: 20 mẫu train + 5 mẫu test) và tập test webcam S01 (30 từ × 5 mẫu); 2.67 s/mẫu (nội suy về 80 frame) | dữ liệu riêng, có phiếu đồng ý | ILY: nguồn duy nhất. 30 từ VSL: **chỉ để test** trên webcam thật, không vào train |
+| **Multi-VSL** (Dinh et al., WACV 2025): [repo](https://github.com/Etdihatthoc/Multi-VSL_WACV_2025) | 1000 gloss, 30 người ký, ~84k video, 3 góc quay (trái, giữa, phải) | repo **không có giấy phép**; **nhóm tác giả cho phép qua email** ngày 10/12/2026, có điều kiện (mục 1.1) | Dự kiến là **nguồn huấn luyện nhiều người ký** cho 30 từ VSL (chỉ góc center). Trạng thái: **chờ bảng gloss và link dữ liệu đầy đủ** |
 
 Trích dẫn VOYA_VSL (theo trang dataset):
 ```
@@ -20,7 +21,77 @@ Trích dẫn VOYA_VSL (theo trang dataset):
 QIPEDC: Dự án Nâng cao chất lượng giáo dục cho người khuyết tật (QIPEDC), Bộ Giáo dục và Đào tạo,
 *Từ điển ngôn ngữ ký hiệu Việt Nam*, https://qipedc.moet.gov.vn/dictionary (truy cập 06/12/2026).
 SignConnect: Lakeserl, *SignConnect: Vietnamese Sign Language Dataset* (Hugging Face, 2025).
-Ghi cả ba nguồn trong mục tài liệu tham khảo của báo cáo.
+Ghi cả bốn nguồn (VOYA_VSL, QIPEDC, SignConnect, Multi-VSL) trong mục tài liệu tham khảo của báo cáo.
+
+### 1.1 Multi-VSL (WACV 2025)
+
+**Trích dẫn:**
+Nguyen Son Dinh, Tuan Dung Nguyen, Duc Tri Tran, Nguyen Dang Huy Pham, Thuan Hieu Tran, Ngoc Anh Tong,
+Quang Huy Hoang, Phi Le Nguyen. *Sign Language Recognition: A Large-Scale Multi-View Dataset and Comprehensive
+Evaluation*. Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV), 2025,
+pp. 7876–7886.
+```
+@inproceedings{dinh2025wacv-sign,
+  title     = {{Sign Language Recognition: A Large-Scale Multi-View Dataset and Comprehensive Evaluation}},
+  author    = {Dinh, Nguyen Son and Nguyen, Tuan Dung and Tran, Duc Tri and Pham, Nguyen Dang Huy and
+               Tran, Thuan Hieu and Tong, Ngoc Anh and Hoang, Quang Huy and Le Nguyen, Phi},
+  booktitle = {Winter Conference on Applications of Computer Vision (WACV)},
+  year      = {2025}, pages = {7876--7886},
+  url       = {https://mlanthology.org/wacv/2025/dinh2025wacv-sign/}
+}
+```
+Repo của tác giả: https://github.com/Etdihatthoc/Multi-VSL_WACV_2025
+
+**Quyền sử dụng:**
+- Repo GitHub không có giấy phép: API trả `license: null`, không có file LICENSE.
+- Ngày 10/12/2026, **nhóm tác giả cho phép qua email** dùng bộ dữ liệu cho đồ án. Thư được lưu riêng, không
+  đưa vào repo.
+- Điều kiện, theo đúng cam kết trong thư xin phép mà tác giả đã đồng ý:
+  1. chỉ dùng cho đồ án học tập/nghiên cứu **phi thương mại**;
+  2. **trích dẫn** bài báo trên;
+  3. **không phân phối lại** video, kể cả **keypoint trích từ video**.
+- Hệ quả trong repo:
+  - Video, keypoint Multi-VSL và bảng nhãn từ tác giả chỉ nằm trong `data/` (`.gitignore`), không commit.
+  - Gói mô hình (`models/`) cũng không commit.
+  - Trước mỗi lần push, kiểm tra không có file nào từ `data/external/` trong commit.
+  - Người khác muốn chạy lại phải **tự xin phép** nhóm tác giả.
+- Không dùng bản `Tri1/Multi-VSL-front-skeleton` trên Hugging Face: giấy phép không rõ và định dạng DWPose khác
+  MediaPipe.
+
+**Những gì đã biết (10/12/2026):**
+- Link Drive trong README của repo là thư mục **`Videos_demo`**: 1000 video mẫu của cả 3 góc quay, khoảng 609 nhãn,
+  30 người ký. Đây **không** phải bộ đầy đủ.
+- CSV trong repo (`data/label_1_1000/`) chỉ có **nhãn số 0–999, không có tên gloss**.
+- Mẫu tên file: `…_center_device02_signer01_center_ord1_61.mp4`. Số cuối là nhãn, có cả góc quay và người ký.
+- **Cách chia theo người ký của tác giả** (góc center, `*_1_1000_center_ord1.csv`). Đồ án dùng **đúng cách chia
+  này** để kết quả so được với bài báo:
+
+  | tập | người ký | video center |
+  |---|---|---|
+  | train | 21 người: 01, 02, 05, 06, 07, 09, 11, 13, 14, 15, 17, 18, 19, 20, 22, 23, 24, 26, 28, 29, 30 | 20.161 |
+  | val | 03, 08, 27, 31 | 3.713 |
+  | test | 04, 10, 12, 16, 21 | 4.538 |
+
+  **Không có signer25** trong dữ liệu công bố, nên đánh số tới 31 nhưng chỉ có 30 người.
+  Cách chia nằm trong `data_collection/multi_vsl.py` (`OFFICIAL_SPLIT`); lệnh `check-splits` đối chiếu lại với CSV.
+  Video QIPEDC vào train. Người ký Multi-VSL có mã `MV01…MV31` trong metadata, tách biệt với người ký tự quay.
+
+**Trạng thái: chờ bảng gloss và link dữ liệu đầy đủ** (người dùng đang hỏi tác giả: bảng nhãn số -> gloss, link
+góc center đầy đủ, vùng miền người ký). Đã chuẩn bị (`python -m data_collection.multi_vsl …`):
+1. `fetch-splits` / `check-splits`: tải CSV chia dữ liệu của tác giả và kiểm tra cách chia.
+2. `select`: đọc `data/external/multi_vsl/label_map.json`. Định dạng là `LabelMap`: `{"source", "received",
+   "labels": [{"label", "gloss", "region", "note"}]}`; cũng nhận `label_map.csv` với cột `label,gloss`.
+   - Ghép với 30 từ VSL qua gloss, tên mục QIPEDC, chữ số và cách viết khác trong `vocab.json`.
+   - Mọi chỗ nhập nhằng đều bị gắn cờ và không tự chọn. Ví dụ "ba" có thể là bố hoặc số 3; "ăn" có thể khác
+     "đồ ăn".
+   - Ghi danh sách video center cần tải vào `needed_center.txt`.
+3. `extract`: trích keypoint bằng đúng pipeline MediaPipe hiện tại. Frame được xử lý như live: thu nhỏ về rộng 1280
+   rồi nén JPEG 90. FPS 8–15 được giả lập khi augment.
+4. `compare`: tính DTW giữa mẫu Multi-VSL và video QIPEDC của từng từ, có so với độ dao động giữa các người ký
+   Multi-VSL.
+   - Gắn cờ "lệch rõ" khi video QIPEDC gần nhất không phải chính từ đó, hoặc dưới 50% mẫu gần đúng từ.
+   - Gắn cờ "xem lại" khi DTW > 1.0 và lớn hơn 1,5 lần độ dao động.
+   - **Không tự gộp.** Bảng được gửi người dùng duyệt trước khi huấn luyện.
 
 ## 2. Từ điển 30 từ (biến thể miền Nam)
 
@@ -120,8 +191,9 @@ Việt dùng.
   bị từ chối như mã vùng lạ. Các công cụ tải và trích video QIPEDC bỏ qua ILY (`Vocabulary.with_qipedc`).
 - Kết quả đánh giá tách riêng: nhóm `VSL` (30 từ) và nhóm `asl_extra` (ILY) trong `training/evaluate.py`.
   Nhóm "từ thường" chỉ gồm từ VSL.
-- **Nguồn video ILY: CHƯA CÓ.** Người dùng sẽ chọn giữa (a) tự quay bằng `data_collection.record`, hoặc
-  (b) video có giấy phép rõ ràng (ghi nguồn và giấy phép vào bảng mục 1). Không tự tạo động tác.
+- **Nguồn video ILY: tự quay** (quyết định của người dùng): người ký S01 dùng `data_collection.record_session`.
+  - 20 mẫu train và 5 mẫu test, quay ở hai **buổi khác nhau** (mỗi phiên chỉ có một split).
+  - Không tự tạo động tác. Không tải ASL Citizen.
 - Rủi ro đã thấy trước: hình tay ILY gần bằng hợp của hai hình tay số VSL: **sáu** (cái + út duỗi) và **bảy**
   (cái + trỏ duỗi). Khi có video, phải kiểm tra DTW với các số đếm trước (ngưỡng 1.0, mục 2.2).
 
@@ -158,6 +230,20 @@ phát hiện được điền 0. Đã kiểm chứng trên `class_0001.npz` (vai
 | 75–1478 | Face mesh 468 điểm × (x, y, z) | 1404 |
 | 1479–1541 | Tay trái (của người ký) 21 điểm × (x, y, z) | 63 |
 | 1542–1604 | Tay phải 21 điểm × (x, y, z) | 63 |
+
+Nguồn và thư mục (`data/raw/<thư mục>/<slug>/<tên>.npy` + `.json` `SampleMeta`, phiên bản 3):
+
+| thư mục | nguồn | dùng cho |
+|---|---|---|
+| `qipedc/` | video tham chiếu QIPEDC | train (người lạ) |
+| `self/` | tự quay, `split` = "train" hoặc trống (dữ liệu cũ) | train |
+| `self_test/` | tự quay, `split` = "test" (tập test webcam S01, ILY test) | **chỉ test** |
+| `multi_vsl/` | trích từ Multi-VSL; người ký `MV..` | chia theo người ký như tác giả (mục 1.1); **không phân phối lại** |
+| `sessions/` | file phiên của `record_session` (thứ tự đã trộn, tiến độ, MediaPipe p50) | tiếp phiên dở |
+
+- `training.data.load_clips` bỏ mọi mẫu `split` = "test", kể cả khi mẫu bị đặt nhầm thư mục.
+- `record_session --check` báo mẫu nằm sai thư mục, hoặc phiên có cả train lẫn test.
+- Test: `tests/test_multi_vsl_and_sessions.py`.
 
 Lý do lưu dạng thô, tương thích VOYA:
 - Dùng chung **một** hàm chuẩn hóa cho VOYA, video QIPEDC, dữ liệu tự quay và luồng live.

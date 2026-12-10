@@ -49,6 +49,8 @@ hoặc FPS < 10 (`recorder.QualityConfig`).
 | `extractor.py` | `HolisticExtractor`: MediaPipe Tasks HolisticLandmarker → `RawParts`. Tự tải model `models/mediapipe/holistic_landmarker.task` lần đầu |
 | `recorder.py` | `SampleRecorder`: gom N frame, đưa từng frame qua `KeypointValidator`, kiểm tra chất lượng mẫu |
 | `record.py` | Giao diện webcam (OpenCV): đếm ngược, quay, lưu, hoàn tác |
+| `record_session.py` | Quay theo **phiên**, mỗi phiên một split (train/test): trộn thứ tự, xem video mẫu (ILY: mô tả hình tay), quay 2.67 s qua pipeline live JPEG 90, xem lại rồi giữ (ENTER/K) hoặc quay lại (R), lưu ngay sau mỗi mẫu (`--resume`), cảnh báo MediaPipe p50 > 60 ms, `--check` kiểm tra test tách khỏi train |
+| `multi_vsl.py` | Bộ Multi-VSL (không nằm trong repo): CSV chia của tác giả, bảng nhãn -> gloss (`LabelMap`), lọc nhãn trùng 31 từ, trích keypoint như live, DTW đối chiếu vùng miền với QIPEDC |
 | `extract_videos.py` | Trích keypoint từ video (QIPEDC hoặc video bất kỳ) sang cùng định dạng |
 | `download_references.py` | Tải 30 video tham chiếu từ QIPEDC (dự phòng: bản sao SignConnect), đối chiếu tên mục với danh mục QIPEDC |
 | `sign_durations.py` | Đo thời lượng ký từng từ (tham chiếu hoặc tự quay), phân bố, độ phủ của các cỡ cửa sổ |
@@ -68,6 +70,9 @@ data/raw/self/<slug>/S01_20261206-174719-531.npy    float32 (T, 1605), FPS gốc
 data/raw/self/<slug>/S01_20261206-174719-531.json   SampleMeta: gloss, signer, fps, timestamps, aspect,
                                                      frame hợp lệ, số tay mỗi frame…
 data/raw/qipedc/<slug>/W00489.npy                    (T, 1605), cả video tham chiếu
+data/raw/self_test/<slug>/S01_….npy                  mẫu TEST tự quay (split="test"), không bao giờ vào train
+data/raw/multi_vsl/<slug>/<tên video>.npy            trích từ Multi-VSL (không phân phối lại)
+data/raw/sessions/<mã phiên>.json                    tiến độ phiên quay (record_session)
 logs/validation_errors.jsonl                         frame bị loại + lý do (JSON lines)
 ```
 Chi tiết bố cục 1605 → 294 chiều: [docs/data_sources.md](../docs/data_sources.md).

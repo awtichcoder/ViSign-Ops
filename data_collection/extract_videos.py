@@ -11,6 +11,7 @@ theo thời gian về cửa sổ WINDOW_FRAMES (backend/keypoints/window.py).
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
 
 import cv2
@@ -29,9 +30,13 @@ ROOT = Path(__file__).resolve().parents[1]
 LOG_PATH = ROOT / "logs" / "validation_errors.jsonl"
 
 
-def extract_video(path: Path, logger: ValidationLogger | None = None) -> tuple[np.ndarray, dict[str, object]]:
+def extract_video(path: Path, logger: ValidationLogger | None = None,
+                  prep: Callable[[np.ndarray], np.ndarray] | None = None) -> tuple[np.ndarray, dict[str, object]]:
     """Video -> (raw (T, 1605), thông tin frame). Một landmarker mới cho mỗi video
-    (chế độ VIDEO giữ trạng thái tracking giữa các frame liên tiếp)."""
+    (chế độ VIDEO giữ trạng thái tracking giữa các frame liên tiếp).
+
+    prep: biến đổi frame trước MediaPipe (ví dụ thu nhỏ + nén JPEG như live, xem data_collection.multi_vsl).
+    w/h trả về là cỡ frame SAU prep (đúng cỡ MediaPipe nhìn thấy)."""
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
         raise OSError(f"không mở được {path}")
@@ -45,6 +50,8 @@ def extract_video(path: Path, logger: ValidationLogger | None = None) -> tuple[n
             ok, frame = cap.read()
             if not ok:
                 break
+            if prep is not None:
+                frame = prep(frame)
             h, w = frame.shape[:2]
             ts = int(round(i * 1000 / fps))
             parts = ex.process(frame, ts)
