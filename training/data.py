@@ -54,7 +54,7 @@ def load_clips(root: object = DATA_RAW, sources: tuple[str, ...] = ("self", "qip
             if meta.gloss not in vocab:
                 continue
             entry = vocab.find(meta.gloss)
-            if source == "qipedc" and npy.stem != entry.qipedc.id:
+            if source == "qipedc" and (entry.qipedc is None or npy.stem != entry.qipedc.id):
                 continue
             ts = np.asarray(meta.timestamps_ms, dtype=np.float64)
             seg = signing_segment(raw, ts, meta.aspect)

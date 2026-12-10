@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
             ap.error("--video cần kèm --gloss")
         jobs = [(args.video, vocab.find(args.gloss))]
     else:
-        jobs = [(args.videos_dir / e.qipedc.filename, e) for e in vocab.glosses]
+        jobs = [(args.videos_dir / e.qipedc.filename, e) for e in vocab.with_qipedc]
 
     done = skipped = 0
     for path, entry in jobs:

@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     vocab = load_vocab()
     sigs: dict[str, np.ndarray] = {}
     info: dict[str, str] = {}
-    for e in vocab.glosses:
+    for e in vocab.with_qipedc:
         npy = args.root / e.slug / f"{e.qipedc.id}.npy"
         if not npy.exists():
             print(f"  ! thiếu {npy} — chạy download_references + extract_videos trước")

@@ -115,14 +115,33 @@ def test_sample_meta_time_checks() -> None:
 
 def test_vocab() -> None:
     v = load_vocab()
-    assert len(v) == 30
+    assert len(v) == 31 and len(v.in_group("vsl")) == 30
     assert v.find("so_5").gloss == "năm"
     import unicodedata
     assert unicodedata.normalize("NFD", "vui mừng") in v  # gõ dấu kiểu NFD vẫn khớp
     assert "cảm ơn" not in v
     # chính sách: chỉ biến thể miền Nam (N) hoặc video duy nhất
-    assert all(e.qipedc.id[-1] not in "BT" for e in v.glosses)
+    assert all(e.qipedc is not None and e.qipedc.id[-1] not in "BT" for e in v.in_group("vsl"))
     assert v.find("sáu").qipedc.region == "nam"
+    assert v.with_qipedc == v.in_group("vsl")
+
+
+def test_ily_is_asl_extra_not_vsl() -> None:
+    """ILY là ký hiệu ASL: nhóm asl_extra, không có mã QIPEDC, không bị kiểm tra mã vùng miền từ chối."""
+    from backend.vocab import GlossEntry
+
+    v = load_vocab()
+    ily = v.find("ily")
+    assert ily.gloss == "ILY" and ily.group == "asl_extra" and ily.qipedc is None and ily.id == 30
+    assert "ILY" in v and v.labels[:30] == [e.gloss for e in v.in_group("vsl")]   # id 30 VSL cũ giữ nguyên
+    base = {"id": 0, "gloss": "x", "slug": "x", "category": "c"}
+    with pytest.raises(ValidationError):
+        GlossEntry(**base)                                     # VSL phải có video QIPEDC
+    with pytest.raises(ValidationError):
+        GlossEntry(**base, group="asl_extra", qipedc={"id": "W00489", "word": "chào", "region": "khong_ghi"})
+    with pytest.raises(ValidationError):
+        GlossEntry(**base, group="bsl")                         # nhóm lạ bị từ chối
+    assert GlossEntry(**base, group="asl_extra").qipedc is None
 
 
 @pytest.mark.parametrize("ref, ok", [

@@ -33,7 +33,7 @@ def measure(root: Path, source: str) -> dict[str, list[dict[str, float]]]:
         raw, meta = load_sample(npy)
         if meta.gloss not in vocab:
             continue
-        if source == "qipedc" and npy.stem != vocab.find(meta.gloss).qipedc.id:
+        if source == "qipedc" and npy.stem != getattr(vocab.find(meta.gloss).qipedc, "id", None):
             continue  # chỉ video tham chiếu hiện hành của từ điển
         seg = signing_segment(raw, meta.timestamps_ms, meta.aspect)
         if seg is None:

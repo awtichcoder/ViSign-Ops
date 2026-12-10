@@ -30,16 +30,33 @@ def _prf(y_true: np.ndarray, y_pred: np.ndarray, classes: list[int]) -> dict[int
     return out
 
 
-def group_ids() -> dict[str, list[int]]:
-    vocab = load_vocab()
-    nums = [e.id for e in vocab.glosses if e.category == NUMBER_CATEGORY]
-    return {"chung": [e.id for e in vocab.glosses], "số đếm": nums,
-            "từ thường": [e.id for e in vocab.glosses if e.id not in nums]}
+GROUPS = ("chung", "VSL", "số đếm", "từ thường", "asl_extra")
 
 
-def evaluate(y_true: np.ndarray, y_pred: np.ndarray, blank_index: int) -> dict[str, Any]:
+def group_ids(labels: list[str] | None = None) -> dict[str, list[int]]:
+    """Chỉ số lớp (theo `labels` của gói, không gồm blank) của từng nhóm.
+
+    "VSL", "số đếm" và "từ thường" chỉ gồm gloss VSL; "asl_extra" (ILY) tách riêng để không lẫn vào kết quả 30 từ VSL.
+    "chung" = mọi lớp. Mặc định `labels` = từ điển hiện hành."""
     vocab = load_vocab()
-    labels = vocab.labels
+    labels = vocab.labels if labels is None else labels
+    entries = [vocab.find(g) for g in labels]
+    nums = [i for i, e in enumerate(entries) if e.group == "vsl" and e.category == NUMBER_CATEGORY]
+    return {"chung": list(range(len(labels))), "VSL": [i for i, e in enumerate(entries) if e.group == "vsl"],
+            "số đếm": nums,
+            "từ thường": [i for i, e in enumerate(entries) if e.group == "vsl" and i not in nums],
+            "asl_extra": [i for i, e in enumerate(entries) if e.group == "asl_extra"]}
+
+
+def evaluate(y_true: np.ndarray, y_pred: np.ndarray, blank_index: int,
+             labels: list[str] | None = None) -> dict[str, Any]:
+    """`labels` = các lớp của GÓI (không gồm blank), mặc định từ điển hiện hành. Gói cũ (30 lớp, blank = 30)
+    phải truyền labels của gói, nếu không lớp 30 (blank của gói) bị đọc thành gloss thứ 31 của từ điển."""
+    vocab = load_vocab()
+    labels = vocab.labels if labels is None else list(labels)
+    if blank_index != len(labels):
+        raise ValueError(f"blank_index {blank_index} phải bằng số lớp {len(labels)} (blank là lớp cuối)")
+    groups = group_ids(labels)
     pos = y_true != blank_index
     yt, yp = y_true[pos], y_pred[pos]
     report: dict[str, Any] = {"n_windows": int(pos.sum()), "n_blank_windows": int((~pos).sum())}
@@ -47,7 +64,7 @@ def evaluate(y_true: np.ndarray, y_pred: np.ndarray, blank_index: int) -> dict[s
     report["blank_recall"] = float(np.mean(y_pred[~pos] == blank_index)) if (~pos).any() else None
     report["positive_as_blank"] = float(np.mean(yp == blank_index)) if len(yp) else None
 
-    for name, ids in group_ids().items():
+    for name, ids in groups.items():
         m = np.isin(yt, ids)
         present = [c for c in ids if np.any(yt == c)]
         prf = _prf(yt[m], yp[m], present)
@@ -62,7 +79,7 @@ def evaluate(y_true: np.ndarray, y_pred: np.ndarray, blank_index: int) -> dict[s
 
     pairs = {}
     for a, b in WATCH_PAIRS:
-        ia, ib = vocab.find(a).id, vocab.find(b).id
+        ia, ib = labels.index(vocab.find(a).gloss), labels.index(vocab.find(b).gloss)
         for x, y, ix, iy in ((a, b, ia, ib), (b, a, ib, ia)):
             n = int(np.sum(yt == ix))
             pairs[f"{x} → {y}"] = {"rate": float(np.sum((yt == ix) & (yp == iy)) / n) if n else None, "n": n}
@@ -72,9 +89,10 @@ def evaluate(y_true: np.ndarray, y_pred: np.ndarray, blank_index: int) -> dict[s
     for t, p in zip(yt, yp):
         cm[t, p] += 1
     report["confusion"] = cm.tolist()
-    nums = group_ids()["số đếm"]
+    nums = groups["số đếm"]
     off = [(int(cm[i, j]), labels[i], labels[j] if j < len(labels) else "_blank")
            for i in range(len(labels)) for j in range(len(labels) + 1) if i != j and cm[i, j] > 0]
+    report["labels"] = labels
     report["top_confusions"] = [{"true": t, "pred": p, "count": n, "in_numbers": t in [labels[k] for k in nums]}
                                 for n, t, p in sorted(off, reverse=True)[:15]]
     return report
@@ -85,7 +103,7 @@ def plot_confusion(report: dict[str, Any], path: Path, title: str) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    labels = load_vocab().labels + ["_blank"]
+    labels = list(report.get("labels") or load_vocab().labels) + ["_blank"]
     cm = np.asarray(report["confusion"], dtype=np.float64)[: len(labels) - 1]
     rows = cm.sum(axis=1, keepdims=True)
     norm = np.divide(cm, rows, out=np.zeros_like(cm), where=rows > 0)
@@ -96,8 +114,12 @@ def plot_confusion(report: dict[str, Any], path: Path, title: str) -> None:
     ax.set_xlabel("dự đoán")
     ax.set_ylabel("thật")
     ax.set_title(title, fontsize=10)
-    split = len(labels) - 1 - len(group_ids()["số đếm"])   # vạch ngăn nhóm từ thường | số đếm
-    for v in (split - 0.5,):
+    g = group_ids(labels[:-1])
+    # vạch ngăn: từ thường | số đếm | asl_extra (từ điển xếp theo thứ tự này)
+    cuts = [min(g["số đếm"])] if g["số đếm"] else []
+    cuts += [min(g["asl_extra"])] if g["asl_extra"] else []
+    for c in cuts:
+        v = c - 0.5
         ax.axhline(v, color="#c33", lw=0.8)
         ax.axvline(v, color="#c33", lw=0.8)
     fig.colorbar(im, ax=ax, fraction=0.03, label="tỷ lệ theo hàng")
@@ -111,5 +133,5 @@ def summary_rows(report: dict[str, Any]) -> list[str]:
     def f(x: float | None) -> str:
         return "-" if x is None else f"{x:.1%}"
     rows = [f"| {g} | {report[g]['n']} | {f(report[g]['accuracy'])} | {f(report[g]['macro_f1'])} |"
-            for g in ("chung", "số đếm", "từ thường")]
+            for g in GROUPS if g in report and report[g]["n"]]
     return ["| nhóm | số cửa sổ | accuracy | macro-F1 |", "|---|---|---|---|", *rows]

@@ -77,7 +77,10 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     vocab = load_vocab()
-    entries = [vocab.find(g) for g in args.gloss] if args.gloss else list(vocab.glosses)
+    entries = [vocab.find(g) for g in args.gloss] if args.gloss else vocab.with_qipedc
+    no_ref = [e.gloss for e in entries if e.qipedc is None]
+    if no_ref:
+        ap.error(f"{no_ref} không có video QIPEDC (nhóm asl_extra, xem docs/data_sources.md)")
 
     problems: list[str] = []
     if not args.no_check:

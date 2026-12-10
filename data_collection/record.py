@@ -114,6 +114,9 @@ def open_capture(args: argparse.Namespace) -> tuple[cv2.VideoCapture, float | No
 
 
 def play_reference(entry: GlossEntry) -> None:
+    if entry.qipedc is None:
+        print(f"{entry.gloss} (nhóm {entry.group}) không có video tham chiếu QIPEDC — xem docs/data_sources.md")
+        return
     video = REF_DIR / "videos" / entry.qipedc.filename
     if not video.exists():
         print(f"Chưa có video tham chiếu {video.name} — chạy: python -m data_collection.download_references")

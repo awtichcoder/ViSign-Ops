@@ -257,3 +257,26 @@ def test_mediapipe_noise_matches_measured_structure() -> None:
     held, _ = mediapipe_noise(80, rng, hold=3)                             # live ~10 FPS: giữ 3 frame cửa sổ
     assert np.array_equal(held[0], held[2]) and not np.array_equal(held[2], held[3])
     assert mediapipe_noise(80, rng, k=0.0)[0].std() == 0
+
+
+def test_evaluate_uses_bundle_labels_and_separates_asl_extra() -> None:
+    """Gói cũ 30 lớp (blank = 30) không được đọc lớp 30 thành ILY; ILY có nhóm riêng, không lẫn vào 30 từ VSL."""
+    from training.evaluate import evaluate, group_ids
+    from training.stress import to_bundle_space
+
+    vocab = load_vocab()
+    old = vocab.labels[:30]
+    g = group_ids(vocab.labels)
+    assert g["asl_extra"] == [30] and 30 not in g["VSL"] and 30 not in g["từ thường"] and len(g["VSL"]) == 30
+    y = np.array([0, 5, 30, 31, 31])                      # theo từ điển: chào, bạn, ILY, blank, blank
+    yb, keep = to_bundle_space(y, vocab.labels, 31, old + [BLANK])
+    assert keep.tolist() == [True, True, False, True, True] and yb.tolist() == [0, 5, 30, 30]
+    rep = evaluate(yb, np.array([0, 5, 30, 0]), 30, labels=old)
+    assert rep["VSL"]["accuracy"] == 1.0 and rep["asl_extra"]["n"] == 0 and rep["blank_recall"] == 0.5
+    assert all(c["pred"] != "ILY" for c in rep["top_confusions"])
+    yn, _ = to_bundle_space(y, vocab.labels, 31, vocab.labels + [BLANK])
+    rep = evaluate(yn, np.array([0, 5, 22, 31, 31]), 31)
+    assert rep["asl_extra"]["accuracy"] == 0.0 and rep["VSL"]["accuracy"] == 1.0
+    assert {"true": "ILY", "pred": "ba", "count": 1, "in_numbers": False} in rep["top_confusions"]
+    with pytest.raises(ValueError):
+        evaluate(yb, yb, 31, labels=old)                   # blank_index phải khớp số lớp của gói

@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "note": "Từ điển 30 gloss, biến thể miền Nam. 'qipedc.id' = mã video trên qipedc.moet.gov.vn (video tại /videos/<id>.mp4). Hậu tố N = miền Nam; mã không có hậu tố = QIPEDC chỉ có một video, không ghi vùng miền (region = 'khong_ghi'). Mã B (Bắc) / T (Trung) bị từ chối khi nạp. 'qipedc.word' = tên mục trong từ điển QIPEDC (có thể khác gloss, ví dụ 'má (giống: mẹ)'). 'accepted' = các cách viết khác được chấp nhận trong câu LLM ghép (ngoài chính gloss; không phân biệt hoa/thường và vị trí dấu thanh). Gloss số đếm có 'number' thì chữ số (\"2\") cũng được chấp nhận, và chuỗi số liền nhau được ghép (mười + hai = \"12\"). 'forbidden' = khái niệm KHÁC mà LLM hay suy diễn sang, không được có trong câu; 'forbidden_global' áp dụng cho mọi câu (docs/gd3_notes.md mục 2).",
+  "version": 4,
+  "note": "Từ điển 30 gloss VSL biến thể miền Nam (group 'vsl', mặc định) + lớp đặc biệt 'ILY' (group 'asl_extra'): ký hiệu 'I love you' của ASL, KHÔNG thuộc VSL, không có mã QIPEDC, nguồn video ở docs/data_sources.md. 'qipedc.id' = mã video trên qipedc.moet.gov.vn (video tại /videos/<id>.mp4). Hậu tố N = miền Nam; mã không có hậu tố = QIPEDC chỉ có một video, không ghi vùng miền (region = 'khong_ghi'). Mã B (Bắc) / T (Trung) bị từ chối khi nạp. 'qipedc.word' = tên mục trong từ điển QIPEDC (có thể khác gloss, ví dụ 'má (giống: mẹ)'). 'accepted' = các cách viết khác được chấp nhận trong câu LLM ghép (ngoài chính gloss; không phân biệt hoa/thường và vị trí dấu thanh). Gloss số đếm có 'number' thì chữ số (\"2\") cũng được chấp nhận, và chuỗi số liền nhau được ghép (mười + hai = \"12\"). 'forbidden' = khái niệm KHÁC mà LLM hay suy diễn sang, không được có trong câu; 'forbidden_global' áp dụng cho mọi câu (docs/gd3_notes.md mục 2).",
   "forbidden_global": ["cảm ơn", "cám ơn", "ngày mai"],
   "glosses": [
     {"id": 0, "gloss": "chào", "slug": "chao", "category": "chào hỏi", "accepted": [], "forbidden": [], "qipedc": {"id": "W00489", "word": "chào", "region": "khong_ghi"}},
@@ -32,6 +32,7 @@
     {"id": 26, "gloss": "bảy", "slug": "so_7", "category": "số đếm", "number": 7, "accepted": [], "forbidden": [], "qipedc": {"id": "D0536", "word": "7", "region": "khong_ghi"}},
     {"id": 27, "gloss": "tám", "slug": "so_8", "category": "số đếm", "number": 8, "accepted": [], "forbidden": [], "qipedc": {"id": "D0537", "word": "8", "region": "khong_ghi"}},
     {"id": 28, "gloss": "chín", "slug": "so_9", "category": "số đếm", "number": 9, "accepted": [], "forbidden": [], "qipedc": {"id": "D0538", "word": "9", "region": "khong_ghi"}},
-    {"id": 29, "gloss": "mười", "slug": "so_10", "category": "số đếm", "number": 10, "accepted": ["mươi"], "forbidden": [], "qipedc": {"id": "D0539", "word": "10", "region": "khong_ghi"}}
+    {"id": 29, "gloss": "mười", "slug": "so_10", "category": "số đếm", "number": 10, "accepted": ["mươi"], "forbidden": [], "qipedc": {"id": "D0539", "word": "10", "region": "khong_ghi"}},
+    {"id": 30, "gloss": "ILY", "slug": "ily", "category": "asl_extra", "group": "asl_extra", "accepted": [], "forbidden": []}
   ]
 }

@@ -48,17 +48,36 @@ class QipedcRef(BaseModel):
         return f"{self.id}.mp4"
 
 
+GlossGroup = Literal["vsl", "asl_extra"]
+
+
 class GlossEntry(BaseModel):
+    """Một lớp gloss.
+
+    group = "vsl": từ VSL miền Nam, BẮT BUỘC có video tham chiếu QIPEDC (`qipedc`, kiểm tra mã vùng miền).
+    group = "asl_extra": ký hiệu NGOÀI VSL (hiện có "ILY" của ASL), KHÔNG có mã QIPEDC; không đi qua kiểm tra
+    mã vùng miền (QIPEDC là từ điển VSL), nguồn video ghi ở docs/data_sources.md.
+    """
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     id: int = Field(ge=0)
     gloss: str = Field(min_length=1)
     slug: str = Field(pattern=r"^[a-z0-9_]+$")  # tên thư mục an toàn (ASCII)
     category: str
+    group: GlossGroup = "vsl"
     number: int | None = Field(default=None, ge=0, le=10)   # gloss số đếm: chữ số cũng được chấp nhận trong câu
     accepted: list[str] = Field(default_factory=list)      # cách viết khác được chấp nhận trong câu (ngoài gloss)
     forbidden: list[str] = Field(default_factory=list)     # khái niệm khác LLM hay suy diễn sang: cấm trong câu
-    qipedc: QipedcRef
+    qipedc: QipedcRef | None = None
+
+    @model_validator(mode="after")
+    def _reference_matches_group(self) -> "GlossEntry":
+        if self.group == "vsl" and self.qipedc is None:
+            raise ValueError(f"{self.gloss}: gloss VSL phải có video tham chiếu QIPEDC")
+        if self.group == "asl_extra" and self.qipedc is not None:
+            raise ValueError(f"{self.gloss}: gloss asl_extra không thuộc VSL, không gắn mã QIPEDC")
+        return self
 
 
 class Vocabulary(BaseModel):
@@ -74,13 +93,22 @@ class Vocabulary(BaseModel):
         if ids != list(range(len(ids))):
             raise ValueError("gloss id phải liên tục 0..N-1 theo đúng thứ tự")
         for attr in ("gloss", "slug", "qipedc.id"):
-            values = [g.qipedc.id if attr == "qipedc.id" else getattr(g, attr) for g in self.glosses]
+            values = ([g.qipedc.id for g in self.glosses if g.qipedc] if attr == "qipedc.id"
+                      else [getattr(g, attr) for g in self.glosses])
             if len(set(values)) != len(values):
                 raise ValueError(f"{attr} bị trùng trong từ điển")
 
     @property
     def labels(self) -> list[str]:
         return [g.gloss for g in self.glosses]
+
+    @property
+    def with_qipedc(self) -> list[GlossEntry]:
+        """Các gloss có video tham chiếu QIPEDC (mọi gloss VSL; không gồm asl_extra)."""
+        return [g for g in self.glosses if g.qipedc is not None]
+
+    def in_group(self, group: GlossGroup) -> list[GlossEntry]:
+        return [g for g in self.glosses if g.group == group]
 
     def find(self, key: str) -> GlossEntry:
         """Tìm theo gloss (có dấu) hoặc slug. Ném KeyError nếu không có."""

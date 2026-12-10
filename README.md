@@ -138,7 +138,7 @@ backend/           schema Pydantic, chuẩn hóa + xác thực keypoint, log l�
   keypoints/               layout (bố cục), normalize (chuẩn hóa), validator (cổng xác thực),
                            window (cửa sổ 80 frame, đoạn ký, nội suy theo thời gian)
   validation_log.py        log lỗi xác thực JSON lines (dùng chung mọi bước)
-  resources/vocab.json     30 gloss (miền Nam), mã video QIPEDC, cách viết chấp nhận, từ cấm
+  resources/vocab.json     v4: 30 gloss VSL (miền Nam, mã video QIPEDC) + "ILY" (ASL, nhóm asl_extra), cách viết chấp nhận, từ cấm
   schemas/gloss.py         GlossPrediction
   recognition/             đặc trưng, LSTM/Transformer, gói mô hình, nhận dạng trực tuyến, GlossValidator
   schemas/translation.py   SignTranslation (kiểm tra theo đầu vào, chống suy diễn)

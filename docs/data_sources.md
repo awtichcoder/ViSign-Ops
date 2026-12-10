@@ -107,6 +107,46 @@ Mọi cặp dưới 1.0 đều là **số ↔ số**, trừ **bố ↔ hiểu 0.
 > Ở GĐ2, tỷ lệ nhầm của **bố ↔ hiểu** và **em trai ↔ hiểu** (DTW 1.08, sát ngưỡng) được báo cáo riêng
 > theo cả hai chiều (`training/evaluate.py`, `WATCH_PAIRS`; kết quả ở `docs/gd2/`).
 
+### 2.3 Lớp đặc biệt ngoài VSL: "ILY" (ASL "I love you", 07/12/2026)
+
+**ILY là ký hiệu của ASL (American Sign Language), KHÔNG thuộc VSL.** Hình tay: **ngón cái, ngón trỏ, ngón út
+duỗi; ngón giữa và ngón áp út gập**. Thêm theo yêu cầu người dùng trước GĐ5, vì ký hiệu này được nhiều người
+Việt dùng.
+
+- Trong `vocab.json` (phiên bản 4): `gloss` "ILY", `group` **"asl_extra"** (`category` cũng là "asl_extra"),
+  id 30. Id của 30 từ VSL không đổi.
+- **Không có mã QIPEDC.** QIPEDC là từ điển VSL. Schema (`backend/vocab.py`) yêu cầu gloss VSL phải có mã QIPEDC
+  và gloss asl_extra **không** được gắn mã QIPEDC. Vì vậy ILY không đi qua kiểm tra mã vùng miền (B/N/T) và không
+  bị từ chối như mã vùng lạ. Các công cụ tải và trích video QIPEDC bỏ qua ILY (`Vocabulary.with_qipedc`).
+- Kết quả đánh giá tách riêng: nhóm `VSL` (30 từ) và nhóm `asl_extra` (ILY) trong `training/evaluate.py`.
+  Nhóm "từ thường" chỉ gồm từ VSL.
+- **Nguồn video ILY: CHƯA CÓ.** Người dùng sẽ chọn giữa (a) tự quay bằng `data_collection.record`, hoặc
+  (b) video có giấy phép rõ ràng (ghi nguồn và giấy phép vào bảng mục 1). Không tự tạo động tác.
+- Rủi ro đã thấy trước: hình tay ILY gần bằng hợp của hai hình tay số VSL: **sáu** (cái + út duỗi) và **bảy**
+  (cái + trỏ duỗi). Khi có video, phải kiểm tra DTW với các số đếm trước (ngưỡng 1.0, mục 2.2).
+
+### 2.4 Tra QIPEDC: "yêu", "thương", "yêu thương" (07/12/2026, CHƯA thêm vào từ điển)
+
+Danh mục QIPEDC (4362 mục) **không có mục riêng** "yêu", "thương" hay "yêu thương". Các mục gần nghĩa nhất
+(mỗi từ lấy biến thể Nam nếu có):
+
+| mã | mục QIPEDC | từ loại | vùng | DTW gần nhất trong 30 từ | 2 từ gần tiếp theo | tỉ lệ frame có hình tay ILY |
+|---|---|---|---|---|---|---|
+| W03373N | thương yêu | động từ | Nam (có B/T) | ông bà 1.24 | đi học 1.26, mười 1.32 | 0% |
+| W03450N | thương yêu ("như yêu thương") | danh từ | Nam (có B/T) | ông bà 1.32 | đi học 1.56, đi 1.76 | 5% |
+| W04056N | tôi yêu bạn | động từ | Nam (có B/T) | **sáu 1.15** | mười 1.25, không 1.25 | 2% |
+| W04058N | yêu mến (yêu quí) | tính từ | Nam (có B/T) | hai 2.44 | sáu 2.44, bảy 2.46 | 0% |
+| W03451 | tình yêu | danh từ | không ghi (một video) | chị 1.57 | tạm biệt 2.05, chúng tôi 2.22 | 0–8% |
+
+Các mục khác có chữ "yêu"/"thương" nhưng nghĩa khác hoặc là câu: người yêu (W02439), dễ thương (W01027),
+yêu cầu (W04057), yêu nước Việt Nam (D0232), bạn yêu tôi / tôi yêu bạn ấy / … (D0138–D0142, chỉ một video).
+
+- Cả 5 mục đều ≥ 1.0 so với 30 từ. "tôi yêu bạn" gần số đếm nhất (sáu 1.15).
+- Không mục nào dùng hình tay ILY (tỉ lệ frame có hình tay ILY ≤ 8%, đo bằng một phép thử thô: đầu ngón xa
+  cổ tay hơn khớp giữa ngón). Vì vậy video QIPEDC **không thay được** video ILY.
+- Keypoint các mục này nằm ở `data/raw/candidates_yeu/` (không đưa lên git). Chạy lại:
+  `python -m data_collection.compare_signs --extra data/raw/candidates_yeu/qipedc`.
+
 ## 3. Định dạng lưu trữ RAW `voya1605` (trùng VOYA_VSL)
 
 Mỗi frame là 1605 số float32, toạ độ ảnh thô của MediaPipe (x, y ∈ [0, 1]); phần không
