@@ -27,6 +27,7 @@ from pydantic_core import PydanticCustomError
 
 from backend.vocab import fold_tone, load_vocab, match_key
 
+SCHEMA_VERSION = "v1"        # đổi khi đổi trường/luật của SignTranslation (ghi vào trace và log GĐ5)
 UNCERTAIN_BELOW = 0.6
 MAX_SENTENCE_CHARS = 300
 

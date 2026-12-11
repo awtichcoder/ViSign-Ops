@@ -49,3 +49,6 @@ build/
 
 # Kết quả thí nghiệm chạy bằng mock (chỉ thử pipeline)
 experiments/results/*_MOCK*
+
+# Môi trường riêng của Arize Phoenix (GĐ5)
+.venv-*/

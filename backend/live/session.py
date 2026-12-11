@@ -9,6 +9,10 @@
 Mọi tin gửi client đi qua `emit` (đặt vào hàng đợi asyncio của kết nối). Trace mỗi câu gồm thuộc tính ghép câu
 (llm_backend, model, prompt_version, validation_level…) và số liệu pipeline (frame nhận/xử lý/BỊ BỎ, FPS),
 ghi JSON lines vào LIVE_TRACE_PATH. Không có nội dung frame trong tin, log hay trace.
+
+GĐ5: mỗi frame có một FrameTimeline (chỉ mốc thời gian) đi kèm tin "keypoints" (trường nội bộ `_tl`); máy chủ gửi
+xong thì gọi `frame_sent` -> Monitor (số liệu, cảnh báo) + span OpenTelemetry (lấy mẫu). Mỗi câu là một trace
+`sentence` (gom câu -> ghép câu -> các lần gọi LLM -> gửi), kết thúc ở `sentence_sent`.
 """
 
 from __future__ import annotations
@@ -31,6 +35,8 @@ from backend.config import Settings
 from backend.keypoints.normalize import RawParts, join_raw
 from backend.keypoints.validator import KeypointValidator
 from backend.live.pipeline import Extractor, FrameResult, KeypointPipeline
+from backend.observability.monitor import Monitor
+from backend.observability.tracing import NOOP, FrameTimeline, SpanHandle, Telemetry, _NullSpan
 from backend.recognition.bundle import Predictor
 from backend.recognition.online import OnlineRecognizer
 from backend.schemas.gloss import GlossPrediction
@@ -62,7 +68,8 @@ class TraceLog:
 class LiveSession:
     def __init__(self, settings: Settings, predictor: Predictor, composer: SentenceComposer,
                  emit: Callable[[dict[str, Any]], None], extractor_factory: Callable[[], Extractor] | None = None,
-                 trace: TraceLog | None = None, validate_keypoints: bool = True) -> None:
+                 trace: TraceLog | None = None, validate_keypoints: bool = True,
+                 telemetry: Telemetry | None = None, monitor: Monitor | None = None) -> None:
         self.settings = settings
         self.predictor = predictor
         self.composer = composer
@@ -86,6 +93,13 @@ class LiveSession:
         self._started = time.monotonic()
         self._last_stats_trace = time.monotonic()
         self._processed_at_last_trace = 0
+        self.telemetry = telemetry or NOOP
+        self.monitor = monitor
+        self._sentence_start: float | None = None          # perf_counter lúc gloss đầu tiên của câu đang gom
+        self._open: dict[int, tuple[SpanHandle | _NullSpan, float]] = {}   # câu chờ gửi: id -> (span gốc, lúc kết thúc câu)
+        self._open_lock = threading.Lock()
+        self._next_sentence = 0
+        self._decode_errors_seen = 0
 
     # ---- vòng đời -----------------------------------------------------------------------------
     def start(self) -> "LiveSession":
@@ -95,6 +109,11 @@ class LiveSession:
     def close(self) -> None:
         self.pipeline.stop()
         self._compose_pool.shutdown(wait=True, cancel_futures=False)
+        with self._open_lock:                           # câu chưa kịp gửi (mất kết nối): vẫn đóng span
+            pending, self._open = list(self._open.values()), {}
+        for span, _ in pending:
+            span.set({"ws.sent": False})
+            span.end()
         if self.pipeline.stats.received:
             self.trace.write("session_end", self.pipeline_attrs())
 
@@ -104,23 +123,33 @@ class LiveSession:
             self._on_error(f"frame quá lớn ({len(data)} byte), bỏ qua")
             return
         self._last_recv = time.monotonic()
-        self.pipeline.submit(data, ts_ms)
+        dropped = self.pipeline.submit(data, ts_ms)
+        if self.monitor is not None:
+            self.monitor.frame_received(dropped)
 
     def end_sentence(self) -> None:
         """Nút "kết thúc câu"."""
         with self._lock:
             glosses = self.buffer.flush()
+            start = self._take_sentence_start()
         if glosses:
-            self._compose_async(glosses, "button")
+            self._compose_async(glosses, "button", start)
 
     def tick(self) -> None:
         """Gọi định kỳ (kể cả khi không có frame): kết thúc câu khi dừng ký > 1.5 s; gửi số liệu."""
         now_client = self._last_ts + int((time.monotonic() - self._last_recv) * 1000)
         with self._lock:
             glosses = self.buffer.poll(now_client)
+            start = self._take_sentence_start() if glosses else None
         if glosses:
-            self._compose_async(glosses, "pause")
+            self._compose_async(glosses, "pause", start)
         self.emit({"type": "stats", **self.stats()})
+        if self.monitor is not None:
+            errs = self.pipeline.stats.decode_errors
+            for _ in range(errs - self._decode_errors_seen):
+                self.monitor.decode_error()
+            self._decode_errors_seen = errs
+            self.monitor.tick()
         now = time.monotonic()
         if now - self._last_stats_trace >= STATS_TRACE_S:
             processed = self.pipeline.stats.processed
@@ -167,31 +196,67 @@ class LiveSession:
         stats = self.pipeline.stats
         t0 = time.perf_counter()
         frame = self.validator.check(r.parts, r.ts_ms, aspect)
-        stats.record("validate", (time.perf_counter() - t0) * 1000)
+        t1 = time.perf_counter()
+        stats.record("validate", (t1 - t0) * 1000)
         raw = join_raw(r.parts) if frame is not None else EMPTY       # frame bị cổng xác thực loại = không thấy người
-        self.recognizer.last_timing = None
+        self.recognizer.last_timing = self.recognizer.last_marks = None
         pred = self.recognizer.push(raw, r.ts_ms)
         if self.recognizer.last_timing is not None:                    # frame này có chạy mô hình
             for k, ms in self.recognizer.last_timing.items():
                 stats.record(k, ms)
+        marks = self.recognizer.last_marks
+        take, decoded, mp_done = r.marks
+        tl = FrameTimeline(ts_ms=r.ts_ms, recv=r.recv, take=take or r.recv, decoded=decoded or r.recv,
+                           mp_done=mp_done or r.recv, validate=(t0, t1),
+                           features=(marks[0], marks[1]) if marks else None,
+                           model=(marks[1], marks[2]) if marks else None, valid=frame is not None,
+                           width=r.width, height=r.height,
+                           gloss=pred.gloss if pred is not None else None,
+                           confidence=round(pred.confidence, 3) if pred is not None else None)
         self._last_ts = r.ts_ms
         moving = self._hands_moving(r.parts)
         self.emit({"type": "keypoints", "ts": r.ts_ms, "valid": frame is not None, "pose": _xy(r.parts.pose),
                    "left_hand": _xy(r.parts.left_hand), "right_hand": _xy(r.parts.right_hand),
-                   "mediapipe_ms": round(r.mediapipe_ms, 1), "_recv": r.recv})
+                   "mediapipe_ms": round(r.mediapipe_ms, 1), "_recv": r.recv, "_tl": tl})
         full = None
+        start = None
         with self._lock:
             if moving:
                 self.buffer.mark_activity(r.ts_ms)
             if pred is not None:
+                if len(self.buffer) == 0:
+                    self._sentence_start = time.perf_counter()
                 full = self.buffer.add(pred)
+                if full:
+                    start = self._take_sentence_start()
             pending = len(self.buffer)
         if pred is not None:
+            if self.monitor is not None:
+                self.monitor.gloss(pred.gloss)
             self.emit({"type": "gloss", "gloss": pred.gloss, "confidence": round(pred.confidence, 3),
                        "uncertain": pred.confidence < self.settings.compose_uncertain_below, "pending": pending,
                        "window_end_ms": pred.window_end_ms})
         if full:
-            self._compose_async(full, "max_glosses")
+            self._compose_async(full, "max_glosses", start)
+
+    def frame_sent(self, tl: FrameTimeline, enq: float, send_start: float, send_end: float) -> None:
+        """Máy chủ đã gửi xong tin keypoints của frame: ghi số liệu + span (lấy mẫu)."""
+        tl.enq, tl.send = enq, (send_start, send_end)
+        if self.monitor is not None:
+            self.monitor.frame_done(tl)
+        if self.telemetry.should_trace_frame(tl):
+            self.telemetry.frame_trace(tl, {"session.id": self.session_id})
+
+    def on_client_stats(self, stats: dict[str, Any]) -> None:
+        self.client_stats = {k: stats.get(k) for k in ("fps_camera", "fps_sent", "skipped", "encode_ms_p50",
+                                                          "width", "height", "e2e_ms_p50", "e2e_ms_p95")}
+        if self.monitor is not None:
+            self.monitor.client_stats(self.client_stats)
+
+    def _take_sentence_start(self) -> float | None:
+        """Gọi khi đang giữ self._lock, lúc câu vừa kết thúc."""
+        start, self._sentence_start = self._sentence_start, None
+        return start
 
     def _hands_moving(self, parts: RawParts) -> bool:
         moving = False
@@ -206,15 +271,40 @@ class LiveSession:
         return moving
 
     # ---- ghép câu (luồng riêng) ---------------------------------------------------------------------
-    def _compose_async(self, glosses: list[GlossPrediction], reason: str) -> None:
-        self._compose_pool.submit(self._compose, glosses, reason)
+    def _compose_async(self, glosses: list[GlossPrediction], reason: str, start: float | None = None) -> None:
+        self._compose_pool.submit(self._compose, glosses, reason, start, time.perf_counter())
 
-    def _compose(self, glosses: list[GlossPrediction], reason: str) -> None:
+    def _compose(self, glosses: list[GlossPrediction], reason: str, start: float | None = None,
+                 flushed: float | None = None) -> None:
+        tel = self.telemetry
+        flushed = flushed or time.perf_counter()
+        start = min(start or flushed, flushed)
+        root = tel.start_root("sentence", start, {
+            "openinference.span.kind": "CHAIN", "session.id": self.session_id, "sentence.end_reason": reason,
+            "sentence.glosses": len(glosses),
+            **({"input.value": " | ".join(g.gloss for g in glosses)} if tel.capture_text else {})})
+        tel.record("sentence.buffer", root, start, flushed, {"sentence.end_reason": reason,
+                                                            "sentence.glosses": len(glosses)})
         try:
-            res = self.composer.compose(glosses)
+            with tel.use(root):
+                res = self.composer.compose(glosses)
         except Exception as e:  # noqa: BLE001
+            root.error(f"ghép câu lỗi: {type(e).__name__}")
+            root.end()
             self._on_error(f"ghép câu lỗi: {type(e).__name__}")
             return
+        done = time.perf_counter()
+        if self.monitor is not None:
+            self.monitor.sentence(res, (done - flushed) * 1000, reason)
+        root.set({"compose.source": res.source, "compose.attempts": res.attempts,
+                  "sentence.e2e_ms": round((done - flushed) * 1000, 2),
+                  **({"output.value": res.translation.sentence_vi} if tel.capture_text else {})})
+        if res.source == "fallback":
+            root.error("câu dùng fallback")
+        with self._open_lock:
+            sid = self._next_sentence
+            self._next_sentence += 1
+            self._open[sid] = (root, flushed)
         self.sentences += 1
         pipe_attrs = self.pipeline_attrs()
         dropped_total = pipe_attrs["frames.dropped"]
@@ -228,4 +318,15 @@ class LiveSession:
         t = res.translation
         self.emit({"type": "sentence", "sentence_vi": t.sentence_vi, "glosses": list(t.glosses),
                    "uncertain_glosses": list(t.uncertain_glosses), "confidence": t.confidence, "source": res.source,
-                   "schema_valid": res.schema_valid, "attempts": res.attempts, "trace": attrs})
+                   "schema_valid": res.schema_valid, "attempts": res.attempts, "trace": attrs, "_sid": sid})
+
+    def sentence_sent(self, sid: int, enq: float, send_start: float, send_end: float) -> None:
+        """Máy chủ đã gửi xong câu: thêm span ws.send và kết thúc trace của câu."""
+        with self._open_lock:
+            item = self._open.pop(sid, None)
+        if item is None:
+            return
+        root, _ = item
+        self.telemetry.record("ws.send", root, enq, send_end, {"ws.message": "sentence"})
+        root.set({"ws.sent": True})
+        root.end(send_end)

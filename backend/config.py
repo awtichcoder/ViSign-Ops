@@ -83,6 +83,27 @@ class Settings(BaseSettings):
     llm_price_input_per_1m: float = Field(default=0.0, ge=0.0)
     llm_price_output_per_1m: float = Field(default=0.0, ge=0.0)
 
+    # --- giám sát (GĐ5): trace OpenTelemetry -> Arize Phoenix CHẠY CỤC BỘ; quy tắc cảnh báo + bảng giá trong file TOML ----
+    tracing_enabled: bool = True
+    # endpoint OTLP/HTTP của Phoenix; chỉ nhận địa chỉ loopback (trace không rời khỏi máy)
+    otel_endpoint: str = "http://127.0.0.1:6006/v1/traces"
+    otel_project: str = "visign-live"               # tên project hiển thị trong Phoenix
+    trace_frame_sample_every: int = Field(default=15, ge=0)   # 1 trace/N frame (0 = không trace frame); frame chậm luôn được trace
+    trace_capture_text: bool = True                 # gloss + đầu vào/ra LLM (văn bản) trong span; KHÔNG BAO GIỜ có frame/keypoint
+    monitoring_config_path: Path = ROOT / "backend" / "resources" / "monitoring.toml"
+    alert_log_path: Path = ROOT / "logs" / "alerts.jsonl"
+    monitor_state_path: Path = ROOT / "logs" / "monitor_daily.json"     # token/chi phí theo ngày, giữ qua các lần chạy
+
+    @field_validator("otel_endpoint")
+    @classmethod
+    def _otel_loopback_only(cls, v: str) -> str:
+        from urllib.parse import urlparse
+
+        host = (urlparse(v).hostname or "").lower()
+        if host not in LOOPBACK_HOSTS:
+            raise ValueError("OTEL_ENDPOINT chỉ được trỏ về máy này (127.0.0.1 / ::1 / localhost): trace không gửi ra ngoài")
+        return v
+
     @field_validator("llm_extra_headers", mode="before")
     @classmethod
     def _parse_headers(cls, v: object) -> object:

@@ -127,6 +127,7 @@ class LLMClient:
     def __init__(self, backend: ChatBackend, settings: Settings | None = None) -> None:
         self.backend = backend
         self.settings = settings or get_settings()
+        self._price: tuple[Any, str] | None = None
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None, http_client: Any = None) -> "LLMClient":
@@ -152,5 +153,21 @@ class LLMClient:
         res = self.backend.complete(messages, max_tokens=max_tokens or s.llm_max_tokens,
                                     temperature=s.llm_temperature if temperature is None else temperature,
                                     json_mode=json_mode)
-        cost = (res.input_tokens * s.llm_price_input_per_1m + res.output_tokens * s.llm_price_output_per_1m) / 1e6
+        price, _ = self.price
+        cost = (res.input_tokens * price.input_per_1m + res.output_tokens * price.output_per_1m) / 1e6
         return LLMResult(**{**res.__dict__, "cost_usd": cost})
+
+    @property
+    def price(self) -> tuple[Any, str]:
+        """(giá USD/1M token, nguồn "env" | "table" | "unknown"): LLM_PRICE_* trong .env nếu > 0, ngược lại bảng giá
+        theo model trong MONITORING_CONFIG_PATH (GĐ5)."""
+        if self._price is None:
+            from backend.observability.config import PricingConfig, load_monitoring_config, resolve_price
+
+            s = self.settings
+            try:
+                table = load_monitoring_config(s.monitoring_config_path).pricing
+            except FileNotFoundError:
+                table = PricingConfig()
+            self._price = resolve_price(table, self.model, s.llm_price_input_per_1m, s.llm_price_output_per_1m)
+        return self._price

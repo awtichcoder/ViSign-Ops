@@ -6,6 +6,7 @@
 | `recognition/` | GĐ2 | mô hình nhận dạng, gói mô hình, nhận dạng trực tuyến, GlossPrediction |
 | `config.py`, `llm/`, `compose/`, `llm_ping.py` | GĐ3 | cấu hình .env, LLMClient, ghép câu |
 | `live/`, `keypoints/message.py` | GĐ4 | máy chủ live cục bộ: frame JPEG -> MediaPipe -> gloss -> câu |
+| `observability/`, `resources/monitoring.toml` | GĐ5 | trace OpenTelemetry (-> Phoenix cục bộ), Monitor cho dashboard, cảnh báo theo quy tắc, bảng giá token ([docs/gd5](../docs/gd5/README.md)) |
 
 ## GĐ3: ghép câu bằng LLM
 

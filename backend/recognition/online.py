@@ -78,6 +78,7 @@ class OnlineRecognizer:
         self.last_probs: np.ndarray | None = None
         self.window_log: list[tuple[int, np.ndarray]] | None = None   # bật để ghi (t, xác suất) mỗi cửa sổ
         self.last_timing: dict[str, float] | None = None   # ms của lần suy luận gần nhất: features, model
+        self.last_marks: tuple[float, float, float] | None = None
         self.reset()
 
     def reset(self) -> None:
@@ -108,7 +109,9 @@ class OnlineRecognizer:
         feats = window_features(raw, ts, self.aspect, span_ms=(now - WINDOW_MS, now))
         t1 = time.perf_counter()
         self.last_probs = self.predictor.predict_proba(feats)[0]
-        self.last_timing = {"features": (t1 - t0) * 1000, "model": (time.perf_counter() - t1) * 1000}
+        t2 = time.perf_counter()
+        self.last_timing = {"features": (t1 - t0) * 1000, "model": (t2 - t1) * 1000}
+        self.last_marks = (t0, t1, t2)      # mốc perf_counter cho span keypoint.normalize / recognize.model (GĐ5)
         if self.window_log is not None:
             self.window_log.append((now, self.last_probs))
         decision = self.gate.update(self.last_probs)

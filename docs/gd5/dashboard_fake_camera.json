@@ -1,0 +1,421 @@
+{
+ "window_s": 300,
+ "uptime_s": 76.6,
+ "now": "2026-12-11T04:39:55+00:00",
+ "labels": {
+  "visign.version": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+  "visign.version.model": "lstm-voc3-bootstrap-20261207-1328",
+  "visign.version.prompt": "v1",
+  "visign.version.schema": "v1",
+  "visign.version.vocab": 4,
+  "llm.backend": "mock",
+  "llm.model": "mock",
+  "validation.level": "format+semantic",
+  "frame.config.width": 1280,
+  "frame.config.height": 720,
+  "frame.config.jpeg_quality": 70,
+  "frame.config.max_fps": 15
+ },
+ "latency": {
+  "frame_e2e_ms": {
+   "p50": 162.3,
+   "p95": 212.82,
+   "n": 648
+  },
+  "client_e2e_ms": {
+   "p50": 237.3,
+   "p95": 525.7,
+   "n": 75
+  },
+  "sentence_e2e_ms": {
+   "p50": 2.06,
+   "p95": 408.09,
+   "n": 10
+  },
+  "compose_ms": {
+   "p50": 0.38,
+   "p95": 405.65,
+   "n": 10
+  },
+  "llm_attempt_ms": {
+   "p50": 0,
+   "p95": 0,
+   "n": 5
+  }
+ },
+ "stages": {
+  "wait": {
+   "p50": 50.7,
+   "p95": 90.2,
+   "n": 648
+  },
+  "decode": {
+   "p50": 8.29,
+   "p95": 10.91,
+   "n": 648
+  },
+  "mediapipe": {
+   "p50": 92.24,
+   "p95": 111.96,
+   "n": 648
+  },
+  "validate": {
+   "p50": 0.59,
+   "p95": 0.95,
+   "n": 648
+  },
+  "features": {
+   "p50": 5.04,
+   "p95": 7.06,
+   "n": 341
+  },
+  "model": {
+   "p50": 10.64,
+   "p95": 14.39,
+   "n": 341
+  },
+  "ws_queue": {
+   "p50": 0.44,
+   "p95": 0.73,
+   "n": 648
+  },
+  "ws_send": {
+   "p50": 0.54,
+   "p95": 0.77,
+   "n": 648
+  },
+  "backend_total": {
+   "p50": 162.3,
+   "p95": 212.82,
+   "n": 648
+  }
+ },
+ "fps": {
+  "processed": 8.8,
+  "received": 11.2,
+  "client_camera": 30,
+  "client_sent": 11.2
+ },
+ "frames": {
+  "received": 880,
+  "dropped": 230,
+  "processed": 648,
+  "drop_rate": 0.2614,
+  "browser_skipped": 4,
+  "decode_errors": 0,
+  "keypoint_rejected": 2,
+  "totals": {
+   "frames_received": 880,
+   "frames_dropped": 230,
+   "frames_processed": 648
+  }
+ },
+ "compose": {
+  "sentences": 10,
+  "llm_sentences": 3,
+  "sources": {
+   "llm": 3,
+   "single": 5,
+   "cache": 2
+  },
+  "first_pass_rate": 0.3333,
+  "retries_total": 2,
+  "retries_per_sentence": 0.667,
+  "errors": {
+   "format": 1,
+   "semantic": 1,
+   "call": 0
+  },
+  "error_types": {
+   "json_invalid": 1,
+   "gloss_missing_in_sentence": 1
+  },
+  "fallback_rate": 0,
+  "cache_hit_rate": 0.4,
+  "fallback_streak": 0
+ },
+ "tokens": {
+  "input": 1215,
+  "output": 137,
+  "cost_usd": 0,
+  "per_sentence": {
+   "input": 121.5,
+   "output": 13.7,
+   "cost_usd": 0
+  },
+  "per_llm_sentence": {
+   "input": 405,
+   "output": 45.7,
+   "cost_usd": 0
+  },
+  "today": {
+   "input": 1215,
+   "output": 137,
+   "cost_usd": 0,
+   "calls": 3
+  },
+  "price": {
+   "model": "mock",
+   "input_per_1m": 0,
+   "output_per_1m": 0,
+   "source": "table"
+  }
+ },
+ "alerts": {
+  "active": [
+   {
+    "ts": "2026-12-11T04:38:40.587+00:00",
+    "rule": "mediapipe_slow",
+    "state": "firing",
+    "severity": "warning",
+    "kind": "latency",
+    "value": 92.45969999756198,
+    "threshold": 60,
+    "detail": "p50 92 ms trên 89 mẫu",
+    "message": "MediaPipe p50 > 60 ms (máy chậm): cắm sạc, bật chế độ hiệu năng cao",
+    "visign.version": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "visign.version.model": "lstm-voc3-bootstrap-20261207-1328",
+    "visign.version.prompt": "v1",
+    "visign.version.schema": "v1",
+    "visign.version.vocab": 4,
+    "llm.backend": "mock",
+    "llm.model": "mock",
+    "validation.level": "format+semantic",
+    "frame.config.width": 1280,
+    "frame.config.height": 720,
+    "frame.config.jpeg_quality": 70,
+    "frame.config.max_fps": 15
+   },
+   {
+    "ts": "2026-12-11T04:39:29.038+00:00",
+    "rule": "retry_rate",
+    "state": "firing",
+    "severity": "warning",
+    "kind": "window_mean",
+    "value": 0.6666666666666666,
+    "threshold": 0.5,
+    "detail": "TB 0.67 trên 3 câu",
+    "message": "Số retry trung bình mỗi câu (5 phút) > 0,5",
+    "visign.version": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "visign.version.model": "lstm-voc3-bootstrap-20261207-1328",
+    "visign.version.prompt": "v1",
+    "visign.version.schema": "v1",
+    "visign.version.vocab": 4,
+    "llm.backend": "mock",
+    "llm.model": "mock",
+    "validation.level": "format+semantic",
+    "frame.config.width": 1280,
+    "frame.config.height": 720,
+    "frame.config.jpeg_quality": 70,
+    "frame.config.max_fps": 15
+   }
+  ],
+  "recent": [
+   {
+    "ts": "2026-12-11T04:39:29.038+00:00",
+    "rule": "retry_rate",
+    "state": "firing",
+    "severity": "warning",
+    "kind": "window_mean",
+    "value": 0.6666666666666666,
+    "threshold": 0.5,
+    "detail": "TB 0.67 trên 3 câu",
+    "message": "Số retry trung bình mỗi câu (5 phút) > 0,5",
+    "visign.version": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "visign.version.model": "lstm-voc3-bootstrap-20261207-1328",
+    "visign.version.prompt": "v1",
+    "visign.version.schema": "v1",
+    "visign.version.vocab": 4,
+    "llm.backend": "mock",
+    "llm.model": "mock",
+    "validation.level": "format+semantic",
+    "frame.config.width": 1280,
+    "frame.config.height": 720,
+    "frame.config.jpeg_quality": 70,
+    "frame.config.max_fps": 15
+   },
+   {
+    "ts": "2026-12-11T04:39:08.287+00:00",
+    "rule": "frame_drop_rate",
+    "state": "resolved",
+    "severity": "warning",
+    "kind": "ratio",
+    "value": 0.22608695652173913,
+    "threshold": 0.3,
+    "detail": "26/115",
+    "message": "Tỷ lệ frame bị bỏ ở backend (10 s) > 30%",
+    "visign.version": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "visign.version.model": "lstm-voc3-bootstrap-20261207-1328",
+    "visign.version.prompt": "v1",
+    "visign.version.schema": "v1",
+    "visign.version.vocab": 4,
+    "llm.backend": "mock",
+    "llm.model": "mock",
+    "validation.level": "format+semantic",
+    "frame.config.width": 1280,
+    "frame.config.height": 720,
+    "frame.config.jpeg_quality": 70,
+    "frame.config.max_fps": 15,
+    "duration_s": 26.98
+   },
+   {
+    "ts": "2026-12-11T04:38:41.295+00:00",
+    "rule": "frame_drop_rate",
+    "state": "firing",
+    "severity": "warning",
+    "kind": "ratio",
+    "value": 0.45161290322580644,
+    "threshold": 0.3,
+    "detail": "14/31",
+    "message": "Tỷ lệ frame bị bỏ ở backend (10 s) > 30%",
+    "visign.version": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "visign.version.model": "lstm-voc3-bootstrap-20261207-1328",
+    "visign.version.prompt": "v1",
+    "visign.version.schema": "v1",
+    "visign.version.vocab": 4,
+    "llm.backend": "mock",
+    "llm.model": "mock",
+    "validation.level": "format+semantic",
+    "frame.config.width": 1280,
+    "frame.config.height": 720,
+    "frame.config.jpeg_quality": 70,
+    "frame.config.max_fps": 15
+   },
+   {
+    "ts": "2026-12-11T04:38:40.587+00:00",
+    "rule": "mediapipe_slow",
+    "state": "firing",
+    "severity": "warning",
+    "kind": "latency",
+    "value": 94.88799999962794,
+    "threshold": 60,
+    "detail": "p50 95 ms trên 10 mẫu",
+    "message": "MediaPipe p50 > 60 ms (máy chậm): cắm sạc, bật chế độ hiệu năng cao",
+    "visign.version": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "visign.version.model": "lstm-voc3-bootstrap-20261207-1328",
+    "visign.version.prompt": "v1",
+    "visign.version.schema": "v1",
+    "visign.version.vocab": 4,
+    "llm.backend": "mock",
+    "llm.model": "mock",
+    "validation.level": "format+semantic",
+    "frame.config.width": 1280,
+    "frame.config.height": 720,
+    "frame.config.jpeg_quality": 70,
+    "frame.config.max_fps": 15
+   }
+  ],
+  "rules": [
+   {
+    "id": "e2e_frame_latency",
+    "kind": "latency",
+    "severity": "critical",
+    "description": "Độ trễ đầu-cuối của frame (p95, 10 s) > 1,5 s",
+    "fired": 0,
+    "active": false
+   },
+   {
+    "id": "e2e_client_latency",
+    "kind": "latency",
+    "severity": "critical",
+    "description": "Độ trễ đầu-cuối đo ở trình duyệt (p95, 10 s) > 1,5 s",
+    "fired": 0,
+    "active": false
+   },
+   {
+    "id": "e2e_sentence_latency",
+    "kind": "latency",
+    "severity": "critical",
+    "description": "Độ trễ ghép câu (kết thúc câu -> có câu) > 1,5 s",
+    "fired": 0,
+    "active": false
+   },
+   {
+    "id": "mediapipe_slow",
+    "kind": "latency",
+    "severity": "warning",
+    "description": "MediaPipe p50 > 60 ms (máy chậm): cắm sạc, bật chế độ hiệu năng cao",
+    "fired": 1,
+    "active": true
+   },
+   {
+    "id": "frame_drop_rate",
+    "kind": "ratio",
+    "severity": "warning",
+    "description": "Tỷ lệ frame bị bỏ ở backend (10 s) > 30%",
+    "fired": 1,
+    "active": false
+   },
+   {
+    "id": "validation_error_repeat",
+    "kind": "consecutive_error",
+    "severity": "warning",
+    "description": "Cùng một lỗi xác thực lặp 3 lần thử liên tiếp",
+    "fired": 0,
+    "active": false
+   },
+   {
+    "id": "retry_rate",
+    "kind": "window_mean",
+    "severity": "warning",
+    "description": "Số retry trung bình mỗi câu (5 phút) > 0,5",
+    "fired": 1,
+    "active": true
+   },
+   {
+    "id": "fallback_streak",
+    "kind": "streak",
+    "severity": "critical",
+    "description": "3 câu liên tiếp phải dùng fallback (LLM hỏng hoặc không trả đúng schema)",
+    "fired": 0,
+    "active": false
+   },
+   {
+    "id": "gloss_repeat",
+    "kind": "gloss_repeat",
+    "severity": "warning",
+    "description": "Một gloss bị phát lặp > 4 lần trong 10 s (nhận dạng kẹt)",
+    "fired": 0,
+    "active": false
+   },
+   {
+    "id": "daily_tokens",
+    "kind": "daily_tokens",
+    "severity": "warning",
+    "description": "Tổng token trong ngày > 200 000",
+    "fired": 0,
+    "active": false
+   }
+  ],
+  "thresholds": {
+   "e2e_frame_latency": 1500,
+   "e2e_client_latency": 1500,
+   "e2e_sentence_latency": 1500,
+   "mediapipe_slow": 60,
+   "frame_drop_rate": 0.3,
+   "validation_error_repeat": 3,
+   "retry_rate": 0.5,
+   "fallback_streak": 3,
+   "gloss_repeat": 4,
+   "daily_tokens": 200000
+  }
+ },
+ "client": {
+  "fps_camera": 30,
+  "fps_sent": 11.2,
+  "skipped": 4,
+  "encode_ms_p50": 23.6,
+  "width": 1280,
+  "height": 720,
+  "e2e_ms_p50": 190.9,
+  "e2e_ms_p95": 232.1
+ },
+ "phoenix": {
+  "enabled": true,
+  "up": true,
+  "url": "http://127.0.0.1:6006/",
+  "project": "visign-live",
+  "frame_sample_every": 15
+ },
+ "session_active": true
+}

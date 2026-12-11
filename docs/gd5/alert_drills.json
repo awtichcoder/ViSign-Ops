@@ -1,0 +1,471 @@
+{
+ "repeat": 3,
+ "warmup_s": 8.0,
+ "fps": 15.0,
+ "summary": {
+  "e2e_frame_latency": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    6.53,
+    6.52,
+    6.5
+   ]
+  },
+  "e2e_client_latency": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    3.12,
+    2.2,
+    2.34
+   ]
+  },
+  "e2e_sentence_latency": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    3.53,
+    3.72,
+    3.45
+   ]
+  },
+  "mediapipe_slow": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    6.26,
+    6.16,
+    6.09
+   ]
+  },
+  "frame_drop_rate": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    4.14,
+    4.19,
+    4.36
+   ]
+  },
+  "validation_error_repeat": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    2.05,
+    2.2,
+    2.09
+   ]
+  },
+  "retry_rate": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    7.38,
+    7.38,
+    7.33
+   ]
+  },
+  "fallback_streak": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    7.2,
+    7.26,
+    7.36
+   ]
+  },
+  "gloss_repeat": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    2.45,
+    2.55,
+    2.58
+   ]
+  },
+  "daily_tokens": {
+   "fired": 3,
+   "runs": 3,
+   "detect_s": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "runs": [
+  {
+   "rule": "e2e_frame_latency",
+   "fault": "MediaPipe giả chậm 1,6 s/frame",
+   "fired": true,
+   "detect_s": 6.53,
+   "value": 1620.7380999985617,
+   "detail": "p95 1621 ms trên 57 mẫu",
+   "false_positives": [],
+   "cascade": [
+    "frame_drop_rate"
+   ],
+   "sentences": 2,
+   "frames_sent": 223
+  },
+  {
+   "rule": "e2e_client_latency",
+   "fault": "mạng trình duyệt -> backend trễ 1,6 s",
+   "fired": true,
+   "detect_s": 3.12,
+   "value": 1708.9,
+   "detail": "p95 1709 ms trên 10 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 3,
+   "frames_sent": 175
+  },
+  {
+   "rule": "e2e_sentence_latency",
+   "fault": "LLM mock trả lời sau 1,6 s",
+   "fired": true,
+   "detect_s": 3.53,
+   "value": 1603.644399998302,
+   "detail": "max 1604 ms trên 3 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 3,
+   "frames_sent": 185
+  },
+  {
+   "rule": "mediapipe_slow",
+   "fault": "MediaPipe giả 80 ms/frame",
+   "fired": true,
+   "detect_s": 6.26,
+   "value": 80.47529999748804,
+   "detail": "p50 80 ms trên 119 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 4,
+   "frames_sent": 221
+  },
+  {
+   "rule": "frame_drop_rate",
+   "fault": "camera giả gửi 60 FPS (bỏ giới hạn max_fps)",
+   "fired": true,
+   "detect_s": 4.14,
+   "value": 0.30120481927710846,
+   "detail": "75/249",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 4,
+   "frames_sent": 313
+  },
+  {
+   "rule": "validation_error_repeat",
+   "fault": "LLM mock luôn trả JSON hỏng (bad_json)",
+   "fired": true,
+   "detect_s": 2.05,
+   "value": 4.0,
+   "detail": "json_invalid ×4",
+   "false_positives": [],
+   "cascade": [
+    "retry_rate"
+   ],
+   "sentences": 3,
+   "frames_sent": 158
+  },
+  {
+   "rule": "retry_rate",
+   "fault": "LLM mock sai lần đầu, đúng lần 2 (bad_json,ok)",
+   "fired": true,
+   "detect_s": 7.38,
+   "value": 0.6,
+   "detail": "TB 0.60 trên 5 câu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 238
+  },
+  {
+   "rule": "fallback_streak",
+   "fault": "LLM mock lỗi HTTP 500 (api_error)",
+   "fired": true,
+   "detect_s": 7.2,
+   "value": 3.0,
+   "detail": "3 câu liên tiếp",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 236
+  },
+  {
+   "rule": "gloss_repeat",
+   "fault": "mô hình giả kẹt ở một gloss",
+   "fired": true,
+   "detect_s": 2.45,
+   "value": 5.0,
+   "detail": "«bạn» ×5 trong 10 s",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 164
+  },
+  {
+   "rule": "daily_tokens",
+   "fault": "ngưỡng = token đã dùng + 1500; câu bình thường tiếp tục",
+   "fired": true,
+   "detect_s": 0.0,
+   "value": 2208.0,
+   "detail": "2208 token hôm nay",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 9,
+   "frames_sent": 401
+  },
+  {
+   "rule": "e2e_frame_latency",
+   "fault": "MediaPipe giả chậm 1,6 s/frame",
+   "fired": true,
+   "detect_s": 6.52,
+   "value": 1618.7805000008666,
+   "detail": "p95 1619 ms trên 57 mẫu",
+   "false_positives": [],
+   "cascade": [
+    "frame_drop_rate"
+   ],
+   "sentences": 2,
+   "frames_sent": 224
+  },
+  {
+   "rule": "e2e_client_latency",
+   "fault": "mạng trình duyệt -> backend trễ 1,6 s",
+   "fired": true,
+   "detect_s": 2.2,
+   "value": 1696.0,
+   "detail": "p95 1696 ms trên 9 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 2,
+   "frames_sent": 160
+  },
+  {
+   "rule": "e2e_sentence_latency",
+   "fault": "LLM mock trả lời sau 1,6 s",
+   "fired": true,
+   "detect_s": 3.72,
+   "value": 1602.9802999983076,
+   "detail": "max 1603 ms trên 3 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 3,
+   "frames_sent": 183
+  },
+  {
+   "rule": "mediapipe_slow",
+   "fault": "MediaPipe giả 80 ms/frame",
+   "fired": true,
+   "detect_s": 6.16,
+   "value": 80.35899999958929,
+   "detail": "p50 80 ms trên 119 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 4,
+   "frames_sent": 221
+  },
+  {
+   "rule": "frame_drop_rate",
+   "fault": "camera giả gửi 60 FPS (bỏ giới hạn max_fps)",
+   "fired": true,
+   "detect_s": 4.19,
+   "value": 0.30677290836653387,
+   "detail": "77/251",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 4,
+   "frames_sent": 315
+  },
+  {
+   "rule": "validation_error_repeat",
+   "fault": "LLM mock luôn trả JSON hỏng (bad_json)",
+   "fired": true,
+   "detect_s": 2.2,
+   "value": 4.0,
+   "detail": "json_invalid ×4",
+   "false_positives": [],
+   "cascade": [
+    "retry_rate"
+   ],
+   "sentences": 3,
+   "frames_sent": 160
+  },
+  {
+   "rule": "retry_rate",
+   "fault": "LLM mock sai lần đầu, đúng lần 2 (bad_json,ok)",
+   "fired": true,
+   "detect_s": 7.38,
+   "value": 0.6,
+   "detail": "TB 0.60 trên 5 câu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 238
+  },
+  {
+   "rule": "fallback_streak",
+   "fault": "LLM mock lỗi HTTP 500 (api_error)",
+   "fired": true,
+   "detect_s": 7.26,
+   "value": 3.0,
+   "detail": "3 câu liên tiếp",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 237
+  },
+  {
+   "rule": "gloss_repeat",
+   "fault": "mô hình giả kẹt ở một gloss",
+   "fired": true,
+   "detect_s": 2.55,
+   "value": 5.0,
+   "detail": "«bạn» ×5 trong 10 s",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 165
+  },
+  {
+   "rule": "daily_tokens",
+   "fault": "ngưỡng = token đã dùng + 1500; câu bình thường tiếp tục",
+   "fired": true,
+   "detect_s": 0.0,
+   "value": 2208.0,
+   "detail": "2208 token hôm nay",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 9,
+   "frames_sent": 400
+  },
+  {
+   "rule": "e2e_frame_latency",
+   "fault": "MediaPipe giả chậm 1,6 s/frame",
+   "fired": true,
+   "detect_s": 6.5,
+   "value": 1616.5791000021272,
+   "detail": "p95 1617 ms trên 57 mẫu",
+   "false_positives": [],
+   "cascade": [
+    "frame_drop_rate"
+   ],
+   "sentences": 2,
+   "frames_sent": 224
+  },
+  {
+   "rule": "e2e_client_latency",
+   "fault": "mạng trình duyệt -> backend trễ 1,6 s",
+   "fired": true,
+   "detect_s": 2.34,
+   "value": 1711.8,
+   "detail": "p95 1712 ms trên 9 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 2,
+   "frames_sent": 162
+  },
+  {
+   "rule": "e2e_sentence_latency",
+   "fault": "LLM mock trả lời sau 1,6 s",
+   "fired": true,
+   "detect_s": 3.45,
+   "value": 1603.0099999989034,
+   "detail": "max 1603 ms trên 3 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 3,
+   "frames_sent": 180
+  },
+  {
+   "rule": "mediapipe_slow",
+   "fault": "MediaPipe giả 80 ms/frame",
+   "fired": true,
+   "detect_s": 6.09,
+   "value": 80.31309999933,
+   "detail": "p50 80 ms trên 120 mẫu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 4,
+   "frames_sent": 219
+  },
+  {
+   "rule": "frame_drop_rate",
+   "fault": "camera giả gửi 60 FPS (bỏ giới hạn max_fps)",
+   "fired": true,
+   "detect_s": 4.36,
+   "value": 0.30120481927710846,
+   "detail": "75/249",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 4,
+   "frames_sent": 318
+  },
+  {
+   "rule": "validation_error_repeat",
+   "fault": "LLM mock luôn trả JSON hỏng (bad_json)",
+   "fired": true,
+   "detect_s": 2.09,
+   "value": 4.0,
+   "detail": "json_invalid ×4",
+   "false_positives": [],
+   "cascade": [
+    "retry_rate"
+   ],
+   "sentences": 3,
+   "frames_sent": 159
+  },
+  {
+   "rule": "retry_rate",
+   "fault": "LLM mock sai lần đầu, đúng lần 2 (bad_json,ok)",
+   "fired": true,
+   "detect_s": 7.33,
+   "value": 0.6,
+   "detail": "TB 0.60 trên 5 câu",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 237
+  },
+  {
+   "rule": "fallback_streak",
+   "fault": "LLM mock lỗi HTTP 500 (api_error)",
+   "fired": true,
+   "detect_s": 7.36,
+   "value": 3.0,
+   "detail": "3 câu liên tiếp",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 237
+  },
+  {
+   "rule": "gloss_repeat",
+   "fault": "mô hình giả kẹt ở một gloss",
+   "fired": true,
+   "detect_s": 2.58,
+   "value": 5.0,
+   "detail": "«bạn» ×5 trong 10 s",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 5,
+   "frames_sent": 166
+  },
+  {
+   "rule": "daily_tokens",
+   "fault": "ngưỡng = token đã dùng + 1500; câu bình thường tiếp tục",
+   "fired": true,
+   "detect_s": 0.0,
+   "value": 2208.0,
+   "detail": "2208 token hôm nay",
+   "false_positives": [],
+   "cascade": [],
+   "sentences": 9,
+   "frames_sent": 402
+  }
+ ]
+}

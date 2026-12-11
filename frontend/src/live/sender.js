@@ -42,9 +42,15 @@ export class RateMeter {
 }
 
 export function median(xs) {
+  return percentile(xs, 0.5);
+}
+
+/** Phân vị q (0..1) theo phần tử gần nhất, làm tròn 0.1; null nếu rỗng. */
+export function percentile(xs, q) {
   if (!xs.length) return null;
   const s = [...xs].sort((a, b) => a - b);
-  return Math.round(s[Math.floor((s.length - 1) / 2)] * 10) / 10;
+  const i = q === 0.5 ? Math.floor((s.length - 1) / 2) : Math.min(s.length - 1, Math.round(q * (s.length - 1)));
+  return Math.round(s[i] * 10) / 10;
 }
 
 export class FrameSender {
@@ -61,6 +67,15 @@ export class FrameSender {
     this.running = false;
     this.canvas = null;
     this.encodeMs = []; // thời gian vẽ canvas + nén JPEG (60 frame gần nhất)
+    this.e2eMs = []; // GĐ5: chụp frame -> nhận lại tin keypoints của chính frame đó (60 frame gần nhất)
+  }
+
+  /** Gọi khi nhận tin keypoints: ts là mốc frame do chính trình duyệt gửi đi (backend gửi lại nguyên giá trị). */
+  recordE2E(tsMs, now = performance.now()) {
+    const ms = now - tsMs;
+    if (!(ms >= 0 && ms < 60000)) return;
+    this.e2eMs.push(ms);
+    if (this.e2eMs.length > 60) this.e2eMs.shift();
   }
 
   start() {
@@ -127,6 +142,8 @@ export class FrameSender {
       fps_sent: Math.round(this.sent.rate(now) * 10) / 10,
       skipped: this.skipped,
       encode_ms_p50: median(this.encodeMs),
+      e2e_ms_p50: percentile(this.e2eMs, 0.5),
+      e2e_ms_p95: percentile(this.e2eMs, 0.95),
       width: this.size?.width,
       height: this.size?.height,
     };

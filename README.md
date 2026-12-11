@@ -24,7 +24,7 @@ webcam (trình duyệt) ─JPEG, WebSocket 127.0.0.1─► MediaPipe Holistic (b
 | GĐ2 | Huấn luyện và đánh giá mô hình nhận dạng (LSTM, Transformer), schema `GlossPrediction`, độ trễ cửa sổ trượt | ✅ xong (bootstrap, chờ dữ liệu tự quay) |
 | GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ✅ xong (mock; chờ cấu hình endpoint) |
 | GĐ4 | Backend FastAPI + WebSocket (MediaPipe ở backend cục bộ), frontend React | ✅ xong ([kết quả](docs/gd4/README.md)) |
-| GĐ5 | Tracing, dashboard, cảnh báo | ⏳ |
+| GĐ5 | Tracing OpenTelemetry + Phoenix cục bộ, dashboard, cảnh báo theo quy tắc | ✅ xong (mock; [kết quả](docs/gd5/README.md)) |
 | GĐ6 | Router canary, rollback | ⏳ |
 | GĐ7 | Thí nghiệm A, B, C | ⏳ |
 
@@ -142,6 +142,22 @@ python -m tools.live_e2e              # FPS đầu-cuối với camera giả c�
 python -m tools.live_report           # tóm tắt trace phiên live gần nhất (để gửi lại)
 ```
 
+## Chạy GĐ5: giám sát
+
+Chi tiết (kiến trúc, cây span, danh sách cảnh báo và ngưỡng, ảnh dashboard) ở [docs/gd5/README.md](docs/gd5/README.md).
+```powershell
+pip install -r backend\requirements.txt                  # thêm opentelemetry-sdk + exporter OTLP
+python -m venv .venv-phoenix; .venv-phoenix\Scripts\python -m pip install arize-phoenix   # Phoenix: môi trường riêng
+python -m tools.phoenix_local       # cửa sổ 1: Phoenix http://127.0.0.1:6006 (chỉ máy này, telemetry tắt)
+python -m backend.live              # cửa sổ 2: live http://127.0.0.1:8000, dashboard http://127.0.0.1:8000/monitor.html
+python -m tools.alert_drills --repeat 3   # bơm lỗi kích hoạt từng cảnh báo, đo thời gian phát hiện (thí nghiệm C)
+python -m tools.monitor_screenshot        # chụp dashboard khi chạy camera giả
+```
+- Trace và Phoenix **chỉ ở 127.0.0.1** (`OTEL_ENDPOINT` không nhận địa chỉ khác). Trace không chứa frame, keypoint
+  thô hay khóa API (có test kiểm tra); gloss và đầu vào/ra LLM dạng văn bản có trong span (tắt bằng `TRACE_CAPTURE_TEXT=false`).
+- Quy tắc cảnh báo và bảng giá token ở `backend/resources/monitoring.toml`; cảnh báo ghi `logs/alerts.jsonl`, hiện trên
+  dashboard và trang live.
+
 ## Thí nghiệm GĐ7
 
 Script thí nghiệm **từ chối chạy khi `MOCK_LLM=true`**, trừ khi có cờ `--allow-mock`. Khi đó kết quả bị đánh
@@ -171,10 +187,12 @@ data_collection/   quay webcam (record, record_session theo phiên), trích keyp
                    thống kê, log lần quay, multi_vsl (nạp/lọc/đối chiếu bộ Multi-VSL)
 training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhiễu, dò độ trễ
 backend/live/      máy chủ live: FastAPI + WebSocket, hàng đợi 1 frame, MediaPipe ở luồng riêng, trace
-tools/             công cụ đo GĐ4 (so khớp, cấu hình frame, FPS, đầu-cuối)
+backend/observability/  GĐ5: tracing OpenTelemetry, Monitor (số liệu dashboard), cảnh báo theo quy tắc, mốc so sánh
+  resources/monitoring.toml  quy tắc cảnh báo, bảng giá token
+tools/             công cụ đo GĐ4 (so khớp, cấu hình frame, FPS, đầu-cuối), GĐ5 (Phoenix, bơm lỗi, chụp dashboard)
 frontend/          giao diện React (camera -> JPEG -> WebSocket; gloss, câu, giọng nói, FPS), trang kiểm thử parity/
 experiments/       script thí nghiệm GĐ7 (chặn chạy bằng mock nếu không có --allow-mock)
-observability/  deployment/   (GĐ5–6)
+deployment/        (GĐ6)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm
 data/  models/  logs/      sinh ra khi chạy, không commit
 ```
@@ -183,6 +201,8 @@ data/  models/  logs/      sinh ra khi chạy, không commit
 - Chỉ lưu keypoint, không lưu video người tham gia; dữ liệu gắn mã giả danh.
 - Chỉ chuỗi gloss dạng văn bản được gửi tới LLM. Không gửi video hay keypoint ra ngoài.
 - `.env` (khóa API) nằm trong `.gitignore` và không bao giờ được in ra log hay trace.
+- Trace (OpenTelemetry) chỉ gửi tới Phoenix trên 127.0.0.1; Phoenix chạy với telemetry tắt. Span không chứa frame,
+  keypoint hay khóa.
 
 ## Nguồn dữ liệu
 - Video tham chiếu QIPEDC (Bộ GD&ĐT, biến thể miền Nam), có bản sao SignConnect (MIT).

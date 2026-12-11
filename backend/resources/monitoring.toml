@@ -1,0 +1,124 @@
+# Cấu hình giám sát GĐ5: dashboard, bảng giá token, quy tắc cảnh báo.
+# Đọc bằng backend/observability/config.py (Pydantic, sai tên trường là lỗi ngay khi khởi động).
+# Giải thích từng quy tắc và cách chọn ngưỡng: docs/gd5/README.md.
+
+[dashboard]
+window_s = 60            # cửa sổ mặc định khi tính p50/p95 và tỷ lệ trên dashboard
+history_s = 600          # giữ chuỗi theo giây 10 phút cho biểu đồ
+eval_interval_s = 0.25   # quy tắc theo frame được đánh giá tối đa 4 lần/giây
+
+[pricing]
+# USD / 1 triệu token theo tên model (giá trị OPENAI_MODEL). LLM_PRICE_INPUT_PER_1M / LLM_PRICE_OUTPUT_PER_1M
+# trong .env, nếu > 0, được ưu tiên hơn bảng này. Model chưa có giá: chi phí ghi 0, dashboard hiện "chưa có giá".
+# Điền giá theo bảng giá hiện hành của nhà cung cấp endpoint, ví dụ:
+# [pricing.models."ten-model"]
+# input_per_1m = 0.0
+# output_per_1m = 0.0
+[pricing.models.mock]
+input_per_1m = 0.0
+output_per_1m = 0.0
+
+# ---- quy tắc cảnh báo -------------------------------------------------------------------------------
+# Mọi quy tắc có: id, kind, severity (warning | critical), description.
+# Cảnh báo BẬT khi điều kiện đúng, TẮT (resolved) khi điều kiện hết đúng (liên tục resolve_after_s giây nếu có); mỗi lần chuyển trạng thái ghi một dòng
+# JSON vào ALERT_LOG_PATH (mặc định logs/alerts.jsonl) và hiện trên dashboard.
+
+[[alerts]]
+id = "e2e_frame_latency"
+resolve_after_s = 10            # chỉ tắt khi đã ổn định 10 s liên tục
+kind = "latency"
+metric = "frame_e2e_ms"          # backend nhận frame -> gửi xong tin keypoints
+stat = "p95"
+window_s = 10
+min_samples = 3
+threshold = 1500
+severity = "critical"
+description = "Độ trễ đầu-cuối của frame (p95, 10 s) > 1,5 s"
+
+[[alerts]]
+id = "e2e_client_latency"
+resolve_after_s = 10            # chỉ tắt khi đã ổn định 10 s liên tục
+kind = "latency"
+metric = "client_e2e_ms"         # trình duyệt đo: chụp frame -> nhận lại keypoints (p95 mỗi giây)
+stat = "p95"
+window_s = 10
+min_samples = 3
+threshold = 1500
+severity = "critical"
+description = "Độ trễ đầu-cuối đo ở trình duyệt (p95, 10 s) > 1,5 s"
+
+[[alerts]]
+id = "e2e_sentence_latency"
+kind = "latency"
+metric = "sentence_e2e_ms"       # kết thúc câu -> câu sẵn sàng gửi (ghép câu + retry + fallback)
+stat = "max"
+window_s = 60
+min_samples = 1
+threshold = 1500
+severity = "critical"
+description = "Độ trễ ghép câu (kết thúc câu -> có câu) > 1,5 s"
+
+[[alerts]]
+id = "mediapipe_slow"
+resolve_after_s = 10            # chỉ tắt khi đã ổn định 10 s liên tục
+kind = "latency"
+metric = "stage.mediapipe"
+stat = "p50"
+window_s = 10
+min_samples = 10
+threshold = 60
+severity = "warning"
+description = "MediaPipe p50 > 60 ms (máy chậm): cắm sạc, bật chế độ hiệu năng cao"
+
+[[alerts]]
+id = "frame_drop_rate"
+resolve_after_s = 10            # chỉ tắt khi đã ổn định 10 s liên tục
+kind = "ratio"
+numerator = "frames_dropped"
+denominator = "frames_received"
+window_s = 10
+min_denominator = 30
+threshold = 0.30
+severity = "warning"
+description = "Tỷ lệ frame bị bỏ ở backend (10 s) > 30%"
+
+[[alerts]]
+id = "validation_error_repeat"
+kind = "consecutive_error"
+n = 3
+categories = ["format", "semantic"]
+severity = "warning"
+description = "Cùng một lỗi xác thực lặp 3 lần thử liên tiếp"
+
+[[alerts]]
+id = "retry_rate"
+kind = "window_mean"
+metric = "retries_per_sentence"  # chỉ câu có gọi LLM
+window_s = 300
+min_samples = 3
+threshold = 0.5
+severity = "warning"
+description = "Số retry trung bình mỗi câu (5 phút) > 0,5"
+
+[[alerts]]
+id = "fallback_streak"
+kind = "streak"
+event = "fallback"
+n = 3
+severity = "critical"
+description = "3 câu liên tiếp phải dùng fallback (LLM hỏng hoặc không trả đúng schema)"
+
+[[alerts]]
+id = "gloss_repeat"
+kind = "gloss_repeat"
+n = 4                            # bật khi cùng một gloss được phát > 4 lần
+window_s = 10
+severity = "warning"
+description = "Một gloss bị phát lặp > 4 lần trong 10 s (nhận dạng kẹt)"
+
+[[alerts]]
+id = "daily_tokens"
+kind = "daily_tokens"
+threshold = 200000
+severity = "warning"
+description = "Tổng token trong ngày > 200 000"

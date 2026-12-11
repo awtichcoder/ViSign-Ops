@@ -54,6 +54,7 @@ export default function App() {
   const [clientStats, setClientStats] = useState(null);
   const [speakOn, setSpeakOn] = useState(true);
   const [warning, setWarning] = useState("");
+  const [alerts, setAlerts] = useState([]); // GĐ5: cảnh báo đang bật (đẩy từ backend)
   const voice = useVietnameseVoice();
   const speakRef = useRef(speakOn);
   speakRef.current = speakOn;
@@ -72,7 +73,10 @@ export default function App() {
 
   const onMessage = useCallback((ev) => {
     const m = JSON.parse(ev.data);
-    if (m.type === "keypoints") setKeypoints(m);
+    if (m.type === "keypoints") {
+      senderRef.current?.recordE2E(m.ts);
+      setKeypoints(m);
+    }
     else if (m.type === "gloss") setPending((p) => [...p, m]);
     else if (m.type === "sentence") {
       setPending([]);
@@ -80,6 +84,9 @@ export default function App() {
       if (speakRef.current) speak(m.sentence_vi, voice);
     } else if (m.type === "stats") setServerStats(m);
     else if (m.type === "warning") setWarning(m.message);
+    else if (m.type === "alert") {
+      setAlerts((xs) => (m.state === "firing" ? [...xs.filter((x) => x.rule !== m.rule), m] : xs.filter((x) => x.rule !== m.rule)));
+    }
   }, [voice]);
 
   const stop = useCallback(() => {
@@ -150,6 +157,7 @@ export default function App() {
       <header>
         <h1>ViSign</h1>
         <span className="sub">Ngôn ngữ ký hiệu tiếng Việt (miền Nam) → tiếng Việt</span>
+        <a className="sub" href="/monitor.html">Giám sát</a>
         {config && (
           <span className={`badge ${config.llm_backend === "mock" ? "warn" : "ok"}`}
                 title={`model ${config.llm_model} · prompt ${config.prompt_version} · xác thực ${config.validation_level}`}>
@@ -165,6 +173,12 @@ export default function App() {
       )}
       {error && <p className="alert">{error}</p>}
       {warning && <p className="note">{warning}</p>}
+      {alerts.map((x) => (
+        <p key={x.rule} className={x.severity === "critical" ? "alert" : "note"} role="status">
+          <strong>{x.severity === "critical" ? "▲ Nghiêm trọng" : "● Cảnh báo"}:</strong> {x.message}
+          {x.detail ? <span className="muted"> ({x.detail})</span> : null} · <a href="/monitor.html">dashboard</a>
+        </p>
+      ))}
 
       <main>
         <section className="stage">
@@ -230,6 +244,7 @@ export default function App() {
         <Stat label="FPS gửi" value={c.fps_sent} />
         <Stat label="FPS xử lý" value={s.fps_processed} />
         <Stat label="MediaPipe p50" value={s.mediapipe_ms_p50} unit="ms" />
+        <Stat label="Đầu-cuối p95" value={c.e2e_ms_p95} unit="ms" />
         <Stat label="Frame bỏ (backend)" value={s.frames_dropped} />
         <Stat label="Frame bỏ (trình duyệt)" value={c.skipped} />
         <Stat label="Keypoint bị loại" value={s.keypoint_total ? `${Math.round((100 * s.keypoint_rejected) / s.keypoint_total)}%` : "–"} />

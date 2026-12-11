@@ -14,5 +14,5 @@ export default defineConfig({
     },
   },
   preview: { host: "127.0.0.1" },
-  build: { outDir: "dist", emptyOutDir: true, rollupOptions: { input: "index.html" } },
+  build: { outDir: "dist", emptyOutDir: true, rollupOptions: { input: ["index.html", "monitor.html"] } },
 });

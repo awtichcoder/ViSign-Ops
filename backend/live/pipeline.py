@@ -47,6 +47,7 @@ class FrameResult:
     wait_ms: float               # thời gian nằm trong ô chờ trước khi được xử lý
     recv: float = 0.0            # time.perf_counter() lúc backend nhận frame (đo tổng thời gian tới lúc gửi xong)
     frame: np.ndarray | None = None   # chỉ khi keep_frame=True (script quay hiển thị lại); không bao giờ ghi ra đĩa
+    marks: tuple[float, float, float] = (0.0, 0.0, 0.0)   # perf_counter: lấy khỏi ô chờ, giải mã xong, MediaPipe xong
 
 
 class LatestSlot:
@@ -231,7 +232,7 @@ class KeypointPipeline:
                 self.stats.record("mediapipe", mp_ms)
                 h, w = bgr.shape[:2]
                 res = FrameResult(parts, ts, w, h, (t1 - t0) * 1000, mp_ms, wait_ms, item.recv,
-                                  bgr if self.keep_frame else None)
+                                  bgr if self.keep_frame else None, (t0, t1, t2))
                 del bgr
                 try:
                     self.on_result(res)

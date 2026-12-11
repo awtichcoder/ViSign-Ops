@@ -24,9 +24,10 @@ from typing import Literal
 from pydantic import ValidationError
 
 from backend.compose.cache import TranslationCache, cache_key
-from backend.compose.prompt import PROMPT_VERSION, first_messages, retry_messages, rule_sentence
+from backend.compose.prompt import PROMPT_VERSION, first_messages, format_input, retry_messages, rule_sentence
 from backend.config import Settings, get_settings
 from backend.llm.client import LLMClient, LLMError, LLMResult
+from backend.observability.tracing import NOOP, Telemetry
 from backend.schemas.gloss import GlossPrediction
 from backend.schemas.translation import SignTranslation, ValidationLevel, error_category, error_items
 from backend.validation_log import ValidationLogger
@@ -119,6 +120,7 @@ class SentenceComposer:
         retry_with_error: bool | None = None,
         prompt_version: str = PROMPT_VERSION,
         validation_level: ValidationLevel | None = None,
+        telemetry: Telemetry | None = None,
     ) -> None:
         s = settings or get_settings()
         self.client = client
@@ -128,6 +130,7 @@ class SentenceComposer:
         self.retry_with_error = s.compose_retry_with_error if retry_with_error is None else retry_with_error
         self.prompt_version = prompt_version
         self.validation_level: ValidationLevel = validation_level or s.validation_level
+        self.telemetry = telemetry or NOOP          # GĐ5: span compose / llm.attempt / compose.fallback
         self.cache = cache if cache is not None else TranslationCache(s.compose_cache_size, s.compose_cache_path)
         self.logger = logger if logger is not None else ValidationLogger(Path(s.compose_log_path), stage="compose",
                                                                          version=prompt_version)
@@ -150,16 +153,25 @@ class SentenceComposer:
         items = _as_items(glosses)
         if not items:
             raise ValueError("Chuỗi gloss rỗng: không có gì để ghép")
-        if len(items) == 1:
-            res = self._single(items)
-        else:
-            key = cache_key(self.prompt_version, self.client.model, items, self.below, self.validation_level)
-            hit = self.cache.get(key)
-            res = ComposeResult(hit, "cache") if hit is not None else self._call_llm(items, key)
-        res.latency_ms = (time.perf_counter() - t0) * 1000
-        labels = self.run_labels
-        res.llm_backend, res.model = labels["llm_backend"], labels["model"]
-        res.prompt_version, res.validation_level = labels["prompt_version"], labels["validation_level"]
+        tel = self.telemetry
+        text = tel.capture_text
+        with tel.span("compose", {"openinference.span.kind": "CHAIN", "compose.glosses": len(items),
+                                  **({"input.value": format_input(items), "input.mime_type": "text/plain"}
+                                     if text else {})}) as sp:
+            if len(items) == 1:
+                res = self._single(items)
+            else:
+                key = cache_key(self.prompt_version, self.client.model, items, self.below, self.validation_level)
+                hit = self.cache.get(key)
+                res = ComposeResult(hit, "cache") if hit is not None else self._call_llm(items, key)
+            res.latency_ms = (time.perf_counter() - t0) * 1000
+            labels = self.run_labels
+            res.llm_backend, res.model = labels["llm_backend"], labels["model"]
+            res.prompt_version, res.validation_level = labels["prompt_version"], labels["validation_level"]
+            sp.set({**res.trace_attributes(), "compose.cache_hit": res.source == "cache",
+                    **({"output.value": res.translation.sentence_vi} if text else {})})
+            if res.source == "fallback":
+                sp.error("fallback: " + ", ".join(sorted({typ for _, typ, _, _ in res.errors})))
         return res
 
     def _single(self, items: list[tuple[str, float]]) -> ComposeResult:
@@ -177,29 +189,56 @@ class SentenceComposer:
         calls: list[LLMResult] = []
         errors: list[tuple[int, str, str, str]] = []
         messages = first_messages(items, self.below)
+        tel = self.telemetry
         for attempt in range(1, self.max_retries + 2):
-            try:
-                call = self.client.complete(messages, json_mode=True)
-            except LLMError as e:
-                errors.append((attempt, f"llm_{e.kind}", "__call__", e.message))
-                self.logger.log(f"llm_{e.kind}", "__call__", e.message, raw_output=None, attempt=attempt,
-                                category="call")
-                break                       # lỗi mạng/HTTP: SDK đã retry ở tầng HTTP -> fallback luôn
-            calls.append(call)
-            try:
-                t = SignTranslation.model_validate_json(call.text, context=ctx)
-            except ValidationError as e:
-                items_err = error_items(e)
-                errors += [(attempt, *x) for x in items_err]
-                self._log(e, raw=call.text, attempt=attempt)
-                messages = retry_messages(items, self.below, call.text, items_err, self.retry_with_error)
-                continue
+            with tel.span("llm.attempt", {
+                "openinference.span.kind": "LLM", "llm.attempt": attempt, "llm.model_name": self.client.model,
+                "llm.provider": self.client.backend.name, "llm.backend": self.client.backend_kind,
+                "compose.retry_with_error": self.retry_with_error,
+                **({"input.value": messages[-1]["content"], "input.mime_type": "text/plain"} if tel.capture_text else {}),
+            }) as sp:
+                try:
+                    call = self.client.complete(messages, json_mode=True)
+                except LLMError as e:
+                    errors.append((attempt, f"llm_{e.kind}", "__call__", e.message))
+                    self.logger.log(f"llm_{e.kind}", "__call__", e.message, raw_output=None, attempt=attempt,
+                                    category="call")
+                    sp.set({"llm.outcome": "call", "error.types": [f"llm_{e.kind}"], "http.status_code": e.status})
+                    sp.error(f"llm_{e.kind}: {e.message}")
+                    break                       # lỗi mạng/HTTP: SDK đã retry ở tầng HTTP -> fallback luôn
+                calls.append(call)
+                sp.set({"llm.token_count.prompt": call.input_tokens, "llm.token_count.completion": call.output_tokens,
+                        "llm.token_count.total": call.input_tokens + call.output_tokens,
+                        "llm.tokens_estimated": call.tokens_estimated, "llm.cost_usd": call.cost_usd,
+                        "llm.latency_ms": round(call.latency_ms, 2), "http.status_code": call.http_status,
+                        **({"output.value": call.text, "output.mime_type": "application/json"} if tel.capture_text
+                           else {})})
+                try:
+                    t = SignTranslation.model_validate_json(call.text, context=ctx)
+                except ValidationError as e:
+                    items_err = error_items(e)
+                    errors += [(attempt, *x) for x in items_err]
+                    self._log(e, raw=call.text, attempt=attempt)
+                    cats = sorted({error_category(typ) for typ, _, _ in items_err})
+                    sp.set({"llm.outcome": "+".join(cats), "error.types": sorted({typ for typ, _, _ in items_err}),
+                            "error.categories": cats})
+                    sp.error("xác thực lỗi: " + ", ".join(sorted({typ for typ, _, _ in items_err})))
+                    messages = retry_messages(items, self.below, call.text, items_err, self.retry_with_error)
+                    continue
+                sp.set({"llm.outcome": "ok"})
             self.cache.put(key, t)
             return ComposeResult(t, "llm", calls=calls, errors=errors)
         return self._fallback(items, errors=errors, calls=calls)
 
     def _fallback(self, items: list[tuple[str, float]], errors: list[tuple[int, str, str, str]],
                   calls: list[LLMResult] | None = None) -> ComposeResult:
+        with self.telemetry.span("compose.fallback", {"openinference.span.kind": "CHAIN",
+                                                      "fallback.after_attempts": len(calls or []),
+                                                      "error.types": sorted({typ for _, typ, _, _ in errors})}):
+            return self._fallback_inner(items, errors, calls)
+
+    def _fallback_inner(self, items: list[tuple[str, float]], errors: list[tuple[int, str, str, str]],
+                        calls: list[LLMResult] | None = None) -> ComposeResult:
         glosses = [g for g, _ in items]
         mean = sum(c for _, c in items) / len(items)
         data = {"glosses": glosses, "sentence_vi": rule_sentence(glosses),
