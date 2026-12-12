@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.release.config import ReleaseConfig, VersionName, VersionSpec
+from backend.release.gate import GateStatus
 from backend.release.judge import SentenceObs, VersionStats, compare, p95_excess_lower
 
 log = logging.getLogger("visign.release")
@@ -60,9 +61,14 @@ def _now_iso() -> str:
 
 class ReleaseManager:
     def __init__(self, cfg: ReleaseConfig, versions: dict[str, Version], state_path: Path | None = None,
-                 log_path: Path | None = None, clock: Callable[[], float] = time.monotonic) -> None:
+                 log_path: Path | None = None, clock: Callable[[], float] = time.monotonic,
+                 gate: GateStatus | None = None) -> None:
         self.cfg = cfg
+        client = getattr(versions["stable"].composer, "client", None)
+        self.llm_backend = str(getattr(client, "backend_kind", "mock"))
+        self.rollback_cfg = cfg.rollback.for_backend(self.llm_backend)      # LLM thật: cỡ mẫu theo câu lớn hơn
         self.versions = versions
+        self.gate = gate                    # kết quả cổng phát hành; None = canary không bật (hoặc test bỏ cổng)
         self.state_path, self.log_path = state_path, log_path
         self.clock = clock
         self.stats: dict[str, VersionStats] = {n: VersionStats(cfg.rollback.window_s) for n in ("stable", "canary")}
@@ -100,8 +106,8 @@ class ReleaseManager:
     def observe_frame(self, name: str, total_ms: float, session_id: str = "") -> None:
         self.stats[name].frame(self.clock(), total_ms, session_id)
 
-    def observe_gloss(self, name: str, confidence: float) -> None:
-        self.stats[name].gloss(self.clock(), confidence)
+    def observe_gloss(self, name: str, confidence: float, session_id: str = "") -> None:
+        self.stats[name].gloss(self.clock(), confidence, session_id)
 
     def observe_sentence(self, name: str, res: Any | None, e2e_ms: float, session_id: str = "") -> None:
         """res = ComposeResult; None = ghép câu ném lỗi (tính là lỗi)."""
@@ -119,7 +125,7 @@ class ReleaseManager:
         return {n: self.stats[n].summary(now) for n in ("stable", "canary")}
 
     def compare(self, sums: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
-        cfg, now = self.cfg.rollback, self.clock()
+        cfg, now = self.rollback_cfg, self.clock()
 
         def excess_lower(key: str) -> float:
             return p95_excess_lower(self.stats["stable"].latency_hist(key, now), self.stats["canary"].latency_hist(key, now),
@@ -157,6 +163,8 @@ class ReleaseManager:
         """Bật lại canary (thủ công, sau khi đã sửa/xem xét). Số liệu canary cũ bị xóa."""
         with self._lock:
             if "canary" not in self.versions or self.cfg.canary is None:
+                if self.gate is not None and not self.gate.allowed:
+                    raise ValueError(f"canary bị chặn ở cổng phát hành: {self.gate.reason}")
                 raise ValueError("releases.toml không có canary đang bật")
             if self.canary_enabled:
                 raise ValueError("canary đang chạy")
@@ -206,7 +214,8 @@ class ReleaseManager:
                                                else round(self.clock() - self.canary_started, 1)),
                 "sessions_total": dict(self.sessions_total),
                 "metrics": sums, "checks": checks,
-                "rollback_config": self.cfg.rollback.model_dump(),
+                "gate": None if self.gate is None else self.gate.model_dump(),
+                "rollback_config": self.rollback_cfg.model_dump(), "llm_backend": self.llm_backend,
                 "rollbacks": self.rollbacks[-20:],
             }
 
@@ -256,7 +265,7 @@ def _fmt(v: Any) -> str:
     if v is None:
         return "-"
     if isinstance(v, float):
-        return f"{v:.3f}" if v < 10 else f"{v:.0f}"
+        return f"{v:.4f}" if 0 < v < 0.1 else f"{v:.3f}" if v < 10 else f"{v:.0f}"
     return str(v)
 
 

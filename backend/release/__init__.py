@@ -7,12 +7,17 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from backend.release.config import ReleaseConfig, VersionSpec, load_release_config
+from backend.release.gate import GateStatus, GateStore, gate_status
 from backend.release.manager import ReleaseManager, Version, bucket
+
+
+log = logging.getLogger("visign.release")
 
 
 def resolve_bundle(name: str) -> Path:
@@ -27,16 +32,27 @@ def resolve_bundle(name: str) -> Path:
     return MODELS_DIR / name
 
 
+def bundle_path(settings: Any, name: str, spec: VersionSpec) -> Path:
+    """LIVE_BUNDLE (nếu đặt) thay gói của stable."""
+    return Path(settings.live_bundle) if (name == "stable" and settings.live_bundle) else resolve_bundle(spec.bundle)
+
+
 def build_release(settings: Any, telemetry: Any = None, predictor: Any = None, composer: Any = None,
                   cfg: ReleaseConfig | None = None, loader: Callable[[Path], Any] | None = None,
-                  client: Any = None, manager_kwargs: dict[str, Any] | None = None) -> ReleaseManager:
-    """Dựng stable (+ canary nếu bật). `predictor`/`composer` truyền vào (test) dùng cho stable.
+                  client: Any = None, manager_kwargs: dict[str, Any] | None = None,
+                  skip_gate: bool = False) -> ReleaseManager:
+    """Dựng stable (+ canary nếu bật VÀ đã đạt cổng phát hành). `predictor`/`composer` truyền vào (test) dùng cho stable.
+
+    skip_gate: bỏ cổng phát hành. CHỈ cho test và kịch bản cố ý thả canary lỗi để thử rollback; không có cách đặt từ
+    file cấu hình hay .env.
 
     LIVE_BUNDLE (nếu đặt) thay gói của stable, để giữ cách chạy cũ."""
     from backend.compose.composer import SentenceComposer
+    from backend.compose.prompt import get_prompt
     from backend.llm.client import LLMClient
     from backend.observability.tracing import NOOP
     from backend.recognition.bundle import load_bundle
+    from backend.schemas.translation import get_schema
 
     s = settings
     cfg = cfg or load_release_config(s.release_config_path)
@@ -47,15 +63,27 @@ def build_release(settings: Any, telemetry: Any = None, predictor: Any = None, c
     def predictor_for(name: str, spec: VersionSpec) -> Any:
         if name == "stable" and predictor is not None:
             return predictor
-        path = Path(s.live_bundle) if (name == "stable" and s.live_bundle) else resolve_bundle(spec.bundle)
+        path = bundle_path(s, name, spec)
         key = str(path.resolve()).lower()
         if key not in preds:
             preds[key] = loader(path)
         return preds[key]
 
     llm = composer.client if composer is not None else (client or LLMClient.from_settings(s))
+    gate: GateStatus | None = None
+    canary = cfg.canary
+    for spec in (cfg.versions["stable"], canary):       # gõ sai tên prompt/schema: báo lỗi ngay, kể cả khi cổng sẽ chặn
+        if spec is not None:
+            get_prompt(spec.prompt)
+            get_schema(spec.schema_)
+    if canary is not None and not skip_gate:
+        gate = gate_status(cfg, bundle_path(s, "stable", cfg.versions["stable"]), bundle_path(s, "canary", canary),
+                           GateStore(s.release_gate_dir), llm.backend_kind)
+        if not gate.allowed:
+            log.error("canary bị chặn ở cổng phát hành, mọi phiên vào stable: %s", gate.reason)
+            canary = None
     versions: dict[str, Version] = {}
-    for name, spec in (("stable", cfg.versions["stable"]), ("canary", cfg.canary)):
+    for name, spec in (("stable", cfg.versions["stable"]), ("canary", canary)):
         if spec is None:
             continue
         if name == "stable" and composer is not None:
@@ -64,8 +92,8 @@ def build_release(settings: Any, telemetry: Any = None, predictor: Any = None, c
             comp = SentenceComposer(llm, s, prompt_version=spec.prompt, schema_version=spec.schema_, telemetry=tel)
         comp.telemetry = tel
         versions[name] = Version(name, spec, predictor_for(name, spec), comp)  # type: ignore[arg-type]
-    return ReleaseManager(cfg, versions, s.release_state_path, s.rollback_log_path, **(manager_kwargs or {}))
+    return ReleaseManager(cfg, versions, s.release_state_path, s.rollback_log_path, gate=gate, **(manager_kwargs or {}))
 
 
-__all__ = ["ReleaseConfig", "ReleaseManager", "Version", "VersionSpec", "bucket", "build_release",
+__all__ = ["ReleaseConfig", "ReleaseManager", "Version", "VersionSpec", "bucket", "build_release", "bundle_path",
            "load_release_config", "resolve_bundle"]

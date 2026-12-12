@@ -4,7 +4,9 @@ Chỉ số mỗi phiên bản, trên cửa sổ trượt `window_s`:
 - pass schema lần đầu  = câu có gọi LLM mà lần thử 1 hợp lệ / câu có gọi LLM (lần 1 lỗi mạng không tính);
 - tỷ lệ lỗi            = câu cần LLM nhưng phải fallback (hết retry, lỗi gọi API) hoặc ghép câu ném lỗi / câu cần LLM;
 - độ trễ p95 frame     = backend nhận frame -> gửi xong tin keypoints;
-- độ trễ p95 câu       = kết thúc câu -> có câu (ghép câu, gồm mọi lần gọi LLM).
+- độ trễ p95 câu       = kết thúc câu -> có câu (ghép câu, gồm mọi lần gọi LLM);
+- gloss mỗi frame      = số gloss phát ra / số frame đã xử lý. Chỉ bắt được mô hình GẦN NHƯ KHÔNG RA gloss: mô hình ra đủ
+  gloss nhưng sai thì máy chủ không biết (không có nhãn), phải chặn ở cổng phát hành (backend/release/gate.py).
 Câu 1 gloss và câu trúng cache không gọi LLM nên không vào hai tỷ lệ đầu.
 
 Rollback khi vi phạm MỘT ngưỡng, nhưng mỗi ngưỡng chỉ được xét khi CẢ HAI bên đủ cỡ mẫu tối thiểu của nó và đủ số
@@ -87,7 +89,7 @@ class VersionStats:
     window_s: float = 900.0
     frames: deque[tuple[float, float, str]] = field(default_factory=lambda: deque(maxlen=200_000))
     sentences: deque[SentenceObs] = field(default_factory=lambda: deque(maxlen=50_000))
-    glosses: deque[tuple[float, float]] = field(default_factory=lambda: deque(maxlen=50_000))
+    glosses: deque[tuple[float, float, str]] = field(default_factory=lambda: deque(maxlen=50_000))
     sessions: dict[str, float] = field(default_factory=dict)        # phiên -> lúc bắt đầu
     active: set[str] = field(default_factory=set)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
@@ -107,8 +109,8 @@ class VersionStats:
     def sentence(self, obs: SentenceObs) -> None:
         self.sentences.append(obs)
 
-    def gloss(self, now: float, confidence: float) -> None:
-        self.glosses.append((now, confidence))
+    def gloss(self, now: float, confidence: float, sid: str = "") -> None:
+        self.glosses.append((now, confidence, sid))
 
     def latency_hist(self, key: str, now: float) -> np.ndarray:
         """Histogram độ trễ theo phiên: key = frame_p95_ms | sentence_p95_ms."""
@@ -126,7 +128,7 @@ class VersionStats:
         sents = [s for s in list(self.sentences) if s.t >= lo]
         llm = [s for s in sents if s.needs_llm]
         fp = [s.first_pass_ok for s in llm if s.first_pass_ok is not None]
-        gl = [c for t, c in list(self.glosses) if t >= lo]
+        gl = [c for t, c, _ in list(self.glosses) if t >= lo]
         return {
             "sessions": sessions, "sessions_active": active,
             "frames": len(frames), "frame_p50_ms": _p(frames, 50), "frame_p95_ms": _p(frames, 95),
@@ -136,6 +138,7 @@ class VersionStats:
             "errors": sum(s.error for s in llm),
             "retries_per_llm_sentence": (sum(s.retries for s in llm) / len(llm)) if llm else None,
             "sentence_p95_ms": _p([s.e2e_ms for s in sents], 95),
+            "gloss_per_frame": (len(gl) / len(frames)) if frames else None,
             "glosses": len(gl), "glosses_per_session": (len(gl) / sessions) if sessions else None,
             "gloss_confidence_mean": float(np.mean(gl)) if gl else None,
         }
@@ -177,6 +180,12 @@ def compare(cfg: RollbackConfig, st: dict[str, Any], ca: dict[str, Any],
     add("error_rate", "llm_sentences", cfg.min_llm_sentences, sv, cv, lim,
         sv is not None and cv is not None and cv > lim,
         f"tỷ lệ lỗi cao hơn stable > {cfg.error_rate_ratio:g} lần (sàn {cfg.error_rate_floor:.0%})")
+    if cfg.gloss_rate_ratio > 0:
+        sv, cv = st.get("gloss_per_frame"), ca.get("gloss_per_frame")
+        lim = None if sv is None else sv * cfg.gloss_rate_ratio
+        add("gloss_rate", "frames", cfg.min_frames_gloss, sv, cv, lim,
+            sv is not None and cv is not None and cv < lim,
+            f"số gloss mỗi frame thấp hơn {cfg.gloss_rate_ratio:g} lần stable (mô hình gần như không ra gloss)")
     return out
 
 

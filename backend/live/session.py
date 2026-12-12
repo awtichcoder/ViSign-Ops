@@ -247,7 +247,7 @@ class LiveSession:
             if self.monitor is not None:
                 self.monitor.gloss(pred.gloss)
             if self.release is not None and self.version is not None:
-                self.release.observe_gloss(self.version.name, float(pred.confidence))
+                self.release.observe_gloss(self.version.name, float(pred.confidence), self.session_id)
             self.emit({"type": "gloss", "gloss": pred.gloss, "confidence": round(pred.confidence, 3),
                        "uncertain": pred.confidence < self.settings.compose_uncertain_below, "pending": pending,
                        "window_end_ms": pred.window_end_ms})

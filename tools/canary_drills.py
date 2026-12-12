@@ -1,7 +1,11 @@
-"""GĐ6 (thí nghiệm C): kịch bản canary và rollback, chạy với LLM mock, mỗi kịch bản nhiều vòng.
+"""GĐ6: kịch bản canary và rollback, chạy với LLM mock, mỗi kịch bản nhiều vòng.
 
     python -m tools.canary_drills --rounds 3                # mọi kịch bản -> docs/gd6/drills.md + .json
     python -m tools.canary_drills --only aa --rounds 1      # một kịch bản, không ghi docs
+    python -m tools.canary_drills --gate                    # mỗi kịch bản qua cổng phát hành -> docs/gd6/gate.md
+
+Thí nghiệm C của GĐ7 (experiments/exp_c_canary.py) gọi lại `run_one` và `run_gate_drill` với seed mới.
+Kịch bản rollback CỐ Ý bỏ cổng phát hành (`skip_gate=True`): canary lỗi phải vào được thì mới thử được rollback.
 
 Mỗi vòng: máy chủ live THẬT (uvicorn, 127.0.0.1, cổng ngẫu nhiên, nhiều phiên), stable + canary dựng bằng
 `backend.release.build_release` với ngưỡng rollback lấy từ backend/resources/releases.toml (giống lúc chạy thật), tỷ
@@ -30,7 +34,8 @@ import sys
 import tempfile
 import threading
 import time
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -41,11 +46,14 @@ from backend.llm.mock import MockBackend
 from backend.recognition.bundle import BundleConfig, configure_inference_threads, load_bundle, save_bundle
 from backend.release import ReleaseManager, build_release, load_release_config, resolve_bundle
 from backend.release.config import ReleaseConfig
+from backend.release.gate import GateRecord, GateStore
 from backend.schemas.translation import SignTranslation, register_schema
 from tools.replay_traffic import CachedExtractor, KeypointCache, frame_config, load_clips, run_traffic, summarize
 
 OUT_DIR = ROOT / "docs" / "gd6"
 RAW_DIR = ROOT / "logs" / "canary_raw"          # độ trễ từng frame/câu theo phiên, cho tools.canary_aa_permute
+GATE_DIR = ROOT / "logs" / "release_gate_drills"        # kết quả cổng của các canary lỗi, tách khỏi logs/release_gate
+GATE_SECONDS = 25.0                                     # cổng: chạy máy chủ ngắn, router 100% vào canary
 PROGRESS = ROOT / "logs" / "canary_drills_progress.jsonl"   # mỗi vòng xong ghi 1 dòng, để --resume chạy tiếp
 DRILL_MODELS = ROOT / "models" / "drills"
 PARALLEL = 8
@@ -159,7 +167,29 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def release_config(base: ReleaseConfig, key: str, weak_dir: Path) -> ReleaseConfig:
+def mock_client(settings: Settings, seed: int) -> LLMClient:
+    return LLMClient(PromptAwareMock(seed=seed), settings)
+
+
+@dataclass(frozen=True)
+class DrillOptions:
+    """Mặc định = GĐ6 (mock). Thí nghiệm C đổi seed, và với LLM thật đổi thêm client, % canary."""
+
+    seed_base: int = 0                  # seed của vòng r = seed_base + r
+    canary_percent: float = CANARY_PERCENT
+    parallel: int = PARALLEL
+    after_rollback_s: float = AFTER_ROLLBACK_S
+    mock_llm: bool = True
+    client_factory: Callable[[Settings, int], Any] = mock_client
+    abort: Callable[[], bool] | None = None         # dừng sớm (hết hạn mức gọi LLM)
+    raw_dir: Path = RAW_DIR
+    otel_project: str = "visign-canary-drills"
+
+
+GD6 = DrillOptions()
+
+
+def release_config(base: ReleaseConfig, key: str, weak_dir: Path, percent: float = CANARY_PERCENT) -> ReleaseConfig:
     stable = base.versions["stable"].model_dump(by_alias=True)
     canary = {**stable, "enabled": True, "note": key}
     if key == "weak_model":
@@ -168,47 +198,50 @@ def release_config(base: ReleaseConfig, key: str, weak_dir: Path) -> ReleaseConf
         canary["prompt"] = NOEX_PROMPT
     elif key == "schema_broken":
         canary["schema"] = BROKEN_SCHEMA
-    return ReleaseConfig.model_validate({"router": {"canary_percent": CANARY_PERCENT},
+    return ReleaseConfig.model_validate({"router": {"canary_percent": percent},
                                          "versions": {"stable": stable, "canary": canary},
-                                         "rollback": base.rollback.model_dump()})
+                                         "rollback": base.rollback.model_dump(), "gate": base.gate.model_dump()})
 
 
-def dump_raw(rel: ReleaseManager, name: str, t0: float) -> None:
+def dump_raw(rel: ReleaseManager, name: str, t0: float, raw_dir: Path = RAW_DIR) -> None:
     """Số liệu theo phiên của một vòng (chỉ thời điểm và độ trễ, không có nội dung)."""
     raw: dict[str, Any] = {}
     for side, st in rel.stats.items():
         raw[side] = {"sessions": {sid: t - t0 for sid, t in st.sessions.items()},
                      "frames": [(round(t - t0, 3), round(ms, 2), sid) for t, ms, sid in list(st.frames)],
+                     "glosses": [(round(t - t0, 3), sid) for t, _, sid in list(st.glosses)],
                      "sentences": [(round(s.t - t0, 3), round(s.e2e_ms, 2), s.sid) for s in list(st.sentences)]}
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    (RAW_DIR / f"{name}.json").write_text(json.dumps(raw), encoding="utf-8")
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    (raw_dir / f"{name}.json").write_text(json.dumps(raw), encoding="utf-8")
 
 
 def run_one(sc: Scenario, rnd: int, settings: Settings, clips: list[Any], cache: KeypointCache, weak_dir: Path,
-            phoenix: bool, record: bool = False) -> dict[str, Any]:
-    """record: chỉ ghi lưu lượng (tắt rollback tự động) cho tools.canary_aa_permute."""
+            phoenix: bool, record: bool = False, opts: DrillOptions = GD6, skip_gate: bool = True) -> dict[str, Any]:
+    """record: chỉ ghi lưu lượng (tắt rollback tự động) cho tools.canary_aa_permute.
+    skip_gate=False: canary phải có kết quả ĐẠT trong settings.release_gate_dir (xem run_gate_drill)."""
     import uvicorn
 
     from backend.live.server import create_app
     from backend.observability.tracing import Telemetry
 
     base = load_release_config(settings.release_config_path)
+    seed = opts.seed_base + rnd
     if record:
         base.rollback.auto = False
     with tempfile.TemporaryDirectory(prefix="visign_canary_") as tmp_s:
         tmp = Path(tmp_s)
         port = _free_port()
         s = settings.model_copy(update={
-            "mock_llm": True, "live_port": port, "live_max_sessions": PARALLEL + 2, "compose_cache_size": 0,
+            "mock_llm": opts.mock_llm, "live_port": port, "live_max_sessions": opts.parallel + 2, "compose_cache_size": 0,
             "live_trace_path": tmp / "trace.jsonl", "live_keypoint_log_path": tmp / "kp.jsonl",
             "compose_log_path": tmp / "compose.jsonl", "alert_log_path": tmp / "alerts.jsonl",
             "monitor_state_path": tmp / "daily.json", "release_state_path": tmp / "state.json",
-            "rollback_log_path": tmp / "rollbacks.jsonl", "otel_project": "visign-canary-drills",
+            "rollback_log_path": tmp / "rollbacks.jsonl", "otel_project": opts.otel_project,
             "trace_frame_sample_s": 1.0, "tracing_enabled": phoenix})
         tel = Telemetry.from_settings(s)
-        rel: ReleaseManager = build_release(s, tel, cfg=release_config(base, sc.key, weak_dir),
-                                            client=LLMClient(PromptAwareMock(seed=rnd), s))
-        if sc.key == "latency":
+        rel: ReleaseManager = build_release(s, tel, cfg=release_config(base, sc.key, weak_dir, opts.canary_percent),
+                                            client=opts.client_factory(s, seed), skip_gate=skip_gate)
+        if sc.key == "latency" and "canary" in rel.versions:
             rel.versions["canary"].predictor = DelayedPredictor(rel.versions["canary"].predictor, DELAY_MS / 1000)
         rolled: dict[str, Any] = {}
         done = threading.Event()
@@ -226,8 +259,10 @@ def run_one(sc: Scenario, rnd: int, settings: Settings, clips: list[Any], cache:
         srv.start()
         while not server.started:
             time.sleep(0.05)
-        rel.canary_started = time.monotonic()               # bật canary đúng lúc lưu lượng bắt đầu
-        t0 = rel.canary_started
+        t0 = time.monotonic()
+        if rel.canary_enabled:
+            rel.canary_started = t0                         # bật canary đúng lúc lưu lượng bắt đầu
+        aborted = False
         sessions: list[dict[str, Any]] = []
 
         def on_session(r: dict[str, Any]) -> None:
@@ -238,21 +273,25 @@ def run_one(sc: Scenario, rnd: int, settings: Settings, clips: list[Any], cache:
             stop = asyncio.Event()
 
             async def watch() -> None:
+                nonlocal aborted
                 while not stop.is_set():
-                    if "t" in rolled and time.monotonic() - rolled["t"] >= AFTER_ROLLBACK_S:
+                    if "t" in rolled and time.monotonic() - rolled["t"] >= opts.after_rollback_s:
+                        stop.set()
+                    if opts.abort is not None and opts.abort():
+                        aborted = True
                         stop.set()
                     await asyncio.sleep(0.2)
 
             w = asyncio.create_task(watch())
-            res = await run_traffic(f"ws://127.0.0.1:{port}/ws", clips, PARALLEL, sc.duration_s, CLIPS_PER_SESSION,
-                                    seed=rnd, stop=stop, on_session=on_session)
+            res = await run_traffic(f"ws://127.0.0.1:{port}/ws", clips, opts.parallel, sc.duration_s, CLIPS_PER_SESSION,
+                                    seed=seed, stop=stop, on_session=on_session)
             stop.set()
             await w
             return res
 
         results = asyncio.run(traffic())
         status = rel.status()
-        dump_raw(rel, f"{sc.key}{'_record' if record else ''}_{rnd}", t0)
+        dump_raw(rel, f"{sc.key}{'_record' if record else ''}_{rnd}", t0, opts.raw_dir)
         server.should_exit = True
         srv.join(30)
         if srv.is_alive():
@@ -264,7 +303,9 @@ def run_one(sc: Scenario, rnd: int, settings: Settings, clips: list[Any], cache:
     # phiên mở SAU rollback mà vẫn vào canary (phải bằng 0)
     after = [r for r in results if rolled and r.get("t_hello") is not None and r["t_hello"] > rolled["t"]]
     return {
-        "scenario": sc.key, "round": rnd, "versions": rel.version_ids(),
+        "scenario": sc.key, "round": rnd, "seed": seed, "aborted": aborted, "llm_backend": rel.llm_backend,
+        "canary_configured": status["canary_configured"],
+        "gate_reason": None if rel.gate is None else rel.gate.reason, "versions": rel.version_ids(),
         "rolled_back": rb is not None, "seconds_to_rollback": None if t_rb is None else round(t_rb, 1),
         "reason": rb["reason"] if rb else None,
         "violated": [c["rule"] for c in rb["checks"] if c["violated"]] if rb else [],
@@ -277,6 +318,57 @@ def run_one(sc: Scenario, rnd: int, settings: Settings, clips: list[Any], cache:
     }
 
 
+def run_gate_drill(sc: Scenario, settings: Settings, clips: list[Any], cache: KeypointCache, weak_dir: Path,
+                   phoenix: bool, opts: DrillOptions = GD6, gate_dir: Path = GATE_DIR,
+                   known: dict[str, GateRecord] | None = None) -> dict[str, Any]:
+    """Cho canary của kịch bản đi ĐÚNG đường phát hành: chấm cổng, rồi dựng máy chủ có cổng và phát lưu lượng ngắn.
+
+    Router đặt 100% vào canary, nên nếu cổng không chặn thì mọi phiên đều là canary. known: kết quả đã chấm theo vân
+    tay phiên bản (A/A và kịch bản độ trễ cùng gói + prompt + schema nên dùng chung một kết quả)."""
+    from tools.release_gate import run_gate
+
+    s = settings.model_copy(update={"release_gate_dir": gate_dir, "mock_llm": opts.mock_llm, "compose_cache_size": 0})
+    cfg = release_config(load_release_config(settings.release_config_path), sc.key, weak_dir, 100.0)
+    spec = cfg.versions["canary"]
+    known = {} if known is None else known
+    if spec.fingerprint() not in known:
+        known[spec.fingerprint()] = run_gate(s, cfg, client=opts.client_factory(s, opts.seed_base), verbose=False,
+                                             store=GateStore(gate_dir))
+    rec = known[spec.fingerprint()]
+    short = Scenario(sc.key, sc.title, False, GATE_SECONDS)
+    r = run_one(short, 0, s, clips, cache, weak_dir, phoenix, skip_gate=False,
+                opts=replace(opts, canary_percent=100.0))
+    return {"scenario": sc.key, "title": sc.title, "passed": rec.passed, "reason": rec.reason or None,
+            "checks": [c.model_dump() for c in rec.checks], "details": rec.details, "versions": rec.versions,
+            "server": {"canary_configured": r["canary_configured"], "gate_reason": r["gate_reason"],
+                       "canary_sessions": r["canary_sessions_affected"], "sessions": r["sessions_total"]}}
+
+
+def gate_report(rows: list[dict[str, Any]], meta: dict[str, Any]) -> str:
+    def cell(r: dict[str, Any], rule: str) -> str:
+        cs = [c for c in r["checks"] if c["rule"] == rule]
+        fmt = (lambda v: f"{v:.1f}") if rule == "false_emission" else (lambda v: f"{v:.1%}")
+        return "<br>".join(f"{fmt(c['canary'])} / {fmt(c['stable'])}{'' if c['passed'] else ' ✗'}" for c in cs) or "–"
+
+    g = meta["gate"]
+    md = ["# Cổng phát hành: kết quả trên các kịch bản", "",
+          f"Sinh tự động ({meta['date']}), LLM **{meta['llm_backend']}**. Mỗi canary được chấm bằng "
+          "`tools.release_gate`, rồi máy chủ live được dựng với cổng BẬT và router đặt **100%** phiên vào canary trong "
+          f"{GATE_SECONDS:g} s: nếu cổng không chặn thì mọi phiên đều là canary.", "",
+          f"Điều kiện: accuracy và macro-F1 không thấp hơn stable quá {g['max_drop_pp']:g} điểm %; gloss phát nhầm trên 100 từ "
+          "không cao hơn stable; prompt/schema mới thì pass schema lần đầu trên bộ chuỗi cố định không thấp hơn stable. Ô = canary / stable.", "",
+          "| canary | accuracy | macro-F1 | phát nhầm / 100 từ | pass schema lần đầu | cổng | phiên vào canary / tổng (router 100%) |",
+          "|---|---|---|---|---|---|---|"]
+    for r in rows:
+        md.append(f"| {r['title']} | {cell(r, 'accuracy')} | {cell(r, 'macro_f1')} | {cell(r, 'false_emission')} | "
+                  f"{cell(r, 'first_pass')} | {'đạt' if r['passed'] else '**CHẶN**'} | "
+                  f"{r['server']['canary_sessions']} / {r['server']['sessions']} |")
+    n = rows[0]["details"]["clips"]
+    md += ["", "Số mẫu test theo nguồn: " + ", ".join(f"{k} {v}" for k, v in n.items())
+           + ". Nguồn 0 mẫu thì bỏ qua.", ""]
+    return "\n".join(md)
+
+
 def report(runs: list[dict[str, Any]], meta: dict[str, Any]) -> str:
     rcfg = meta["rollback"]
     md = ["# GĐ6: kịch bản canary và rollback (thí nghiệm C)", "",
@@ -287,9 +379,11 @@ def report(runs: list[dict[str, Any]], meta: dict[str, Any]) -> str:
           f"- pass schema lần đầu thấp hơn > {rcfg['first_pass_drop_pp']:g} điểm %; p95 độ trễ (frame hoặc ghép câu) "
           f"cao hơn > {rcfg['latency_p95_ratio'] - 1:.0%} và > {rcfg['latency_min_abs_ms']:g} ms, và phần vượt lớn hơn sai số đo "
           f"(bootstrap theo phiên, tin cậy {rcfg['latency_confidence']:.0%}); tỷ lệ lỗi cao hơn > "
-          f"{rcfg['error_rate_ratio']:g} lần (sàn {rcfg['error_rate_floor']:.0%});",
+          f"{rcfg['error_rate_ratio']:g} lần (sàn {rcfg['error_rate_floor']:.0%}); số gloss mỗi frame thấp hơn "
+          f"{rcfg['gloss_rate_ratio']:g} lần;",
           f"- cỡ mẫu tối thiểu mỗi bên: {rcfg['min_sessions']} phiên, {rcfg['min_llm_sentences']} câu có gọi LLM, "
-          f"{rcfg['min_frames']} frame, {rcfg['min_sentences_latency']} câu (độ trễ ghép câu).", "",
+          f"{rcfg['min_frames']} frame (độ trễ), {rcfg['min_frames_gloss']} frame (gloss mỗi frame), "
+          f"{rcfg['min_sentences_latency']} câu (độ trễ ghép câu).", "",
           "Thời gian = từ lúc bật canary (lưu lượng bắt đầu) tới lúc rollback. Phiên bị ảnh hưởng = số phiên đã vào "
           "canary tới lúc rollback (phiên đang chạy giữ phiên bản tới khi đóng). A/A chạy đủ "
           f"{AA_SECONDS:g} s; kịch bản lỗi tối đa {MAX_SECONDS:g} s.", "",
@@ -348,6 +442,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seconds", type=float, default=None, help="giới hạn thời gian mỗi vòng (chạy thử nhanh)")
     ap.add_argument("--record-aa", type=float, default=None, metavar="GIÂY",
                     help="chỉ ghi lưu lượng A/A dài (tắt rollback tự động) -> logs/canary_raw/aa_record_*.json")
+    ap.add_argument("--gate", action="store_true", help="chạy cổng phát hành cho từng kịch bản -> docs/gd6/gate.md")
+    ap.add_argument("--first-round", type=int, default=1, help="số thứ tự vòng đầu (= seed)")
     ap.add_argument("--resume", action="store_true", help="dùng lại các vòng đã xong của lần chạy bị ngắt")
     args = ap.parse_args(argv)
     if args.seconds:
@@ -372,12 +468,29 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(clips)} video, Phoenix {'bật' if phoenix else 'tắt'}, gói yếu {weak_dir.name}")
     if args.record_aa:
         sc = Scenario("aa", "ghi A/A", False, args.record_aa)
-        for rnd in range(1, args.rounds + 1):
+        for rnd in range(args.first_round, args.first_round + args.rounds):
             r = run_one(sc, 100 + rnd, settings, clips, cache, weak_dir, phoenix, record=True)
-            print(f"[{rnd}/{args.rounds}] ghi A/A: {r['sessions_total']} phiên, {r['metrics_end']}", flush=True)
+            print(f"[vòng {rnd}] ghi A/A: {r['sessions_total']} phiên, {r['metrics_end']}", flush=True)
+        return 0
+    if args.gate:
+        known: dict[str, GateRecord] = {}
+        rows = []
+        for sc in SCENARIOS:
+            if args.only and sc.key not in args.only:
+                continue
+            g = run_gate_drill(sc, settings, clips, cache, weak_dir, phoenix, known=known)
+            rows.append(g)
+            print(f"{sc.key}: {'đạt' if g['passed'] else 'CHẶN'} {g['reason'] or ''} {g['server']}", flush=True)
+        gmeta = {"date": time.strftime("%Y-%m-%d"), "llm_backend": "mock", "gate": base.gate.model_dump()}
+        md = gate_report(rows, gmeta)
+        if not args.only:
+            (OUT_DIR / "gate.md").write_text(md, encoding="utf-8")
+            (OUT_DIR / "gate.json").write_text(json.dumps({"meta": gmeta, "rows": rows}, ensure_ascii=False, indent=1),
+                                               encoding="utf-8")
+        print(md)
         return 0
     runs = []
-    full = not args.only and not args.seconds               # chỉ lần chạy đủ mới ghi docs và lưu tiến độ
+    full = not args.only and not args.seconds and args.first_round == 1    # chỉ lần chạy đủ mới ghi docs và lưu tiến độ
     finished: dict[tuple[str, int], dict[str, Any]] = {}
     if full and args.resume and PROGRESS.is_file():
         for line in PROGRESS.read_text("utf-8").splitlines():
@@ -390,7 +503,7 @@ def main(argv: list[str] | None = None) -> int:
     for sc in SCENARIOS:
         if args.only and sc.key not in args.only:
             continue
-        for rnd in range(1, args.rounds + 1):
+        for rnd in range(args.first_round, args.first_round + args.rounds):
             if (sc.key, rnd) in finished:
                 runs.append(finished[(sc.key, rnd)])
                 continue
@@ -400,7 +513,7 @@ def main(argv: list[str] | None = None) -> int:
             if full:
                 with PROGRESS.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
-            print(f"[{rnd}/{args.rounds}] {sc.key}: rollback={r['rolled_back']} sau {r['seconds_to_rollback']} s, "
+            print(f"[vòng {rnd}] {sc.key}: rollback={r['rolled_back']} sau {r['seconds_to_rollback']} s, "
                   f"canary {r['canary_sessions_affected']}/{r['sessions_total']} phiên, {r['violated']}, "
                   f"phiên canary mới sau rollback {r['new_canary_sessions_after_rollback']}, "
                   f"replay {r['replay']}", flush=True)

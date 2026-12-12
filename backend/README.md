@@ -6,7 +6,7 @@
 | `recognition/` | GĐ2 | mô hình nhận dạng, gói mô hình, nhận dạng trực tuyến, GlossPrediction |
 | `config.py`, `llm/`, `compose/`, `llm_ping.py` | GĐ3 | cấu hình .env, LLMClient, ghép câu |
 | `live/`, `keypoints/message.py` | GĐ4 | máy chủ live cục bộ: frame JPEG -> MediaPipe -> gloss -> câu |
-| `release/`, `resources/releases.toml` | GĐ6 | phiên bản (gói + prompt + schema), canary theo phiên, so sánh với stable, rollback tự động/thủ công, CLI `python -m backend.release` ([docs/gd6](../docs/gd6/README.md)) |
+| `release/`, `resources/releases.toml` | GĐ6 | phiên bản (gói + prompt + schema), cổng kiểm tra trước phát hành (`gate.py`, chấm bằng `tools.release_gate`), canary theo phiên, so sánh với stable, rollback tự động/thủ công, CLI `python -m backend.release` ([docs/gd6](../docs/gd6/README.md)) |
 | `observability/`, `resources/monitoring.toml` | GĐ5 | trace OpenTelemetry (-> Phoenix cục bộ), Monitor cho dashboard, cảnh báo theo quy tắc, bảng giá token ([docs/gd5](../docs/gd5/README.md)) |
 
 ## GĐ3: ghép câu bằng LLM

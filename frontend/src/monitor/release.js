@@ -22,3 +22,9 @@ export function sampleProgress(c) {
   ];
   return Math.max(0, Math.min(1, Math.min(...parts)));
 }
+
+// Kết quả cổng kiểm tra trước phát hành (/api/release -> gate); null khi canary không bật.
+export function gateView(gate) {
+  if (!gate) return null;
+  return { blocked: !gate.allowed, text: gate.reason, when: gate.record?.ts ?? null };
+}

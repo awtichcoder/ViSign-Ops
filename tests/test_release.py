@@ -52,7 +52,7 @@ def manager(tmp_path: Path, c: ReleaseConfig | None = None, clock: Clock | None 
 
 
 def feed(m: ReleaseManager, name: str, *, sessions: int = 3, llm: int = 25, first_fail: int = 0, errors: int = 0,
-         frames: int = 300, frame_ms: float = 100.0, sentence_ms: float = 50.0) -> None:
+         frames: int = 300, frame_ms: float = 100.0, sentence_ms: float = 50.0, glosses: int = 0) -> None:
     """Đưa số liệu giả cho một phiên bản (không đi qua router)."""
     sids = [secrets.token_hex(4) for _ in range(sessions)]
     for sid in sids:
@@ -64,6 +64,8 @@ def feed(m: ReleaseManager, name: str, *, sessions: int = 3, llm: int = 25, firs
         m.observe_sentence(name, res, sentence_ms, sids[i % len(sids)])
     for i in range(frames):
         m.observe_frame(name, frame_ms, sids[i % len(sids)])
+    for i in range(glosses):
+        m.observe_gloss(name, 0.9, sids[i % len(sids)])
 
 
 # ---- cấu hình --------------------------------------------------------------------------------------------------
@@ -187,6 +189,48 @@ def test_rule_error_rate_more_than_twice(tmp_path: Path) -> None:
     assert _rolled(m3)                                      # 3/51 = 5,9% > 4%
 
 
+def test_rule_gloss_rate_below_half_of_stable(tmp_path: Path) -> None:
+    m = manager(tmp_path / "a")
+    feed(m, "stable", frames=3000, glosses=60)              # 20 gloss / 1000 frame
+    feed(m, "canary", frames=1500, llm=0, glosses=14)       # 9,3 / 1000: dưới 0,5 lần
+    assert _rolled(m) and "gloss_rate" in m.rollbacks[-1]["reason"]
+    m2 = manager(tmp_path / "b")
+    feed(m2, "stable", frames=3000, glosses=60)
+    feed(m2, "canary", frames=1500, llm=0, glosses=15)      # đúng 0,5 lần: chưa vi phạm
+    assert not _rolled(m2)
+    m3 = manager(tmp_path / "c")
+    feed(m3, "stable", frames=3000, glosses=60)
+    feed(m3, "canary", frames=1499, llm=0, glosses=0)       # im hẳn nhưng chưa đủ 1500 frame
+    assert not _rolled(m3)
+    m4 = manager(tmp_path / "d")
+    feed(m4, "stable", frames=1500, glosses=0)              # không ai ký: stable cũng 0 gloss -> không kết luận
+    feed(m4, "canary", frames=1500, glosses=0)
+    assert not _rolled(m4)
+
+
+def test_gloss_rate_rule_cannot_see_wrong_glosses(tmp_path: Path) -> None:
+    """Giới hạn đã ghi trong docs/gd6: ra đủ gloss nhưng sai thì ngưỡng này im lặng, phải chặn ở cổng phát hành."""
+    m = manager(tmp_path)
+    feed(m, "stable", frames=3000, glosses=60)
+    feed(m, "canary", frames=3000, glosses=60)              # máy chủ chỉ đếm, không biết đúng hay sai
+    assert not _rolled(m)
+
+
+def test_real_llm_needs_100_sentences_and_mock_keeps_20(tmp_path: Path) -> None:
+    r = load_release_config(ROOT / "backend" / "resources" / "releases.toml").rollback
+    assert (r.for_backend("mock").min_llm_sentences, r.for_backend("mock").min_sentences_latency) == (20, 20)
+    assert (r.for_backend("real").min_llm_sentences, r.for_backend("real").min_sentences_latency) == (100, 100)
+    assert r.for_backend("real").min_frames == r.min_frames         # cỡ mẫu theo frame không đổi
+    real = {n: fake_version(n, n) for n in ("stable", "canary")}
+    real["stable"].composer.client = SimpleNamespace(backend_kind="real")
+    m = ReleaseManager(cfg(), real, clock=Clock())
+    feed(m, "stable", llm=200)
+    feed(m, "canary", llm=99, first_fail=99)
+    assert not _rolled(m)
+    m.observe_sentence("canary", SimpleNamespace(source="llm", first_pass_ok=False, retries=1), 50)
+    assert _rolled(m) and m.status()["rollback_config"]["min_llm_sentences"] == 100
+
+
 def test_no_rollback_before_minimum_sample_size(tmp_path: Path) -> None:
     m = manager(tmp_path / "a")
     feed(m, "stable")
@@ -258,7 +302,7 @@ def two_version_app(tmp_path: Path, percent: float, exporter: InMemorySpanExport
     s = live_settings(tmp_path).model_copy(update={"live_max_sessions": max_sessions})
     tel = Telemetry(settings=s, exporters=[exporter] if exporter else [], sample_s=1e-9)
     rel = build_release(s, tel, predictor=FakePredictor(), composer=mock_composer(s, tmp_path), cfg=cfg(percent),
-                        loader=lambda p: OtherPredictor())
+                        loader=lambda p: OtherPredictor(), skip_gate=True)      # test router/trace, không phải test cổng
     app = create_app(s, extractor_factory=FakeExtractor, extra_hosts=("testserver",), telemetry=tel,  # type: ignore[arg-type]
                      release=rel)
     return TestClient(app), rel

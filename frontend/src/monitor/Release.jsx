@@ -4,12 +4,13 @@
 import { useEffect, useState } from "react";
 
 import { DASH, ms, num, pct } from "./format.js";
-import { checkState, localTime, sampleProgress } from "./release.js";
+import { checkState, gateView, localTime, sampleProgress } from "./release.js";
 
 const RULES = {
   first_pass: { label: "Pass schema lần đầu", fmt: (v) => pct(v), limitText: (l) => `≥ ${pct(l)}` },
   latency_frame_p95: { label: "Độ trễ frame p95", fmt: (v) => ms(v), limitText: (l) => `≤ ${ms(l)}` },
   latency_sentence_p95: { label: "Độ trễ ghép câu p95", fmt: (v) => ms(v), limitText: (l) => `≤ ${ms(l)}` },
+  gloss_rate: { label: "Gloss mỗi 1.000 frame", fmt: (v) => (v == null ? DASH : num(v * 1000, 1)), limitText: (l) => `≥ ${num(l * 1000, 1)}` },
   error_rate: { label: "Tỷ lệ lỗi (fallback / câu cần LLM)", fmt: (v) => pct(v), limitText: (l) => `≤ ${pct(l)}` },
 };
 
@@ -48,6 +49,7 @@ export default function Release() {
   const V = st.versions || {};
   const M = st.metrics || {};
   const cfg = st.rollback_config || {};
+  const gate = gateView(st.gate);
 
   const act = async (action) => {
     const reason = window.prompt(action === "rollback" ? "Lý do rollback canary:" : "Lý do bật lại canary:", "");
@@ -74,6 +76,9 @@ export default function Release() {
         <span className="chip"><span className="muted">stable </span><code>{V.stable?.["visign.version"]}</code></span>
         {st.canary_configured ? (
           <span className="chip"><span className="muted">canary </span><code>{V.canary?.["visign.version"]}</code></span>
+        ) : gate?.blocked ? (
+          <span className="sev critical chip"><span className="sev-icon" aria-hidden="true">■</span>
+            canary bị chặn ở cổng phát hành: mọi phiên vào stable</span>
         ) : (
           <span className="chip muted">chưa cấu hình canary (backend/resources/releases.toml)</span>
         )}
@@ -96,6 +101,12 @@ export default function Release() {
         ))}
       </div>
       {msg && <p className="small">{msg}</p>}
+      {gate && (
+        <p className="small">
+          <span className="muted">Cổng kiểm tra trước phát hành: </span>{gate.text}
+          {gate.when && <span className="muted"> · chấm lúc {localTime(gate.when)}</span>}
+        </p>
+      )}
 
       {st.canary_configured && (
         <>

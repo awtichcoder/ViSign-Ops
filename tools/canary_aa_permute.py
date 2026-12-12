@@ -2,6 +2,7 @@
 
     python -m tools.canary_drills --record-aa 900 --rounds 2     # ghi lưu lượng A/A dài, tắt rollback tự động
     python -m tools.canary_aa_permute                            # -> docs/gd6/aa_permute.md
+    python -m tools.canary_aa_permute --gloss                    # ngưỡng số gloss mỗi frame -> docs/gd6/aa_permute_gloss.md
 
 Trong A/A hai bên giống hệt nhau, nên phiên nào là "canary" chỉ là nhãn ngẫu nhiên. Gán lại nhãn ngẫu nhiên (10%) rất
 nhiều lần trên cùng lưu lượng thật rồi chạy lại quy tắc rollback theo thời gian sẽ cho tỷ lệ rollback nhầm chính xác
@@ -86,17 +87,75 @@ def simulate(segments: list[tuple[Any, Any, Any, float]], scale: float, perms: i
     return {k: v / total for k, v in hit.items()}
 
 
+def simulate_gloss(files: list[Path], thin: float, perms: int, percent: float, cfg: Any, ratios: list[float],
+                   seed: int = 1) -> dict[float, float]:
+    """Tỷ lệ rollback của ngưỡng số gloss mỗi frame. Gloss của nhóm "canary" bị bỏ ngẫu nhiên, giữ lại tỷ lệ `thin`
+    (1 = A/A)."""
+    rng = np.random.default_rng(seed)
+    hit, total, steps = {r: 0 for r in ratios}, 0, int(HORIZON_S / STEP_S)
+    for f in files:
+        raw = json.loads(f.read_text("utf-8"))
+        rows = [(t, sid, k) for side in ("stable", "canary") for k, name in enumerate(("frames", "glosses"))
+                for t, sid in ((r[0], r[-1]) for r in raw[side][name])]
+        ids = {s: i for i, s in enumerate(dict.fromkeys(r[1] for r in rows))}
+        t, sid, kind = (np.array([r[0] for r in rows]), np.array([ids[r[1]] for r in rows]), np.array([r[2] for r in rows]))
+        for t0 in np.arange(0, t.max() - HORIZON_S + 30, HORIZON_S / 2):
+            keep = (t >= t0) & (t < t0 + HORIZON_S)
+            _, s = np.unique(sid[keep], return_inverse=True)
+            n, step = int(s.max()) + 1, ((t[keep] - t0) // STEP_S).astype(int)
+            cnt = np.bincount((kind[keep] * steps + step) * n + s, minlength=2 * steps * n).reshape(2, steps, n)
+            for _ in range(perms):
+                total += 1
+                can = rng.random(n) < percent / 100
+                fr, gl = np.cumsum(cnt[0], axis=0), cnt[1]
+                gc = np.cumsum(rng.binomial(gl[:, can], thin).sum(1))
+                gs, fc, fs = np.cumsum(gl[:, ~can].sum(1)), fr[:, can].sum(1), fr[:, ~can].sum(1)
+                ok = ((fc >= cfg.min_frames_gloss) & (fs >= cfg.min_frames_gloss)
+                      & ((fr[:, can] > 0).sum(1) >= cfg.min_sessions) & ((fr[:, ~can] > 0).sum(1) >= cfg.min_sessions))
+                for r in ratios:
+                    hit[r] += bool(np.any(ok & (gc * np.maximum(fs, 1) < r * gs * np.maximum(fc, 1))))
+    return {r: h / total for r, h in hit.items()}
+
+
+def gloss_report(files: list[Path], perms: int, release: Any) -> str:
+    ratios, thins = [0.3, 0.5, 0.7], [1.0, 0.7, 0.5, 0.3, 0.1]
+    files = [f for f in files if "glosses" in json.loads(f.read_text("utf-8"))["stable"]]
+    if not files:
+        raise SystemExit("chưa có bản ghi A/A có số gloss: chạy `python -m tools.canary_drills --record-aa 900` trước")
+    res = {t: simulate_gloss(files, t, perms, release.router.canary_percent, release.rollback, ratios) for t in thins}
+    md = ["# GĐ6: ngưỡng số gloss mỗi frame, rollback nhầm và bắt đúng (hoán vị nhãn trên lưu lượng A/A)", "",
+          f"Sinh bởi `python -m tools.canary_aa_permute --gloss`. {len(files)} bản ghi A/A, đoạn {HORIZON_S:g} s chồng nhau một nửa, "
+          f"{perms} lần gán nhãn canary ngẫu nhiên {release.router.canary_percent:g}% mỗi đoạn, kiểm tra mỗi {STEP_S:g} s, tối "
+          f"thiểu {release.rollback.min_sessions} phiên và {release.rollback.min_frames_gloss} frame mỗi bên.", "",
+          "Ô = tỷ lệ lần chạy bị rollback. Cột 100% là A/A (**rollback nhầm**). Các cột khác: canary chỉ ra được từng ấy phần "
+          "trăm số gloss (bỏ ngẫu nhiên phần còn lại). Một số lần gán không đủ 3 phiên canary trong đoạn nên không thể "
+          "rollback.", "",
+          "| ngưỡng (so với stable) | " + " | ".join(f"canary ra {t:.0%} gloss" for t in thins) + " |", "|---|" + "---|" * len(thins)]
+    for r in ratios:
+        md.append(f"| < {r:g} lần{' (đang dùng)' if r == release.rollback.gloss_rate_ratio else ''} | "
+                  + " | ".join(f"{res[t][r]:.1%}" for t in thins) + " |")
+    return "\n".join(md) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--perms", type=int, default=300, help="số lần gán nhãn mỗi đoạn 480 s")
     ap.add_argument("--glob", default="aa_*.json")
     ap.add_argument("--no-docs", action="store_true")
+    ap.add_argument("--gloss", action="store_true", help="đo ngưỡng số gloss mỗi frame thay cho độ trễ")
+    ap.add_argument("--raw-dir", type=Path, default=RAW_DIR, help="thư mục số liệu (thí nghiệm C: logs/exp_c_raw/<lần chạy>)")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     release = load_release_config(get_settings().release_config_path)
     cfg = release.rollback
-    files = sorted(RAW_DIR.glob(args.glob))
+    files = sorted(args.raw_dir.glob(args.glob))
+    if args.gloss:
+        text = gloss_report(files, args.perms, release)
+        print(text)
+        if not args.no_docs:
+            (ROOT / "docs" / "gd6" / "aa_permute_gloss.md").write_text(text, encoding="utf-8")
+        return 0
     segments = []
     for f in files:
         t, ms, sid = load(f)

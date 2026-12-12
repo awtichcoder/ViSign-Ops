@@ -1,0 +1,443 @@
+{
+ "meta": {
+  "date": "2026-12-12",
+  "llm_backend": "mock",
+  "gate": {
+   "max_drop_pp": 2.0,
+   "max_false_emission_increase": 0.0,
+   "max_first_pass_drop_pp": 0.0,
+   "test_sources": [
+    "qipedc",
+    "self_test"
+   ],
+   "windows_per_gloss": 40,
+   "stream_passes": 2,
+   "seed": 20261212,
+   "sequences": "experiments/sequences/gloss_sequences_v1.json"
+  }
+ },
+ "rows": [
+  {
+   "scenario": "aa",
+   "title": "A/A: canary giống hệt stable",
+   "passed": true,
+   "reason": null,
+   "checks": [
+    {
+     "rule": "accuracy",
+     "text": "accuracy không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "macro_f1",
+     "text": "macro-F1 không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "false_emission",
+     "text": "số gloss phát nhầm trên 100 từ của luồng ký liên tục không cao hơn stable",
+     "stable": 0.0,
+     "canary": 0.0,
+     "limit": 0.0,
+     "passed": true,
+     "source": "qipedc"
+    }
+   ],
+   "details": {
+    "stable": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "canary": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "clips": {
+     "qipedc": 30,
+     "self_test": 0
+    },
+    "llm_backend": null
+   },
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1"
+   },
+   "server": {
+    "canary_configured": true,
+    "gate_reason": "đạt cổng phát hành",
+    "canary_sessions": 8,
+    "sessions": 8
+   }
+  },
+  {
+   "scenario": "weak_model",
+   "title": "(a) gói mô hình train 1 epoch",
+   "passed": false,
+   "reason": "accuracy [qipedc]: canary 0.603 so với stable 1.000 (giới hạn 0.980); macro_f1 [qipedc]: canary 0.550 so với stable 1.000 (giới hạn 0.980)",
+   "checks": [
+    {
+     "rule": "accuracy",
+     "text": "accuracy không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 0.6025,
+     "limit": 0.98,
+     "passed": false,
+     "source": "qipedc"
+    },
+    {
+     "rule": "macro_f1",
+     "text": "macro-F1 không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 0.5503817975856218,
+     "limit": 0.98,
+     "passed": false,
+     "source": "qipedc"
+    },
+    {
+     "rule": "false_emission",
+     "text": "số gloss phát nhầm trên 100 từ của luồng ký liên tục không cao hơn stable",
+     "stable": 0.0,
+     "canary": 0.0,
+     "limit": 0.0,
+     "passed": true,
+     "source": "qipedc"
+    }
+   ],
+   "details": {
+    "stable": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "canary": {
+     "qipedc": {
+      "accuracy": 0.6025,
+      "macro_f1": 0.5503817975856218,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 0.06666666666666667,
+      "emissions": 4,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "clips": {
+     "qipedc": 30,
+     "self_test": 0
+    },
+    "llm_backend": null
+   },
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc4-bootstrap-drill-1ep+prompt-v1+schema-v1"
+   },
+   "server": {
+    "canary_configured": false,
+    "gate_reason": "KHÔNG ĐẠT cổng phát hành: accuracy [qipedc]: canary 0.603 so với stable 1.000 (giới hạn 0.980); macro_f1 [qipedc]: canary 0.550 so với stable 1.000 (giới hạn 0.980)",
+    "canary_sessions": 0,
+    "sessions": 8
+   }
+  },
+  {
+   "scenario": "prompt_noex",
+   "title": "(b) prompt bỏ ví dụ (giả định: 40% lần thử đầu sai)",
+   "passed": false,
+   "reason": "first_pass: canary 0.630 so với stable 1.000 (giới hạn 1.000)",
+   "checks": [
+    {
+     "rule": "accuracy",
+     "text": "accuracy không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "macro_f1",
+     "text": "macro-F1 không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "false_emission",
+     "text": "số gloss phát nhầm trên 100 từ của luồng ký liên tục không cao hơn stable",
+     "stable": 0.0,
+     "canary": 0.0,
+     "limit": 0.0,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "first_pass",
+     "text": "pass schema lần đầu trên bộ chuỗi gloss cố định không thấp hơn stable",
+     "stable": 1.0,
+     "canary": 0.6296296296296297,
+     "limit": 1.0,
+     "passed": false,
+     "source": null
+    }
+   ],
+   "details": {
+    "stable": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "canary": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "clips": {
+     "qipedc": 30,
+     "self_test": 0
+    },
+    "llm_backend": "mock",
+    "llm_model": "mock",
+    "first_pass_sequences": 108
+   },
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1-noex+schema-v1"
+   },
+   "server": {
+    "canary_configured": false,
+    "gate_reason": "KHÔNG ĐẠT cổng phát hành: first_pass: canary 0.630 so với stable 1.000 (giới hạn 1.000)",
+    "canary_sessions": 0,
+    "sessions": 8
+   }
+  },
+  {
+   "scenario": "schema_broken",
+   "title": "(c) schema sai (bắt thêm trường prompt không yêu cầu)",
+   "passed": false,
+   "reason": "first_pass: canary 0.000 so với stable 1.000 (giới hạn 1.000)",
+   "checks": [
+    {
+     "rule": "accuracy",
+     "text": "accuracy không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "macro_f1",
+     "text": "macro-F1 không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "false_emission",
+     "text": "số gloss phát nhầm trên 100 từ của luồng ký liên tục không cao hơn stable",
+     "stable": 0.0,
+     "canary": 0.0,
+     "limit": 0.0,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "first_pass",
+     "text": "pass schema lần đầu trên bộ chuỗi gloss cố định không thấp hơn stable",
+     "stable": 1.0,
+     "canary": 0.0,
+     "limit": 1.0,
+     "passed": false,
+     "source": null
+    }
+   ],
+   "details": {
+    "stable": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "canary": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "clips": {
+     "qipedc": 30,
+     "self_test": 0
+    },
+    "llm_backend": "mock",
+    "llm_model": "mock",
+    "first_pass_sequences": 108
+   },
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v2-drill-language"
+   },
+   "server": {
+    "canary_configured": false,
+    "gate_reason": "KHÔNG ĐẠT cổng phát hành: first_pass: canary 0.000 so với stable 1.000 (giới hạn 1.000)",
+    "canary_sessions": 0,
+    "sessions": 8
+   }
+  },
+  {
+   "scenario": "latency",
+   "title": "(d) mô hình canary chậm thêm 80 ms/lần suy luận",
+   "passed": true,
+   "reason": null,
+   "checks": [
+    {
+     "rule": "accuracy",
+     "text": "accuracy không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "macro_f1",
+     "text": "macro-F1 không thấp hơn stable quá 2 điểm %",
+     "stable": 1.0,
+     "canary": 1.0,
+     "limit": 0.98,
+     "passed": true,
+     "source": "qipedc"
+    },
+    {
+     "rule": "false_emission",
+     "text": "số gloss phát nhầm trên 100 từ của luồng ký liên tục không cao hơn stable",
+     "stable": 0.0,
+     "canary": 0.0,
+     "limit": 0.0,
+     "passed": true,
+     "source": "qipedc"
+    }
+   ],
+   "details": {
+    "stable": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "canary": {
+     "qipedc": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "blank_recall": 1.0,
+      "false_per_100": 0.0,
+      "stream_recall": 1.0,
+      "emissions": 60,
+      "signs": 60,
+      "windows": 1200,
+      "clips": 30,
+      "signers": 1
+     }
+    },
+    "clips": {
+     "qipedc": 30,
+     "self_test": 0
+    },
+    "llm_backend": null
+   },
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1"
+   },
+   "server": {
+    "canary_configured": true,
+    "gate_reason": "đạt cổng phát hành",
+    "canary_sessions": 8,
+    "sessions": 8
+   }
+  }
+ ]
+}

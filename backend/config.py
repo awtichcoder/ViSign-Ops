@@ -102,6 +102,7 @@ class Settings(BaseSettings):
     release_config_path: Path = ROOT / "backend" / "resources" / "releases.toml"
     release_state_path: Path = ROOT / "logs" / "release_state.json"    # canary đã rollback thì khởi động lại vẫn tắt
     rollback_log_path: Path = ROOT / "logs" / "rollbacks.jsonl"
+    release_gate_dir: Path = ROOT / "logs" / "release_gate"            # kết quả cổng phát hành (tools.release_gate)
 
     @field_validator("otel_endpoint")
     @classmethod

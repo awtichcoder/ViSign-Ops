@@ -49,6 +49,8 @@ class RollbackConfig(BaseModel):
     min_llm_sentences: int = Field(default=20, ge=1)      # câu có gọi LLM (tỷ lệ pass schema lần đầu, tỷ lệ lỗi)
     min_frames: int = Field(default=300, ge=1)            # frame (p95 độ trễ frame)
     min_sentences_latency: int = Field(default=20, ge=1)  # câu (p95 độ trễ ghép câu)
+    min_sentences_real: int = Field(default=100, ge=1)    # LLM thật: thay cho hai cỡ mẫu theo câu ở trên nếu lớn hơn
+    min_frames_gloss: int = Field(default=1500, ge=1)     # frame (số gloss mỗi frame)
     # ngưỡng
     first_pass_drop_pp: float = Field(default=10.0, ge=0, le=100)   # pass lần đầu thấp hơn > 10 điểm %
     latency_p95_ratio: float = Field(default=1.30, gt=1)            # p95 cao hơn > 30%
@@ -56,6 +58,31 @@ class RollbackConfig(BaseModel):
     latency_confidence: float = Field(default=0.95, ge=0, lt=1)     # phần vượt phải lớn hơn sai số đo (0 = tắt)
     error_rate_ratio: float = Field(default=2.0, gt=1)              # tỷ lệ lỗi cao hơn > 2 lần
     error_rate_floor: float = Field(default=0.02, ge=0, le=1)       # stable = 0% thì so với mức sàn này
+    gloss_rate_ratio: float = Field(default=0.5, ge=0, lt=1)        # gloss/frame < 0,5 lần stable (0 = tắt)
+
+    def for_backend(self, llm_backend: str) -> "RollbackConfig":
+        """LLM thật dao động hơn mock: mọi cỡ mẫu tính theo câu tối thiểu là `min_sentences_real`."""
+        if llm_backend != "real":
+            return self
+        n = self.min_sentences_real
+        return self.model_copy(update={"min_llm_sentences": max(n, self.min_llm_sentences),
+                                       "min_sentences_latency": max(n, self.min_sentences_latency)})
+
+
+class GateConfig(BaseModel):
+    """Cổng kiểm tra trước phát hành (backend/release/gate.py, chấm bằng tools/release_gate.py)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    max_drop_pp: float = Field(default=2.0, ge=0, le=100)                 # X: accuracy, macro-F1 thấp hơn stable tối đa
+    max_false_emission_increase: float = Field(default=0.0, ge=0)         # gloss phát nhầm / 100 từ, so với stable
+    max_first_pass_drop_pp: float = Field(default=0.0, ge=0, le=100)      # pass schema lần đầu (prompt/schema mới)
+    test_sources: list[Literal["qipedc", "self_test", "multi_vsl_test"]] = Field(
+        default_factory=lambda: ["qipedc", "self_test"], min_length=1)
+    windows_per_gloss: int = Field(default=40, ge=1)
+    stream_passes: int = Field(default=2, ge=1)
+    seed: int = 20261212
+    sequences: str = "experiments/sequences/gloss_sequences_v1.json"
 
 
 class ReleaseConfig(BaseModel):
@@ -64,6 +91,7 @@ class ReleaseConfig(BaseModel):
     router: RouterConfig = Field(default_factory=RouterConfig)
     versions: dict[VersionName, VersionSpec]
     rollback: RollbackConfig = Field(default_factory=RollbackConfig)
+    gate: GateConfig = Field(default_factory=GateConfig)
 
     @model_validator(mode="after")
     def _need_stable(self) -> "ReleaseConfig":
@@ -82,4 +110,4 @@ def load_release_config(path: Path) -> ReleaseConfig:
         return ReleaseConfig.model_validate(tomllib.load(f))
 
 
-__all__ = ["ReleaseConfig", "RollbackConfig", "RouterConfig", "VersionName", "VersionSpec", "load_release_config"]
+__all__ = ["GateConfig", "ReleaseConfig", "RollbackConfig", "RouterConfig", "VersionName", "VersionSpec", "load_release_config"]

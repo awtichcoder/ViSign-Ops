@@ -25,8 +25,8 @@ webcam (trình duyệt) ─JPEG, WebSocket 127.0.0.1─► MediaPipe Holistic (b
 | GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ✅ xong (mock; chờ cấu hình endpoint) |
 | GĐ4 | Backend FastAPI + WebSocket (MediaPipe ở backend cục bộ), frontend React | ✅ xong ([kết quả](docs/gd4/README.md)) |
 | GĐ5 | Tracing OpenTelemetry + Phoenix cục bộ, dashboard, cảnh báo theo quy tắc | ✅ xong (mock; [kết quả](docs/gd5/README.md)) |
-| GĐ6 | Phiên bản (gói + prompt + schema), canary theo phiên, rollback tự động/thủ công | ✅ xong (mock; [kết quả](docs/gd6/README.md)) |
-| GĐ7 | Thí nghiệm A, B, C | ⏳ |
+| GĐ6 | Phiên bản (gói + prompt + schema), cổng kiểm tra trước phát hành, canary theo phiên, rollback tự động/thủ công | ✅ xong (mock; [kết quả](docs/gd6/README.md)) |
+| GĐ7 | Thí nghiệm A, B, C | ⏳ script và mẫu báo cáo đã sẵn sàng, chưa chạy với LLM thật ([kế hoạch](docs/gd7/README.md)) |
 
 ## Cài đặt
 
@@ -158,27 +158,35 @@ python -m tools.monitor_screenshot        # chụp dashboard khi chạy camera g
 - Quy tắc cảnh báo và bảng giá token ở `backend/resources/monitoring.toml`; cảnh báo ghi `logs/alerts.jsonl`, hiện trên
   dashboard và trang live.
 
-## Chạy GĐ6: canary và rollback
+## Chạy GĐ6: cổng phát hành, canary và rollback
 
 Chi tiết (thiết kế, ngưỡng, kết quả kịch bản) ở [docs/gd6/README.md](docs/gd6/README.md).
 - Phiên bản stable/canary, tỷ lệ canary (mặc định 10%, chia theo phiên) và ngưỡng rollback ở
   `backend/resources/releases.toml`. Hiện canary tắt (chưa có ứng viên).
+- Canary chỉ nhận phiên khi đã đạt cổng kiểm tra offline (`python -m tools.release_gate`). Chưa đạt thì 100% phiên vào stable.
 - Dashboard `/monitor.html`: stable và canary cạnh nhau, nút rollback; nhật ký `logs/rollbacks.jsonl`.
 ```powershell
+python -m tools.release_gate                        # chấm [versions.canary] so với stable trên tập test cố định
 python -m backend.release status
 python -m backend.release rollback --reason "..."   # máy chủ không chạy thì ghi trạng thái cho lần khởi động sau
 python -m backend.release resume --reason "..."
 $env:LIVE_MAX_SESSIONS=8; python -m backend.live    # cho phép nhiều phiên, rồi phát lại lưu lượng:
 python -m tools.replay_traffic --parallel 8 --duration 120
-python -m tools.canary_drills --rounds 3             # kịch bản thí nghiệm C -> docs/gd6/drills.md
+python -m tools.canary_drills --rounds 3             # kịch bản rollback (hiệu chỉnh) -> docs/gd6/drills.md
+python -m tools.canary_drills --gate                 # cổng phát hành trên từng kịch bản -> docs/gd6/gate.md
 ```
 
 ## Thí nghiệm GĐ7
 
+Thiết kế, cách chạy và chi phí ước lượng ở [docs/gd7/README.md](docs/gd7/README.md).
 Script thí nghiệm **từ chối chạy khi `MOCK_LLM=true`**, trừ khi có cờ `--allow-mock`. Khi đó kết quả bị đánh
 dấu `llm_backend: mock`, có hậu tố `_MOCK` và không được commit.
 ```powershell
-python -m experiments.exp_a_retry                # thí nghiệm A: 0 / 1 / 3 retry, có hoặc không kèm lỗi
+python -m experiments.exp_a_retry --plan         # số lần gọi ước lượng, không gọi LLM (mọi script đều có)
+python -m experiments.exp_a_retry                # A: không retry / 1 / 3 / 3 kèm báo lỗi, x VALIDATION_LEVEL
+python -m experiments.exp_b_tool_validation      # B: bật/tắt xác thực đầu ra công cụ, bơm lỗi có seed
+python -m experiments.exp_c_canary               # C: cổng phát hành + A/A + 4 kịch bản, seed mới
+python -m experiments.report --a <...>.json --b <...>.json --c <...>.json      # bảng + biểu đồ -> docs/gd7/
 python -m experiments.exp_a_retry --allow-mock --faults bad_json,reinterpret,ok   # chỉ thử pipeline
 ```
 
@@ -204,12 +212,12 @@ training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhi
 backend/live/      máy chủ live: FastAPI + WebSocket, hàng đợi 1 frame, MediaPipe ở luồng riêng, trace
 backend/observability/  GĐ5: tracing OpenTelemetry, Monitor (số liệu dashboard), cảnh báo theo quy tắc, mốc so sánh
   resources/monitoring.toml  quy tắc cảnh báo, bảng giá token
-backend/release/   GĐ6: phiên bản stable/canary, router theo phiên, so sánh + rollback, CLI
-  resources/releases.toml    phiên bản, tỷ lệ canary, ngưỡng rollback
+backend/release/   GĐ6: phiên bản stable/canary, cổng phát hành, router theo phiên, so sánh + rollback, CLI
+  resources/releases.toml    phiên bản, tỷ lệ canary, điều kiện cổng, ngưỡng rollback
 tools/             công cụ đo GĐ4 (so khớp, cấu hình frame, FPS, đầu-cuối), GĐ5 (Phoenix, bơm lỗi, chụp dashboard),
-                   GĐ6 (phát lại lưu lượng, kịch bản canary)
+                   GĐ6 (cổng phát hành, phát lại lưu lượng, kịch bản canary)
 frontend/          giao diện React (camera -> JPEG -> WebSocket; gloss, câu, giọng nói, FPS), trang kiểm thử parity/
-experiments/       script thí nghiệm GĐ7 (chặn chạy bằng mock nếu không có --allow-mock)
+experiments/       script thí nghiệm GĐ7 A/B/C, bộ chuỗi gloss cố định, báo cáo (chặn mock nếu không có --allow-mock)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm
 data/  models/  logs/      sinh ra khi chạy, không commit
 ```

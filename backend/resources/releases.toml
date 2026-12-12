@@ -17,12 +17,26 @@ note = "gói LSTM chọn ở GĐ4, prompt v1, schema v1"
 
 [versions.canary]
 # Chưa có ứng viên: canary tắt, 100% phiên vào stable. Muốn chạy canary: đặt bộ mới và enabled = true.
+# Ngoài enabled = true, canary phải ĐẠT cổng phát hành ([gate] bên dưới): python -m tools.release_gate
 # Đổi bộ (gói/prompt/schema) = canary mới: trạng thái rollback cũ (logs/release_state.json) không còn áp dụng.
 enabled = false
 bundle = "lstm-voc3-bootstrap-20261207-1328"
 prompt = "v1"
 schema = "v1"
 note = ""
+
+[gate]
+# Cổng kiểm tra TRƯỚC phát hành, chấm offline trên tập test cố định. Chưa đạt: máy chủ không cho canary nhận phiên nào.
+max_drop_pp = 2.0                    # X: accuracy và macro-F1 không thấp hơn stable quá X điểm %
+max_false_emission_increase = 0.0    # gloss phát nhầm trên 100 từ (luồng ký liên tục): không cao hơn stable
+max_first_pass_drop_pp = 0.0         # prompt/schema mới: pass schema lần đầu không thấp hơn stable
+# TẠM THỜI: QIPEDC (stable đã HỌC các video này) + mẫu S01 test (data/raw/self_test, chưa có thì bỏ qua).
+# Khi có Multi-VSL: đổi thành ["multi_vsl_test"] (5 người ký test của tác giả)
+test_sources = ["qipedc", "self_test"]
+windows_per_gloss = 40
+stream_passes = 2
+seed = 20261212
+sequences = "experiments/sequences/gloss_sequences_v1.json"
 
 [rollback]
 auto = true
@@ -33,6 +47,8 @@ min_sessions = 3               # số phiên khác nhau
 min_llm_sentences = 20         # câu có gọi LLM (pass schema lần đầu, tỷ lệ lỗi)
 min_frames = 300               # frame (p95 độ trễ frame)
 min_sentences_latency = 20     # câu (p95 độ trễ ghép câu)
+min_sentences_real = 100       # khi chạy LLM THẬT: hai cỡ mẫu theo câu ở trên được nâng lên mức này (mock giữ 20)
+min_frames_gloss = 1500        # frame (số gloss mỗi frame); ~100 s ở 15 FPS, stable ra ~29 gloss
 # ngưỡng: vi phạm MỘT ngưỡng là rollback
 first_pass_drop_pp = 10        # pass schema lần đầu thấp hơn stable > 10 điểm %
 latency_p95_ratio = 1.30       # p95 (frame hoặc ghép câu) cao hơn stable > 30% ...
@@ -40,3 +56,4 @@ latency_min_abs_ms = 20        # ... và chênh > 20 ms (lớn hơn sai số đo
 latency_confidence = 0.95      # ... và phần vượt lớn hơn sai số đo (bootstrap theo phiên, một phía 95%; 0 = tắt)
 error_rate_ratio = 2.0         # tỷ lệ lỗi (câu phải fallback / câu cần LLM) cao hơn stable > 2 lần ...
 error_rate_floor = 0.02        # ... so với max(tỷ lệ stable, 2%): stable 0% thì canary > 4% mới tính
+gloss_rate_ratio = 0.5         # số gloss mỗi frame < 0,5 lần stable. CHỈ bắt mô hình gần như không ra gloss
