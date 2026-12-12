@@ -1,0 +1,42 @@
+# GĐ6: phiên bản phát hành = bộ (gói mô hình + phiên bản prompt + phiên bản schema).
+# Đọc bởi backend/release (RELEASE_CONFIG_PATH). Thiết kế, ngưỡng và kết quả kịch bản: docs/gd6/README.md.
+#
+# bundle: tên thư mục trong models/recognizer, "latest:lstm" (gói LSTM mới nhất) hoặc đường dẫn.
+#         LIVE_BUNDLE trong .env (nếu đặt) thay gói của stable.
+# prompt: phiên bản trong backend/compose/prompt.py (PROMPTS); schema: backend/schemas/translation.py (SCHEMAS).
+
+[router]
+# % phiên MỚI vào canary (chia theo phiên: một phiên giữ nguyên phiên bản từ đầu đến cuối)
+canary_percent = 10
+
+[versions.stable]
+bundle = "lstm-voc3-bootstrap-20261207-1328"
+prompt = "v1"
+schema = "v1"
+note = "gói LSTM chọn ở GĐ4, prompt v1, schema v1"
+
+[versions.canary]
+# Chưa có ứng viên: canary tắt, 100% phiên vào stable. Muốn chạy canary: đặt bộ mới và enabled = true.
+# Đổi bộ (gói/prompt/schema) = canary mới: trạng thái rollback cũ (logs/release_state.json) không còn áp dụng.
+enabled = false
+bundle = "lstm-voc3-bootstrap-20261207-1328"
+prompt = "v1"
+schema = "v1"
+note = ""
+
+[rollback]
+auto = true
+check_interval_s = 1.0
+window_s = 900                 # so sánh trên 15 phút gần nhất
+# cỡ mẫu tối thiểu MỖI BÊN trước khi một ngưỡng được phép gây rollback
+min_sessions = 3               # số phiên khác nhau
+min_llm_sentences = 20         # câu có gọi LLM (pass schema lần đầu, tỷ lệ lỗi)
+min_frames = 300               # frame (p95 độ trễ frame)
+min_sentences_latency = 20     # câu (p95 độ trễ ghép câu)
+# ngưỡng: vi phạm MỘT ngưỡng là rollback
+first_pass_drop_pp = 10        # pass schema lần đầu thấp hơn stable > 10 điểm %
+latency_p95_ratio = 1.30       # p95 (frame hoặc ghép câu) cao hơn stable > 30% ...
+latency_min_abs_ms = 20        # ... và chênh > 20 ms (lớn hơn sai số đo, như quy tắc chọn cấu hình GĐ4)
+latency_confidence = 0.95      # ... và phần vượt lớn hơn sai số đo (bootstrap theo phiên, một phía 95%; 0 = tắt)
+error_rate_ratio = 2.0         # tỷ lệ lỗi (câu phải fallback / câu cần LLM) cao hơn stable > 2 lần ...
+error_rate_floor = 0.02        # ... so với max(tỷ lệ stable, 2%): stable 0% thì canary > 4% mới tính

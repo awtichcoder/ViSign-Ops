@@ -72,11 +72,13 @@ class Settings(BaseSettings):
     live_port: int = Field(default=8000, ge=1024, le=65535)
     live_width: int = Field(default=1280, ge=160, le=1920)         # trình duyệt thu nhỏ frame về cỡ này (docs/gd4)
     live_height: int = Field(default=720, ge=90, le=1080)
-    live_jpeg_quality: int = Field(default=70, ge=30, le=100)   # chọn ở tools.live_configs (docs/gd4)
+    live_jpeg_quality: int = Field(default=90, ge=30, le=100)   # q90: chọn ở GĐ4 (docs/gd4/README.md mục 4)
     live_max_fps: float = Field(default=15.0, gt=0, le=60)          # trình duyệt gửi tối đa ngần này frame/giây
     live_max_frame_kb: int = Field(default=512, ge=16)              # frame lớn hơn bị từ chối
     live_bundle: Path | None = None              # gói mô hình; None = gói LSTM mới nhất (lựa chọn TẠM THỜI ở GĐ2)
     live_trace_path: Path = ROOT / "logs" / "live_trace.jsonl"
+    # số phiên (camera) chạy cùng lúc. 1 = như GĐ4 (một camera); công cụ phát lại lưu lượng GĐ6 đặt cao hơn
+    live_max_sessions: int = Field(default=1, ge=1, le=64)
     live_keypoint_log_path: Path = ROOT / "logs" / "validation_errors.jsonl"
 
     # --- chi phí ước tính (USD / 1 triệu token). 0 = chưa biết giá -> chi phí ghi 0 ------------
@@ -88,11 +90,18 @@ class Settings(BaseSettings):
     # endpoint OTLP/HTTP của Phoenix; chỉ nhận địa chỉ loopback (trace không rời khỏi máy)
     otel_endpoint: str = "http://127.0.0.1:6006/v1/traces"
     otel_project: str = "visign-live"               # tên project hiển thị trong Phoenix
-    trace_frame_sample_every: int = Field(default=15, ge=0)   # 1 trace/N frame (0 = không trace frame); frame chậm luôn được trace
+    # chỉ span FRAME được lấy mẫu: 1 trace / N giây mỗi phiên (0 = không trace frame; frame chậm > 1,5 s luôn được trace).
+    # Span câu, mọi lần thử LLM, retry, fallback: luôn 100%.
+    trace_frame_sample_s: float = Field(default=1.0, ge=0)
     trace_capture_text: bool = True                 # gloss + đầu vào/ra LLM (văn bản) trong span; KHÔNG BAO GIỜ có frame/keypoint
     monitoring_config_path: Path = ROOT / "backend" / "resources" / "monitoring.toml"
     alert_log_path: Path = ROOT / "logs" / "alerts.jsonl"
     monitor_state_path: Path = ROOT / "logs" / "monitor_daily.json"     # token/chi phí theo ngày, giữ qua các lần chạy
+
+    # --- phát hành (GĐ6): stable/canary = gói mô hình + prompt + schema; ngưỡng rollback trong file TOML ------------
+    release_config_path: Path = ROOT / "backend" / "resources" / "releases.toml"
+    release_state_path: Path = ROOT / "logs" / "release_state.json"    # canary đã rollback thì khởi động lại vẫn tắt
+    rollback_log_path: Path = ROOT / "logs" / "rollbacks.jsonl"
 
     @field_validator("otel_endpoint")
     @classmethod

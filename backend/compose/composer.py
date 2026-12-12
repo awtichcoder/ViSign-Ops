@@ -24,12 +24,14 @@ from typing import Literal
 from pydantic import ValidationError
 
 from backend.compose.cache import TranslationCache, cache_key
-from backend.compose.prompt import PROMPT_VERSION, first_messages, format_input, retry_messages, rule_sentence
+from backend.compose.prompt import (PROMPT_VERSION, first_messages, format_input, get_prompt, retry_messages,
+                                   rule_sentence)
 from backend.config import Settings, get_settings
 from backend.llm.client import LLMClient, LLMError, LLMResult
 from backend.observability.tracing import NOOP, Telemetry
 from backend.schemas.gloss import GlossPrediction
-from backend.schemas.translation import SignTranslation, ValidationLevel, error_category, error_items
+from backend.schemas.translation import (SCHEMA_VERSION, SignTranslation, ValidationLevel, error_category, error_items,
+                                         get_schema)
 from backend.validation_log import ValidationLogger
 from backend.vocab import normalize_text
 
@@ -50,6 +52,7 @@ class ComposeResult:
     model: str = ""
     prompt_version: str = ""
     validation_level: str = ""
+    schema_version: str = ""
 
     def error_counts(self) -> dict[str, int]:
         out = {"format": 0, "semantic": 0, "call": 0}
@@ -63,6 +66,7 @@ class ComposeResult:
         return {
             "llm.backend": self.llm_backend, "llm.model": self.model,
             "compose.prompt_version": self.prompt_version, "compose.validation_level": self.validation_level,
+            "compose.schema_version": self.schema_version,
             "compose.source": self.source, "compose.attempts": self.attempts,
             "compose.first_pass_ok": self.first_pass_ok, "compose.schema_valid": self.schema_valid,
             "compose.errors.format": counts["format"], "compose.errors.semantic": counts["semantic"],
@@ -121,6 +125,7 @@ class SentenceComposer:
         prompt_version: str = PROMPT_VERSION,
         validation_level: ValidationLevel | None = None,
         telemetry: Telemetry | None = None,
+        schema_version: str = SCHEMA_VERSION,
     ) -> None:
         s = settings or get_settings()
         self.client = client
@@ -129,6 +134,9 @@ class SentenceComposer:
         self.max_retries = s.compose_max_retries if max_retries is None else max_retries
         self.retry_with_error = s.compose_retry_with_error if retry_with_error is None else retry_with_error
         self.prompt_version = prompt_version
+        get_prompt(prompt_version)                 # báo lỗi sớm nếu phiên bản prompt không tồn tại
+        self.schema_version = schema_version
+        self.schema = get_schema(schema_version)
         self.validation_level: ValidationLevel = validation_level or s.validation_level
         self.telemetry = telemetry or NOOP          # GĐ5: span compose / llm.attempt / compose.fallback
         self.cache = cache if cache is not None else TranslationCache(s.compose_cache_size, s.compose_cache_path)
@@ -140,7 +148,8 @@ class SentenceComposer:
     @property
     def run_labels(self) -> dict[str, str]:
         return {"llm_backend": self.client.backend_kind, "model": self.client.model,
-                "prompt_version": self.prompt_version, "validation_level": self.validation_level}
+                "prompt_version": self.prompt_version, "validation_level": self.validation_level,
+                "schema_version": self.schema_version}
 
     @classmethod
     def from_settings(cls, settings: Settings | None = None, **kwargs: object) -> "SentenceComposer":
@@ -161,13 +170,16 @@ class SentenceComposer:
             if len(items) == 1:
                 res = self._single(items)
             else:
-                key = cache_key(self.prompt_version, self.client.model, items, self.below, self.validation_level)
+                pv = (self.prompt_version if self.schema_version == SCHEMA_VERSION
+                      else f"{self.prompt_version}+schema-{self.schema_version}")
+                key = cache_key(pv, self.client.model, items, self.below, self.validation_level)
                 hit = self.cache.get(key)
                 res = ComposeResult(hit, "cache") if hit is not None else self._call_llm(items, key)
             res.latency_ms = (time.perf_counter() - t0) * 1000
             labels = self.run_labels
             res.llm_backend, res.model = labels["llm_backend"], labels["model"]
             res.prompt_version, res.validation_level = labels["prompt_version"], labels["validation_level"]
+            res.schema_version = labels["schema_version"]
             sp.set({**res.trace_attributes(), "compose.cache_hit": res.source == "cache",
                     **({"output.value": res.translation.sentence_vi} if text else {})})
             if res.source == "fallback":
@@ -188,7 +200,7 @@ class SentenceComposer:
         ctx = {"input": items, "uncertain_below": self.below, "semantic": self.validation_level == "format+semantic"}
         calls: list[LLMResult] = []
         errors: list[tuple[int, str, str, str]] = []
-        messages = first_messages(items, self.below)
+        messages = first_messages(items, self.below, self.prompt_version)
         tel = self.telemetry
         for attempt in range(1, self.max_retries + 2):
             with tel.span("llm.attempt", {
@@ -214,7 +226,7 @@ class SentenceComposer:
                         **({"output.value": call.text, "output.mime_type": "application/json"} if tel.capture_text
                            else {})})
                 try:
-                    t = SignTranslation.model_validate_json(call.text, context=ctx)
+                    t = self.schema.model_validate_json(call.text, context=ctx)
                 except ValidationError as e:
                     items_err = error_items(e)
                     errors += [(attempt, *x) for x in items_err]
@@ -223,7 +235,8 @@ class SentenceComposer:
                     sp.set({"llm.outcome": "+".join(cats), "error.types": sorted({typ for typ, _, _ in items_err}),
                             "error.categories": cats})
                     sp.error("xác thực lỗi: " + ", ".join(sorted({typ for typ, _, _ in items_err})))
-                    messages = retry_messages(items, self.below, call.text, items_err, self.retry_with_error)
+                    messages = retry_messages(items, self.below, call.text, items_err, self.retry_with_error,
+                                              self.prompt_version)
                     continue
                 sp.set({"llm.outcome": "ok"})
             self.cache.put(key, t)

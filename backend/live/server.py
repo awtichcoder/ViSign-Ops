@@ -6,22 +6,27 @@ Giao thức /ws:
 - client -> server, nhị phân: 8 byte mốc thời gian (float64 little-endian, ms, performance.now()) + JPEG.
 - client -> server, văn bản JSON: {"type": "end_sentence"} | {"type": "client_stats", ...} | {"type": "reset"}.
 - server -> client, JSON: hello | keypoints | gloss | sentence | stats | warning | alert.
-Mỗi lúc chỉ một phiên (một camera); kết nối thứ hai bị từ chối.
+Mặc định mỗi lúc một phiên (một camera, LIVE_MAX_SESSIONS=1); kết nối vượt giới hạn bị từ chối.
 
 GĐ5: /api/monitor (số liệu dashboard + cảnh báo + mốc so sánh), /monitor.html (trang dashboard). Telemetry (trace
 OpenTelemetry -> Phoenix cục bộ) và Monitor dùng chung cho mọi phiên của tiến trình.
+
+GĐ6: ReleaseManager chọn phiên bản (stable/canary) cho mỗi phiên lúc mở; /api/release (số liệu hai bên, nhật ký
+rollback), POST /api/release/rollback và /api/release/resume (dashboard và `python -m backend.release`). Hai POST chỉ
+nhận JSON (trình duyệt phải gửi preflight, mà máy chủ không bật CORS) và Origin cục bộ: trang web lạ không gọi được.
 """
 
 from __future__ import annotations
 
 import asyncio
+import secrets
 import struct
 import time
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -32,8 +37,8 @@ from backend.live.pipeline import Extractor
 from backend.live.session import LiveSession, TraceLog
 from backend.observability.monitor import Monitor, load_monitor
 from backend.observability.tracing import Telemetry
-from backend.schemas.translation import SCHEMA_VERSION
-from backend.recognition.bundle import Predictor, configure_inference_threads, find_bundle, load_bundle
+from backend.recognition.bundle import Predictor, configure_inference_threads
+from backend.release import ReleaseManager, build_release
 from backend.vocab import load_vocab
 
 DIST = ROOT / "frontend" / "dist"
@@ -54,10 +59,11 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
                composer: SentenceComposer | None = None,
                extractor_factory: Callable[[], Extractor] | None = None,
                extra_hosts: tuple[str, ...] = (), telemetry: Telemetry | None = None,
-               monitor: Monitor | None = None) -> FastAPI:
+               monitor: Monitor | None = None, release: ReleaseManager | None = None) -> FastAPI:
     s = settings or get_settings()
     configure_inference_threads()
-    state: dict[str, Any] = {"session": None, "telemetry": telemetry, "monitor": monitor}
+    state: dict[str, Any] = {"sessions": {}, "last": None, "telemetry": telemetry, "monitor": monitor,
+                             "release": release}
 
     def get_telemetry() -> Telemetry:
         if state["telemetry"] is None:
@@ -72,13 +78,10 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
                                                 "output_per_1m": price.output_per_1m, "source": source})
         return state["monitor"]
 
-    def run_labels() -> dict[str, Any]:
-        """Thuộc tính chung của mọi span và mọi dòng cảnh báo."""
-        p, c = get_predictor(), get_composer()
-        model, prompt = p.config.version, c.prompt_version
+    def common_labels() -> dict[str, Any]:
+        """Thuộc tính chung của MỌI span (giống nhau ở mọi phiên bản). Nhãn phiên bản gắn theo phiên (GĐ6)."""
+        c = get_composer()
         return {
-            "visign.version": f"{model}+prompt-{prompt}+schema-{SCHEMA_VERSION}",
-            "visign.version.model": model, "visign.version.prompt": prompt, "visign.version.schema": SCHEMA_VERSION,
             "visign.version.vocab": load_vocab().version,
             "llm.backend": c.client.backend_kind, "llm.model": c.client.model,
             "validation.level": c.validation_level,
@@ -86,16 +89,26 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
             "frame.config.jpeg_quality": s.live_jpeg_quality, "frame.config.max_fps": s.live_max_fps,
         }
 
+    def run_labels() -> dict[str, Any]:
+        """Nhãn cho dashboard/cảnh báo: thuộc tính chung + phiên bản stable (+ canary nếu đang chạy)."""
+        rel = get_release()
+        stable = rel.versions["stable"].labels()
+        out = {**common_labels(), **{k: v for k, v in stable.items() if k != "release.name"}}
+        if rel.canary_enabled:
+            out["release.canary"] = rel.versions["canary"].id
+            out["release.canary_percent"] = rel.canary_percent
+        return out
+
+    def get_release() -> ReleaseManager:
+        if state["release"] is None:
+            state["release"] = build_release(s, get_telemetry(), predictor=predictor, composer=composer)
+        return state["release"]
+
     def get_predictor() -> Predictor:
-        if state.get("predictor") is None:
-            state["predictor"] = predictor or load_bundle(s.live_bundle or find_bundle("lstm"))
-        return state["predictor"]
+        return get_release().versions["stable"].predictor
 
     def get_composer() -> SentenceComposer:
-        if state.get("composer") is None:
-            state["composer"] = composer or SentenceComposer.from_settings(s)
-            state["composer"].telemetry = get_telemetry()
-        return state["composer"]
+        return get_release().versions["stable"].composer
 
     app = FastAPI(title="ViSign Ops live", docs_url=None, redoc_url=None, openapi_url=None)
     # chống DNS rebinding: trang lạ trỏ tên miền về 127.0.0.1 không gọi được API
@@ -122,9 +135,42 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
         snap = m.snapshot(window)
         snap["phoenix"] = {"enabled": tel.enabled and tel.otlp, "up": tel.phoenix_up(),
                            "url": _phoenix_ui(s.otel_endpoint), "project": s.otel_project,
-                           "frame_sample_every": tel.sample_every}
-        snap["session_active"] = state["session"] is not None
+                           "frame_sample_s": tel.sample_s}
+        snap["session_active"] = bool(state["sessions"])
+        snap["sessions_active"] = len(state["sessions"])
         return JSONResponse(snap)
+
+    @app.get("/api/release")
+    def release_api() -> JSONResponse:
+        return JSONResponse(get_release().status())
+
+    async def _release_action(request: Request, action: str) -> JSONResponse:
+        if not origin_allowed(request.headers.get("origin")):
+            return JSONResponse({"error": "origin không phải máy cục bộ"}, status_code=403)
+        if not request.headers.get("content-type", "").startswith("application/json"):
+            return JSONResponse({"error": "chỉ nhận application/json"}, status_code=415)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = {}
+        reason = str((body or {}).get("reason", "")).strip()[:300]
+        rel = get_release()
+        try:
+            rec = rel.rollback(reason or "thủ công (dashboard)") if action == "rollback" else rel.resume(reason)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=409)
+        m = state["monitor"]
+        if m is not None:
+            m.set_labels(run_labels())
+        return JSONResponse({"ok": True, "record": rec})
+
+    @app.post("/api/release/rollback")
+    async def release_rollback(request: Request) -> JSONResponse:
+        return await _release_action(request, "rollback")
+
+    @app.post("/api/release/resume")
+    async def release_resume(request: Request) -> JSONResponse:
+        return await _release_action(request, "resume")
 
     @app.get("/api/monitor/baselines")
     def baselines_api() -> JSONResponse:
@@ -134,19 +180,23 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
 
     @app.get("/api/stats")
     def stats() -> JSONResponse:
-        sess: LiveSession | None = state["session"]
-        return JSONResponse({"active": sess is not None, **(sess.stats() if sess else {})})
+        sess: LiveSession | None = state["last"] if state["sessions"] else None
+        return JSONResponse({"active": sess is not None, "sessions": len(state["sessions"]),
+                             **(sess.stats() if sess else {})})
 
     @app.websocket("/ws")
     async def ws(websocket: WebSocket) -> None:
         if not origin_allowed(websocket.headers.get("origin")):
             await websocket.close(code=1008, reason="origin không phải máy cục bộ")
             return
-        if state["session"] is not None:
+        if len(state["sessions"]) >= s.live_max_sessions:
             await websocket.accept()
-            await websocket.send_json({"type": "warning", "message": "đang có phiên khác dùng camera"})
+            await websocket.send_json({"type": "warning", "message": "đang có phiên khác dùng camera"
+                                       if s.live_max_sessions == 1 else "đủ số phiên tối đa"})
             await websocket.close(code=1013)
             return
+        sid = secrets.token_hex(4)
+        state["sessions"][sid] = None                  # giữ chỗ ngay (tránh hai kết nối cùng lọt qua giới hạn)
         await websocket.accept()
         loop = asyncio.get_running_loop()
         out: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=256)
@@ -160,15 +210,21 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
                 out.put_nowait(msg)
             loop.call_soon_threadsafe(put)
 
-        await asyncio.to_thread(get_predictor)
-        mon = await asyncio.to_thread(get_monitor)
-        tel = get_telemetry()
-        labels = await asyncio.to_thread(run_labels)
-        tel.set_common(labels)
-        mon.set_labels(labels)
-        sess = LiveSession(s, get_predictor(), get_composer(), emit, extractor_factory=extractor_factory,
-                           trace=TraceLog(s.live_trace_path), telemetry=tel, monitor=mon)
-        state["session"] = sess
+        try:
+            rel = await asyncio.to_thread(get_release)
+            mon = await asyncio.to_thread(get_monitor)
+            tel = get_telemetry()
+            tel.set_common(await asyncio.to_thread(common_labels))
+            mon.set_labels(await asyncio.to_thread(run_labels))
+        except BaseException:
+            state["sessions"].pop(sid, None)
+            raise
+        version = rel.assign(sid)                      # một lần cho cả phiên
+        sess = LiveSession(s, version.predictor, version.composer, emit, extractor_factory=extractor_factory,
+                           trace=TraceLog(s.live_trace_path), telemetry=tel, monitor=mon, session_id=sid,
+                           version=version, release=rel)
+        state["sessions"][sid] = sess
+        state["last"] = sess
 
         def on_alert(rec: dict[str, Any]) -> None:       # cảnh báo cũng hiện ở trang live
             emit({"type": "alert", **{k: rec.get(k) for k in ("rule", "state", "severity", "message", "detail")}})
@@ -176,7 +232,8 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
         mon.listeners.append(on_alert)
         try:
             await asyncio.to_thread(sess.start)
-            await websocket.send_json({"type": "hello", "model": sess.predictor.config.version})
+            await websocket.send_json({"type": "hello", "model": sess.predictor.config.version, "session": sid,
+                                       "release": version.name, "version": version.id})
 
             async def sender() -> None:
                 stats = sess.pipeline.stats
@@ -222,7 +279,8 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
         except WebSocketDisconnect:
             pass
         finally:
-            state["session"] = None
+            state["sessions"].pop(sid, None)
+            rel.end_session(sid, version.name)
             if on_alert in mon.listeners:
                 mon.listeners.remove(on_alert)
             await asyncio.to_thread(sess.close)

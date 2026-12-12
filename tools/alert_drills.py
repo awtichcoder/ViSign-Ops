@@ -258,7 +258,7 @@ def run_drill(drill: Drill, settings: Settings, phoenix: bool) -> DrillResult:
         s = settings.model_copy(update={
             "mock_llm": True, "live_port": port, "live_trace_path": tmp / "trace.jsonl",
             "live_keypoint_log_path": tmp / "kp.jsonl", "compose_log_path": tmp / "compose.jsonl",
-            "otel_project": "visign-drills", "trace_frame_sample_every": 15})
+            "otel_project": "visign-drills", "trace_frame_sample_s": 1.0})
         cfg_raw = load_monitoring_config(s.monitoring_config_path).model_dump()
         mon = Monitor(MonitoringConfig.model_validate(cfg_raw), alert_log=tmp / "alerts.jsonl",
                       state_path=tmp / "daily.json")
@@ -273,7 +273,7 @@ def run_drill(drill: Drill, settings: Settings, phoenix: bool) -> DrillResult:
                 crossed["t"] = time.monotonic()
 
         mon.daily.add = add                                 # type: ignore[method-assign]
-        tel = Telemetry(settings=s, enabled=phoenix, otlp=phoenix, sample_every=15)
+        tel = Telemetry(settings=s, enabled=phoenix, otlp=phoenix, sample_s=1.0)
         comp = SentenceComposer(LLMClient(backend, s), s, cache=TranslationCache(0),
                                 logger=ValidationLogger(tmp / "compose.jsonl", "compose"))
         app = create_app(s, predictor=predictor, composer=comp, extractor_factory=DrillExtractor,  # type: ignore[arg-type]

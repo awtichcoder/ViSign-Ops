@@ -10,7 +10,10 @@ cùng video để thời gian đo trong cùng trạng thái máy.
 Tiêu chí (lần 2, sửa ngày 2026-12-07 SAU KHI thấy lần 1 trượt hết, xem docs/gd4/README.md):
 - CHÍNH, mức gloss (giữ ngưỡng cũ): cùng dự đoán ≥ 95% cửa sổ và chuỗi gloss giống hệt ≥ 9/10 video, với mọi gói;
 - keypoint: p95 sai số tay ≤ 1.2 × mức nền (tools.noise_floor: frame gốc so với chính nó qua JPEG 95 và dịch 1 px).
-Chọn cấu hình NHANH NHẤT (p50 giải mã + MediaPipe) đạt cả hai. Ngưỡng cũ (p95 ≤ 0.05, TB ≤ 0.02, tay khuất lệch
+Chọn (quy tắc sửa 2026-12-11): trong các cấu hình đạt cả hai, một cấu hình chỉ được coi là NHANH HƠN khi chênh lệch
+p50 (giải mã + MediaPipe) LỚN HƠN SAI SỐ ĐO (nửa khoảng tin cậy 95% bootstrap theo video của hiệu p50). Các cấu hình
+không chậm hơn cấu hình nhanh nhất quá sai số đo coi là nhanh như nhau; trong nhóm đó chọn cấu hình có biên an toàn
+gloss lớn nhất (chuỗi gloss giống, rồi cùng dự đoán, của gói kém nhất), rồi chất lượng JPEG cao hơn. Ngưỡng cũ (p95 ≤ 0.05, TB ≤ 0.02, tay khuất lệch
 ≤ 5%) vẫn được tính và ghi lại (`verdict_v1`).
 
 Ghi chú: MediaPipe 1.3.0 (Tasks API) không còn `model_complexity`: `mp.solutions` đã bị gỡ, HolisticLandmarker
@@ -58,6 +61,47 @@ def gloss_pass(gl: list[dict[str, Any]]) -> dict[str, bool]:
             "sequence": all(g["same_sequence"] >= GLOSS["sequence"] * g["n_videos"] - 1e-9 for g in gl)}
 
 
+def p50_error(a: dict[str, list[float]], b: dict[str, list[float]], n_boot: int = 2000, seed: int = 0) -> float:
+    """Sai số đo của hiệu p50(a) - p50(b): nửa khoảng tin cậy 95% khi lấy mẫu lại theo VIDEO (bootstrap).
+
+    Lấy mẫu lại theo video (không theo frame) vì frame trong một video không độc lập: cùng nội dung, cùng trạng thái
+    máy lúc đo."""
+    vids = sorted(set(a) & set(b))
+    if len(vids) < 2:
+        return float("inf")
+    rng = np.random.default_rng(seed)
+    diffs = np.empty(n_boot)
+    for i in range(n_boot):
+        pick = rng.choice(len(vids), size=len(vids), replace=True)
+        diffs[i] = (np.median(np.concatenate([a[vids[j]] for j in pick]))
+                    - np.median(np.concatenate([b[vids[j]] for j in pick])))
+    lo, hi = np.percentile(diffs, [2.5, 97.5])
+    return float((hi - lo) / 2)
+
+
+def gloss_margin(r: dict[str, Any]) -> tuple[float, float]:
+    """Biên an toàn gloss của gói kém nhất: (tỉ lệ chuỗi gloss giống, tỉ lệ cùng dự đoán)."""
+    g = r["glosses"]
+    return (min(x["same_sequence"] / x["n_videos"] for x in g), min(x["argmax_agree"] for x in g))
+
+
+def select(configs: dict[str, dict[str, Any]], per_video_ms: dict[str, dict[str, list[float]]]) -> dict[str, Any]:
+    """Quy tắc chọn: chỉ coi là nhanh hơn khi chênh lệch lớn hơn sai số đo; hòa thì chọn biên an toàn gloss lớn hơn."""
+    ok = [k for k, r in configs.items() if r["pass"]]
+    if not ok:
+        return {"chosen": None, "fastest": None, "ties": [], "compared": []}
+    fastest = min(ok, key=lambda k: configs[k]["total_ms"]["p50"])
+    compared = []
+    for k in ok:
+        diff = configs[k]["total_ms"]["p50"] - configs[fastest]["total_ms"]["p50"]
+        err = 0.0 if k == fastest else p50_error(per_video_ms[k], per_video_ms[fastest])
+        compared.append({"config": k, "diff_ms": round(diff, 2), "error_ms": round(err, 2), "slower": diff > err})
+    ties = [c["config"] for c in compared if not c["slower"]]
+    chosen = max(ties, key=lambda k: (*gloss_margin(configs[k]), configs[k]["jpeg_quality"] or 101,
+                                      configs[k]["width"]))
+    return {"chosen": chosen, "fastest": fastest, "ties": ties, "compared": compared}
+
+
 def passes(agg: dict[str, Any], gl: list[dict[str, Any]], threshold: float) -> dict[str, bool]:
     """Tiêu chí lần 2: mức gloss (chính) + p95 tay ≤ 1.2 × mức nền."""
     return {**gloss_pass(gl), "keypoint_p95": hand_p95(agg) <= threshold + 1e-12}
@@ -83,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     per_video: dict[str, dict[str, Any]] = {c.label: {} for c in configs}
     mp_all: dict[str, list[float]] = {c.label: [] for c in configs}
     dec_all: dict[str, list[float]] = {c.label: [] for c in configs}
+    per_video_ms: dict[str, dict[str, list[float]]] = {c.label: {} for c in configs}   # giải mã + MediaPipe
     sizes: dict[str, list[int]] = {c.label: [] for c in configs}
     for v in videos:
         # chạy XEN KẼ mọi cấu hình trên cùng video: thời gian đo trong cùng trạng thái điện năng của máy
@@ -93,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
             raws[cfg.label][v.id] = raw
             per_video[cfg.label][v.id] = compare_keypoints(v.py_raw, raw, v.aspect)
             mp_all[cfg.label] += mp_ms
+            per_video_ms[cfg.label][v.id] = [a + b for a, b in zip(mp_ms, dec_ms)] if dec_ms else list(mp_ms)
             dec_all[cfg.label] += dec_ms
             sizes[cfg.label] += sz
         print(f"  {v.gloss}: xong ({len(v.ts)} frame, gốc p50 {np.median(ms):.0f} ms)")
@@ -121,8 +167,8 @@ def main(argv: list[str] | None = None) -> int:
         r = results["configs"][k]
         print(f"  {k}: p50 {r['total_ms']['p50']:.1f} ms, đạt={r['pass']} {verdict}")
 
-    ok = [(r["total_ms"]["p50"], k) for k, r in results["configs"].items() if r["pass"]]
-    results["chosen"] = min(ok)[1] if ok else None
+    results["selection"] = select(results["configs"], per_video_ms)
+    results["chosen"] = results["selection"]["chosen"]
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     (REPORT_DIR / "live_configs.json").write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     write_md(results, len(videos), sum(len(v.ts) for v in videos))
@@ -143,7 +189,10 @@ def write_md(res: dict[str, Any], n_videos: int, n_frames: int) -> None:
           f"- **keypoint**: p95 tay ≤ {fl['factor']:g} × mức nền = {fl['factor']:g} × {fl['floor']:.4f} = "
           f"**{fl['threshold']:.4f}** (mức nền: "
           + ", ".join(f"{p['description']} {p['hand_p95']:.4f}" for p in fl["probes"].values()) + ").",
-          "- chọn cấu hình **nhanh nhất** (p50 giải mã + MediaPipe mỗi frame) đạt cả hai.", "",
+          "- chọn (sửa 2026-12-11): chỉ coi là **nhanh hơn khi chênh lệch lớn hơn sai số đo** (nửa khoảng tin cậy 95% "
+          "bootstrap theo video của hiệu p50 giải mã + MediaPipe); các cấu hình đạt mà không chậm hơn cấu hình nhanh nhất "
+          "quá sai số đo coi là nhanh như nhau, trong đó chọn biên an toàn gloss lớn nhất, rồi JPEG chất lượng cao hơn.",
+          "",
           "MediaPipe 1.3.0 không có `model_complexity` (Tasks API, một biến thể model), nên chỉ thử độ phân giải và JPEG.",
           "", "| cấu hình | JPEG KB | giải mã + MediaPipe p50 ms | MediaPipe p50 ms | giải mã ms | p95 tay | TB tay | "
           "tay khuất lệch | cùng dự đoán (mỗi gói) | chuỗi gloss giống (mỗi gói) | p95 tay ≤ ngưỡng | đạt (mới) | đạt (cũ) |",
@@ -161,8 +210,15 @@ def write_md(res: dict[str, Any], n_videos: int, n_frames: int) -> None:
                   + " · ".join(f"{x['arch']} {x['same_sequence']}/{x['n_videos']}" for x in g)
                   + f" | {'✅' if v['keypoint_p95'] else '❌'} | {'✅' if r['pass'] else '❌'} | "
                   f"{'✅' if r['pass_v1'] else '❌'} |")
-    md += ["", f"**Chọn:** `{res['chosen']}` (nhanh nhất trong các cấu hình đạt tiêu chí mới)." if res["chosen"]
-           else "**Không cấu hình nào đạt tiêu chí mới.**", ""]
+    sel = res.get("selection") or {}
+    if sel.get("compared"):
+        md += ["", f"So với cấu hình đạt nhanh nhất (`{sel['fastest']}`):", "",
+               "| cấu hình | chậm hơn (ms, p50) | sai số đo (ms) | coi là chậm hơn |", "|---|---|---|---|"]
+        md += [f"| {c['config']} | {c['diff_ms']:.2f} | {c['error_ms']:.2f} | {'có' if c['slower'] else 'không'} |"
+               for c in sel["compared"]]
+    md += ["", f"**Chọn:** `{res['chosen']}` (nhanh như nhau trong sai số đo: "
+               f"{', '.join(f'`{k}`' for k in sel.get('ties', []))}; chọn biên an toàn gloss lớn nhất)."
+           if res["chosen"] else "**Không cấu hình nào đạt tiêu chí mới.**", ""]
     (REPORT_DIR / "live_configs.md").write_text("\n".join(md), encoding="utf-8")
 
 

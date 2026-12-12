@@ -22,9 +22,14 @@ trình duyệt ──JPEG──► máy chủ live (127.0.0.1:8000) ────
 ```
 
 - **Hai đường số liệu, một nguồn sự kiện.** Monitor nhận *mọi* frame và câu để tính độ trễ, FPS, tỷ lệ bỏ frame và
-  cảnh báo. Phoenix nhận trace để xem chi tiết từng span. Frame được lấy mẫu (`TRACE_FRAME_SAMPLE_EVERY=15`, khoảng
-  1 trace/giây ở 15 FPS; frame chậm hơn 1,5 s luôn được trace). Lý do: 15 trace/giây sẽ làm Phoenix khó đọc, và số liệu
-  p50/p95 không cần trace.
+  cảnh báo. Phoenix nhận trace để xem chi tiết từng span.
+- **Chỉ span frame được lấy mẫu; span LLM luôn 100%.** Frame: 1 trace/giây mỗi phiên (`TRACE_FRAME_SAMPLE_S=1`,
+  lấy theo thời gian nên không phụ thuộc FPS; frame chậm hơn 1,5 s luôn được trace). Lý do: 15 trace/giây sẽ làm
+  Phoenix khó đọc, và số liệu p50/p95 không cần trace. Mọi câu, mọi lần thử LLM (kể cả retry) và mọi fallback đều có
+  span: sampler của OpenTelemetry cố định ALWAYS_ON (không đọc `OTEL_TRACES_SAMPLER`), hàng đợi xuất 16 384 span.
+  Test: `test_every_llm_attempt_retry_and_fallback_is_traced` (60 câu có retry/fallback, đặt
+  `OTEL_TRACES_SAMPLER=always_off` mà số span vẫn đúng bằng số lần thử), `test_only_frame_spans_are_sampled_once_per_second_per_session`,
+  `test_live_session_samples_frames_but_traces_every_sentence`.
 - **Đo một lần, dựng span sau.** MediaPipe chạy ở luồng riêng, còn gửi WebSocket ở luồng asyncio. Vì vậy mỗi bước chỉ
   ghi mốc `perf_counter` vào `FrameTimeline`. Sau khi gửi xong tin keypoints, cả cây span được dựng lại với đúng mốc
   thời gian. Không cần truyền context qua luồng, và không thêm việc vào vòng MediaPipe.
@@ -172,6 +177,11 @@ bản giả điều khiển được, để biết chính xác lúc lỗi xuất
 trong 8 s này bị ghi là báo động giả. Sau đó bơm lỗi và đo thời gian tới lúc cảnh báo đích bật.
 
 Kết quả: [alert_drills.md](alert_drills.md) (bảng) và [alert_drills.json](alert_drills.json) (từng lần chạy).
+**Tỷ lệ báo động giả hiện chỉ đo trên camera giả** (MediaPipe và mô hình giả, nhịp frame đều, máy không bận việc khác).
+Webcam thật có ánh sáng, chuyển động, FPS dao động và máy bận hơn, nên tỷ lệ báo động giả (nhất là `mediapipe_slow` và
+`frame_drop_rate`) **cần đo lại trên webcam thật** trước khi tin vào ngưỡng: chạy vài phiên ký bình thường, đếm cảnh
+báo bật trong `logs/alerts.jsonl`.
+
 Lần chạy cuối (code đã có chống nhấp nháy): 30/30 lần cảnh báo đích bật, không có báo động giả. Thời gian phát hiện
 trung vị từ 2,1 s (cùng lỗi lặp 3 lần) tới 7,4 s (retry/câu); `daily_tokens` bật ngay khi tổng vượt ngưỡng.
 
@@ -192,7 +202,7 @@ python -m tools.alert_drills --repeat 3
 python -m tools.monitor_screenshot
 ```
 
-Biến `.env` mới (để trống = mặc định): `TRACING_ENABLED`, `OTEL_ENDPOINT`, `OTEL_PROJECT`, `TRACE_FRAME_SAMPLE_EVERY`,
+Biến `.env` mới (để trống = mặc định): `TRACING_ENABLED`, `OTEL_ENDPOINT`, `OTEL_PROJECT`, `TRACE_FRAME_SAMPLE_S`,
 `TRACE_CAPTURE_TEXT`, `MONITORING_CONFIG_PATH`, `ALERT_LOG_PATH`.
 
 ## 6. Chưa làm / giới hạn
@@ -203,3 +213,4 @@ Biến `.env` mới (để trống = mặc định): `TRACING_ENABLED`, `OTEL_EN
 - Monitor giữ số liệu trong bộ nhớ (15 phút). Khởi động lại máy chủ thì mất, trừ token/chi phí theo ngày. Lịch sử dài
   hơn xem trong Phoenix.
 - Chưa có kênh Slack/email (theo yêu cầu).
+- Tỷ lệ báo động giả mới đo trên camera giả (mục 4); cần đo lại trên webcam thật.

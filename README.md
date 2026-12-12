@@ -25,7 +25,7 @@ webcam (trình duyệt) ─JPEG, WebSocket 127.0.0.1─► MediaPipe Holistic (b
 | GĐ3 | `.env`, `LLMClient`, `MOCK_LLM`, ghép câu có retry, fallback, cache, log | ✅ xong (mock; chờ cấu hình endpoint) |
 | GĐ4 | Backend FastAPI + WebSocket (MediaPipe ở backend cục bộ), frontend React | ✅ xong ([kết quả](docs/gd4/README.md)) |
 | GĐ5 | Tracing OpenTelemetry + Phoenix cục bộ, dashboard, cảnh báo theo quy tắc | ✅ xong (mock; [kết quả](docs/gd5/README.md)) |
-| GĐ6 | Router canary, rollback | ⏳ |
+| GĐ6 | Phiên bản (gói + prompt + schema), canary theo phiên, rollback tự động/thủ công | ✅ xong (mock; [kết quả](docs/gd6/README.md)) |
 | GĐ7 | Thí nghiệm A, B, C | ⏳ |
 
 ## Cài đặt
@@ -158,6 +158,21 @@ python -m tools.monitor_screenshot        # chụp dashboard khi chạy camera g
 - Quy tắc cảnh báo và bảng giá token ở `backend/resources/monitoring.toml`; cảnh báo ghi `logs/alerts.jsonl`, hiện trên
   dashboard và trang live.
 
+## Chạy GĐ6: canary và rollback
+
+Chi tiết (thiết kế, ngưỡng, kết quả kịch bản) ở [docs/gd6/README.md](docs/gd6/README.md).
+- Phiên bản stable/canary, tỷ lệ canary (mặc định 10%, chia theo phiên) và ngưỡng rollback ở
+  `backend/resources/releases.toml`. Hiện canary tắt (chưa có ứng viên).
+- Dashboard `/monitor.html`: stable và canary cạnh nhau, nút rollback; nhật ký `logs/rollbacks.jsonl`.
+```powershell
+python -m backend.release status
+python -m backend.release rollback --reason "..."   # máy chủ không chạy thì ghi trạng thái cho lần khởi động sau
+python -m backend.release resume --reason "..."
+$env:LIVE_MAX_SESSIONS=8; python -m backend.live    # cho phép nhiều phiên, rồi phát lại lưu lượng:
+python -m tools.replay_traffic --parallel 8 --duration 120
+python -m tools.canary_drills --rounds 3             # kịch bản thí nghiệm C -> docs/gd6/drills.md
+```
+
 ## Thí nghiệm GĐ7
 
 Script thí nghiệm **từ chối chạy khi `MOCK_LLM=true`**, trừ khi có cờ `--allow-mock`. Khi đó kết quả bị đánh
@@ -189,10 +204,12 @@ training/          huấn luyện, đánh giá theo nhóm, kiểm tra chịu nhi
 backend/live/      máy chủ live: FastAPI + WebSocket, hàng đợi 1 frame, MediaPipe ở luồng riêng, trace
 backend/observability/  GĐ5: tracing OpenTelemetry, Monitor (số liệu dashboard), cảnh báo theo quy tắc, mốc so sánh
   resources/monitoring.toml  quy tắc cảnh báo, bảng giá token
-tools/             công cụ đo GĐ4 (so khớp, cấu hình frame, FPS, đầu-cuối), GĐ5 (Phoenix, bơm lỗi, chụp dashboard)
+backend/release/   GĐ6: phiên bản stable/canary, router theo phiên, so sánh + rollback, CLI
+  resources/releases.toml    phiên bản, tỷ lệ canary, ngưỡng rollback
+tools/             công cụ đo GĐ4 (so khớp, cấu hình frame, FPS, đầu-cuối), GĐ5 (Phoenix, bơm lỗi, chụp dashboard),
+                   GĐ6 (phát lại lưu lượng, kịch bản canary)
 frontend/          giao diện React (camera -> JPEG -> WebSocket; gloss, câu, giọng nói, FPS), trang kiểm thử parity/
 experiments/       script thí nghiệm GĐ7 (chặn chạy bằng mock nếu không có --allow-mock)
-deployment/        (GĐ6)
 docs/              nguồn dữ liệu, phiếu đồng ý, kết quả thí nghiệm
 data/  models/  logs/      sinh ra khi chạy, không commit
 ```

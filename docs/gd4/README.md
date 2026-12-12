@@ -89,28 +89,40 @@ ngưỡng cũ được giữ nguyên (`live_configs_v1.*`, cột "đạt (cũ)" 
 - **Chính, mức gloss** (giữ ngưỡng cũ): cùng dự đoán ≥ 95% cửa sổ và chuỗi gloss giống hệt ≥ 9/10 video, với mọi
   gói mô hình.
 - **Keypoint:** p95 tay ≤ 1.2 × mức nền = 1.2 × 0.1339 = **0.1607**.
-- Chọn cấu hình **nhanh nhất** (p50 giải mã + MediaPipe) đạt cả hai.
+- Chọn cấu hình **nhanh nhất** (p50 giải mã + MediaPipe) đạt cả hai. *(Quy tắc chọn này đã sửa ngày 11/12/2026,
+  xem mục 4.)*
 
 ## 4. Chọn cấu hình frame (lần 2)
 
 Chạy với gói mới nhất (`…-20261207-1328`, mục 5). Mọi cấu hình chạy xen kẽ trên cùng video để thời gian đo
 trong cùng trạng thái máy. Chi tiết: [live_configs.md](live_configs.md).
 
-| cấu hình | JPEG KB | giải mã + MediaPipe p50 ms | p95 tay | cùng dự đoán LSTM · TF | chuỗi gloss LSTM · TF | đạt (mới) |
-|---|---|---|---|---|---|---|
-| 1280×720 q90 | 44 | 104.4 | 0.150 | 99% · 99% | 10/10 · 10/10 | ✅ |
-| 1280×720 q80 | 34 | 103.8 | 0.166 | 99% · 98% | 10/10 · 10/10 | ❌ keypoint |
-| **1280×720 q70** | 29 | **103.3** | 0.126 | 99% · 96% | 9/10 · 10/10 | ✅ **chọn** |
-| 640×360 (không nén, q90/80/70) | 10–16 | 99–100 | 0.167–0.189 | 98–100% · 89–97% | 10/10 · 9/10 | ❌ |
-| 480×270 (không nén, q90/80/70) | 6–10 | 97–100 | 0.178–0.223 | 98–99% · 89% | 10/10 · 9/10 | ❌ |
+**Quy tắc chọn (sửa 11/12/2026):** trong các cấu hình đạt cả hai tiêu chí, một cấu hình chỉ được coi là **nhanh hơn
+khi chênh lệch lớn hơn sai số đo**. Sai số đo = nửa khoảng tin cậy 95% của hiệu p50 (giải mã + MediaPipe), lấy mẫu lại
+theo video (bootstrap 2 000 lần; theo video vì frame trong cùng video không độc lập). Các cấu hình không chậm hơn
+cấu hình nhanh nhất quá sai số đo coi là nhanh như nhau; trong nhóm đó chọn biên an toàn gloss lớn nhất (chuỗi gloss
+giống, rồi cùng dự đoán, của gói kém nhất), rồi JPEG chất lượng cao hơn.
 
-**Theo quy tắc, chọn 1280×720 JPEG 70.** Đây là mặc định mới (`LIVE_JPEG_QUALITY=70`). Ghi chú để bạn quyết định:
-- q70 chỉ nhanh hơn q90 khoảng 1 ms/frame (giải mã 7.2 so với 7.9 ms; MediaPipe như nhau). Mức chênh này nằm trong
-  dao động đo.
-- q70 sát ngưỡng gloss hơn: LSTM đúng 9/10 chuỗi, Transformer 96% cửa sổ. q90 có biên an toàn rộng hơn (10/10, 99%).
-- p95 tay của q70 thấp hơn q80 và q90. Đây là dao động của MediaPipe, không có nghĩa nén mạnh hơn thì tốt hơn
-  (sai số TB tay: q90 0.021 < q70 0.027).
-- Muốn quay về q90 thì đặt `LIVE_JPEG_QUALITY=90` trong `.env`. Không cần sửa code.
+Lý do sửa: quy tắc cũ ("nhanh nhất") chọn q70 dù q70 chỉ nhanh hơn q90 khoảng 1 ms/frame, trong khi q70 sát ngưỡng
+gloss (LSTM 9/10 chuỗi, Transformer 96% cửa sổ) và sai "ông bà" ở 8 FPS (mục 5). Lần chọn trước theo quy tắc cũ:
+q70 (p50 103.3 ms so với q90 104.4 ms).
+
+Chạy lại với quy tắc mới ([live_configs.md](live_configs.md)):
+
+| cấu hình | JPEG KB | giải mã + MediaPipe p50 ms | p95 tay | cùng dự đoán LSTM · TF | chuỗi gloss LSTM · TF | đạt |
+|---|---|---|---|---|---|---|
+| **1280×720 q90** | 44 | 103.3 | 0.150 | 99% · 99% | 10/10 · 10/10 | ✅ **chọn** |
+| 1280×720 q80 | 34 | 102.5 | 0.166 | 99% · 98% | 10/10 · 10/10 | ❌ keypoint |
+| 1280×720 q70 | 29 | 101.2 | 0.126 | 99% · 96% | 9/10 · 10/10 | ✅ |
+| 640×360 (không nén, q90/80/70) | 10–16 | 93–96 | 0.167–0.189 | 99–100% · 89–97% | 10/10 · 9/10 | ❌ |
+| 480×270 (không nén, q90/80/70) | 6–10 | 93–95 | 0.178–0.223 | 98–99% · 89% | 10/10 · 9/10 | ❌ |
+
+q70 nhanh hơn q90 **2.08 ms** (p50), sai số đo **3.86 ms**: không coi là nhanh hơn. Hai cấu hình nhanh như nhau, q90
+có biên an toàn gloss lớn hơn (10/10 chuỗi, 99% cửa sổ với cả hai gói), nên **chọn 1280×720 JPEG 90**. Đây là mặc
+định trong code và `.env.example` (`LIVE_JPEG_QUALITY=90`).
+
+Ghi chú: p95 tay của q70 thấp hơn q80 và q90. Đây là dao động của MediaPipe, không có nghĩa nén mạnh hơn thì tốt hơn
+(sai số TB tay: q90 0.021 < q70 0.027).
 
 640×360 và 480×270 trượt cả keypoint lẫn Transformer (89% cửa sổ), mà cũng không nhanh hơn: thời gian
 MediaPipe gần như không phụ thuộc độ phân giải đầu vào (Holistic tự thu ảnh về cỡ đầu vào của model).
@@ -253,7 +265,7 @@ Thời gian từng bước (200 frame cuối, ms):
 ## 7. Còn lại
 
 - **Webcam thật chưa được test.** Bạn tự chạy theo [webcam.md](webcam.md) rồi gửi lại `python -m tools.live_report`.
-- Chọn lại q70 hay q90 nếu bạn muốn biên an toàn gloss rộng hơn (mục 4).
+- ~~Chọn lại q70 hay q90~~: đã chọn q90 (11/12/2026), quy tắc chọn đã sửa (mục 4).
 - Mô hình vẫn là bootstrap, học từ 30 video QIPEDC, chưa có người ký thật. Mọi bài ở đây đo độ bền của pipeline,
   không đo độ chính xác. Các lựa chọn ở GĐ2 vẫn **TẠM THỜI**.
 - Trạng thái máy chậm (~95 ms/frame) chưa rõ nguyên nhân. Nếu webcam thật cũng chỉ ~10 FPS, thử chế độ hiệu năng

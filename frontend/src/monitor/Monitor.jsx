@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { DASH, compact, ms, num, pct, sparkPoints, usd } from "./format.js";
+import Release from "./Release.jsx";
 
 const WINDOWS = [
   [30, "30 giây"],
@@ -97,11 +98,12 @@ export default function Monitor() {
       </header>
 
       <div className="labels">
-        <Chip k="phiên bản" v={L["visign.version"]} />
+        <Chip k="phiên bản (stable)" v={L["visign.version"]} />
+        {L["release.canary"] && <Chip k={`canary ${L["release.canary_percent"]}%`} v={L["release.canary"]} />}
         <Chip k="LLM" v={L["llm.backend"] === "mock" ? "MOCK" : L["llm.model"]} warn={L["llm.backend"] === "mock"} />
         <Chip k="xác thực" v={L["validation.level"]} />
         <Chip k="frame" v={L["frame.config.width"] ? `${L["frame.config.width"]}×${L["frame.config.height"]} q${L["frame.config.jpeg_quality"]} ≤${L["frame.config.max_fps"]} FPS` : null} />
-        <Chip k="phiên live" v={snap.session_active ? "đang chạy" : "không có"} />
+        <Chip k="phiên live" v={snap.session_active ? `${snap.sessions_active || 1} đang chạy` : "không có"} />
       </div>
 
       <div className="filters" role="group" aria-label="Cửa sổ thời gian">
@@ -115,6 +117,8 @@ export default function Monitor() {
       </div>
 
       <Alerts alerts={snap.alerts} />
+
+      <Release />
 
       <h2>Độ trễ và FPS</h2>
       <div className="tiles">

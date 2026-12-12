@@ -39,6 +39,17 @@ def _jsonable(value: Any) -> Any:
     return json.loads(text)
 
 
+_PATH_LOCKS: dict[str, threading.Lock] = {}
+_PATH_LOCKS_GUARD = threading.Lock()
+
+
+def _path_lock(path: Path) -> threading.Lock:
+    """Một khóa cho mỗi file log: nhiều logger (vd. stable và canary ở GĐ6) ghi cùng file không chen dòng."""
+    key = str(path.resolve()).lower()
+    with _PATH_LOCKS_GUARD:
+        return _PATH_LOCKS.setdefault(key, threading.Lock())
+
+
 class ValidationLogger:
     def __init__(
         self,
@@ -56,8 +67,8 @@ class ValidationLogger:
         self.counts: Counter[tuple[str, str]] = Counter()
         self._last_write: dict[tuple[str, str], float] = {}
         self._suppressed: Counter[tuple[str, str]] = Counter()
-        self._lock = threading.Lock()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = _path_lock(self.path)
 
     # ---- API ---------------------------------------------------------------
     def log_validation_error(

@@ -65,3 +65,33 @@ def test_live_report_summarizes_last_session(tmp_path) -> None:  # noqa: ANN001
     text = out.read_text(encoding="utf-8")
     assert "`new`" in text and "`old`" not in text and "MediaPipe Holistic | 30.0 | 45.0" in text
     assert "(20%)" in text and "5.0%" in text and "pause ×1" in text
+
+
+# ---- quy tắc chọn cấu hình (sửa 2026-12-11): chỉ nhanh hơn khi chênh > sai số đo ------------------------------
+def _cfg(p50: float, q: int, seq: int, agree: float = 0.99, ok: bool = True) -> dict:
+    return {"pass": ok, "total_ms": {"p50": p50}, "jpeg_quality": q, "width": 1280,
+            "glosses": [{"same_sequence": seq, "n_videos": 10, "argmax_agree": agree}]}
+
+
+def test_config_selection_ignores_differences_within_measurement_error() -> None:
+    import numpy as np
+
+    from tools.live_configs import p50_error, select
+
+    rng = np.random.default_rng(0)
+    noisy = {f"v{i}": list(100 + rng.normal(0, 8, 60) + rng.normal(0, 4)) for i in range(10)}
+    # đo riêng (nhiễu độc lập), trung bình nhanh hơn 1 ms
+    shifted = {f"v{i}": list(99 + rng.normal(0, 8, 60) + rng.normal(0, 4)) for i in range(10)}
+    configs = {"q90": _cfg(float(np.median(sum(noisy.values(), []))), 90, 10),
+               "q70": _cfg(float(np.median(sum(shifted.values(), []))), 70, 9, 0.96)}
+    err = p50_error(noisy, shifted)
+    assert 0 < 1.0 < err                                   # 1 ms nằm trong sai số đo
+    res = select(configs, {"q90": noisy, "q70": shifted})
+    assert res["fastest"] == "q70" and set(res["ties"]) == {"q90", "q70"} and res["chosen"] == "q90"
+    # chênh rõ ràng (30 ms) -> cấu hình nhanh hơn thắng dù biên gloss kém hơn
+    fast = {k: [x - 30.0 for x in v] for k, v in noisy.items()}
+    configs["q70"]["total_ms"]["p50"] = float(np.median(sum(fast.values(), [])))
+    assert select(configs, {"q90": noisy, "q70": fast})["chosen"] == "q70"
+    # cấu hình không đạt tiêu chí không bao giờ được chọn
+    configs["q70"]["pass"] = False
+    assert select(configs, {"q90": noisy, "q70": fast})["chosen"] == "q90"

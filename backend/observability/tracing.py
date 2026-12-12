@@ -2,7 +2,7 @@
 
 Cây span:
 
-    frame                       (1 trace / TRACE_FRAME_SAMPLE_EVERY frame; frame chậm luôn được trace)
+    frame                       (LẤY MẪU: 1 trace / TRACE_FRAME_SAMPLE_S giây mỗi phiên; frame chậm luôn được trace)
     ├─ frame.receive            backend nhận frame -> MediaPipe lấy ra khỏi ô chờ (độ dài 1)
     ├─ frame.decode_jpeg
     ├─ mediapipe
@@ -11,15 +11,20 @@ Cây span:
     ├─ recognize.model          mô hình nhận dạng (chỉ frame có suy luận)
     └─ ws.send                  chờ hàng gửi + gửi tin keypoints
 
-    sentence                    (mọi câu)
+    sentence                    (100%: mọi câu, mọi lần thử LLM, mọi fallback; không lấy mẫu)
     ├─ sentence.buffer          gom câu: gloss đầu tiên -> kết thúc câu
     ├─ compose                  ghép câu (single | cache | llm | fallback)
     │  ├─ llm.attempt           mỗi lần gọi LLM là một span (OpenInference kind=LLM, token, lỗi)
     │  └─ compose.fallback
     └─ ws.send                  gửi câu cho trình duyệt
 
-Mọi span mang thuộc tính chung (`set_common`): phiên bản bộ mô hình + prompt + schema, llm_backend (mock/real),
-VALIDATION_LEVEL, cấu hình JPEG/độ phân giải.
+Mọi span mang thuộc tính chung (`set_common`): llm_backend (mock/real), VALIDATION_LEVEL, cấu hình JPEG/độ phân giải.
+Nhãn phiên bản (GĐ6: stable/canary, bộ mô hình + prompt + schema) gắn ở span gốc của phiên/câu/frame và được span con
+thừa hưởng (`INHERITED_PREFIXES`), vì nhiều phiên bản chạy cùng lúc trong một tiến trình.
+
+Lấy mẫu: chỉ span frame được lấy mẫu (ở ứng dụng, `FrameSampler`). Sampler của OpenTelemetry cố định ALWAYS_ON
+(không đọc biến môi trường OTEL_TRACES_SAMPLER), hàng đợi xuất lớn (`EXPORT_QUEUE`), nên span câu/LLM/fallback
+luôn được ghi 100%.
 
 An toàn dữ liệu: mọi thuộc tính đi qua `sanitize()`:
 - bỏ bytes / mảng numpy / dãy số dài (> MAX_NUMERIC_SEQ phần tử: hình dạng của keypoint) / dict lồng nhau;
@@ -53,6 +58,8 @@ EPOCH_OFFSET_NS = time.time_ns() - time.perf_counter_ns()
 MAX_STR = 4000
 MAX_NUMERIC_SEQ = 32        # keypoint 1 khối tay = 21x3 = 63 số; giới hạn này chặn mọi khối keypoint
 MAX_STR_SEQ = 32
+EXPORT_QUEUE = 16384        # hàng đợi BatchSpanProcessor (mặc định 2048 có thể làm rơi span khi nhiều phiên)
+INHERITED_PREFIXES = ("visign.version", "release.")   # span con chép các thuộc tính này từ span cha
 FORBIDDEN_LEAVES = frozenset({
     "frame", "frames_data", "image", "img", "jpeg", "jpg", "pixels", "data", "bytes", "raw", "raw_frame",
     "keypoints", "landmarks", "pose", "face", "left_hand", "right_hand", "hands", "features",
@@ -189,14 +196,13 @@ class Telemetry:
     exporters: list[Any] = field(default_factory=list)     # SpanExporter thêm (test dùng InMemorySpanExporter)
     enabled: bool = True
     otlp: bool = False                                     # gửi OTLP tới Phoenix (settings.otel_endpoint)
-    sample_every: int = 15
+    sample_s: float = 1.0                                  # 1 trace frame / sample_s giây mỗi phiên (0 = không)
     slow_frame_ms: float = 1500.0
     capture_text: bool = True
 
     def __post_init__(self) -> None:
         self.secrets: list[str] = self.settings.secrets if self.settings else []
         self.common: dict[str, Any] = {}
-        self._frames_seen = 0
         self._lock = threading.Lock()
         self._provider: Any = None
         self._tracer: Any = None
@@ -213,7 +219,10 @@ class Telemetry:
             self.enabled = False
             return
         project = self.settings.otel_project if self.settings else "visign-live"
-        self._provider = TracerProvider(resource=Resource.create({
+        from opentelemetry.sdk.trace.sampling import ALWAYS_ON
+
+        # sampler cố định: không để OTEL_TRACES_SAMPLER (biến môi trường) làm mất span câu/LLM
+        self._provider = TracerProvider(sampler=ALWAYS_ON, resource=Resource.create({
             "service.name": "visign-live", "openinference.project.name": project}))
         self._provider.add_span_processor(_CommonAttributes(self))
         for exp in self.exporters:
@@ -225,13 +234,14 @@ class Telemetry:
             for name in ("opentelemetry.exporter.otlp.proto.http.trace_exporter", "opentelemetry.sdk.trace.export"):
                 logging.getLogger(name).setLevel(logging.CRITICAL)
             self._provider.add_span_processor(BatchSpanProcessor(
-                OTLPSpanExporter(endpoint=self.settings.otel_endpoint, timeout=2), export_timeout_millis=2000))
+                OTLPSpanExporter(endpoint=self.settings.otel_endpoint, timeout=2), export_timeout_millis=2000,
+                max_queue_size=EXPORT_QUEUE))
         self._tracer = self._provider.get_tracer("visign")
 
     @classmethod
     def from_settings(cls, s: Settings) -> "Telemetry":
         return cls(settings=s, enabled=s.tracing_enabled, otlp=s.tracing_enabled,
-                   sample_every=s.trace_frame_sample_every, capture_text=s.trace_capture_text)
+                   sample_s=s.trace_frame_sample_s, capture_text=s.trace_capture_text)
 
     # ---- thuộc tính chung ---------------------------------------------------------------------------
     def set_common(self, attrs: Mapping[str, Any]) -> None:
@@ -284,14 +294,9 @@ class Telemetry:
         h.end(max(end_perf, start_perf))
 
     # ---- trace của một frame (dựng lại từ FrameTimeline sau khi gửi xong) ------------------------------
-    def should_trace_frame(self, tl: FrameTimeline) -> bool:
-        if not self.enabled:
-            return False
-        with self._lock:
-            self._frames_seen += 1
-            n = self._frames_seen
-        sampled = self.sample_every > 0 and n % self.sample_every == 1 % self.sample_every
-        return sampled or tl.total_ms > self.slow_frame_ms
+    def frame_sampler(self) -> "FrameSampler":
+        """Bộ lấy mẫu frame cho MỘT phiên (mỗi phiên tối đa 1 trace frame / sample_s giây + frame chậm)."""
+        return FrameSampler(self.sample_s if self.enabled else 0.0, self.slow_frame_ms, enabled=self.enabled)
 
     def frame_trace(self, tl: FrameTimeline, attrs: Mapping[str, Any] | None = None) -> None:
         if not self.enabled:
@@ -343,6 +348,28 @@ class Telemetry:
             self._provider.shutdown()
 
 
+class FrameSampler:
+    """Lấy mẫu span frame theo thời gian (theo mốc nhận frame), riêng cho từng phiên."""
+
+    def __init__(self, interval_s: float, slow_ms: float = 1500.0, enabled: bool = True) -> None:
+        self.interval_s, self.slow_ms, self.enabled = interval_s, slow_ms, enabled
+        self._last: float | None = None
+        self._lock = threading.Lock()
+
+    def take(self, tl: FrameTimeline) -> bool:
+        if not self.enabled:
+            return False
+        if tl.total_ms > self.slow_ms:
+            return True
+        if self.interval_s <= 0:
+            return False
+        with self._lock:
+            if self._last is None or tl.recv - self._last >= self.interval_s:
+                self._last = tl.recv
+                return True
+        return False
+
+
 class _CommonAttributes:
     """SpanProcessor: gắn thuộc tính chung (phiên bản, llm_backend, VALIDATION_LEVEL, cấu hình frame) vào MỌI span."""
 
@@ -352,6 +379,14 @@ class _CommonAttributes:
     def on_start(self, span: Any, parent_context: Any = None) -> None:
         if self.tel.common:
             span.set_attributes(self.tel.common)
+        from opentelemetry import trace
+
+        # parent_context=None: cha là span hiện tại của luồng (start_as_current_span lồng nhau)
+        parent = trace.get_current_span(parent_context)
+        attrs = getattr(parent, "attributes", None)        # span SDK còn mở: đọc được thuộc tính
+        if attrs:
+            own = span.attributes or {}
+            span.set_attributes({k: v for k, v in attrs.items() if k.startswith(INHERITED_PREFIXES) and k not in own})
 
     def on_end(self, span: Any) -> None: ...
     def shutdown(self) -> None: ...

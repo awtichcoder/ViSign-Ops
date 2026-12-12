@@ -196,6 +196,27 @@ class SignTranslation(BaseModel):
                                       {"h": hits})
 
 
+# GĐ6: schema có phiên bản; mỗi phiên bản release chọn một schema trong backend/resources/releases.toml.
+# Phiên bản thử nghiệm (ví dụ schema lỗi cho kịch bản canary) đăng ký bằng register_schema ở công cụ chạy kịch bản.
+SCHEMAS: dict[str, type[SignTranslation]] = {SCHEMA_VERSION: SignTranslation}
+
+
+def register_schema(version: str, cls: type[SignTranslation]) -> type[SignTranslation]:
+    if not (isinstance(cls, type) and issubclass(cls, SignTranslation)):
+        raise TypeError("schema phải kế thừa SignTranslation (phần sau pipeline dùng các trường của nó)")
+    if SCHEMAS.get(version, cls) is not cls:
+        raise ValueError(f"schema {version} đã có")
+    SCHEMAS[version] = cls
+    return cls
+
+
+def get_schema(version: str) -> type[SignTranslation]:
+    try:
+        return SCHEMAS[version]
+    except KeyError:
+        raise KeyError(f"không có schema phiên bản '{version}' (có: {sorted(SCHEMAS)})") from None
+
+
 # Lỗi cấp mô hình (model_validator) không có loc -> gán trường để log "trường bị lỗi" có nghĩa
 _ROOT_ERROR_FIELD = {
     "uncertain_not_subset": "uncertain_glosses",

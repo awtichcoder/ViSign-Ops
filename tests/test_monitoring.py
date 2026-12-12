@@ -48,8 +48,7 @@ def make_monitor(tmp_path: Path, clock: Clock, **rule_overrides: dict[str, Any])
     return Monitor(cfg, alert_log=tmp_path / "alerts.jsonl", state_path=tmp_path / "daily.json", clock=clock)
 
 
-def tl(total_ms: float = 50.0, mp_ms: float = 20.0, valid: bool = True) -> FrameTimeline:
-    t0 = 100.0
+def tl(total_ms: float = 50.0, mp_ms: float = 20.0, valid: bool = True, t0: float = 100.0) -> FrameTimeline:
     mp_start = t0 + 0.002
     return FrameTimeline(ts_ms=0, recv=t0, take=t0 + 0.001, decoded=mp_start, mp_done=mp_start + mp_ms / 1000,
                          validate=(mp_start + mp_ms / 1000, mp_start + mp_ms / 1000 + 0.0005), valid=valid,
@@ -388,13 +387,13 @@ class LeakyBackend(MockBackend):
         return super().complete(messages, max_tokens=max_tokens, temperature=temperature, json_mode=json_mode)
 
 
-def run_live(tmp_path: Path, backend: MockBackend, frames: int = 40, sample_every: int = 1
+def run_live(tmp_path: Path, backend: MockBackend, frames: int = 40, sample_s: float = 1e-9
              ) -> tuple[list[Any], dict[str, Any], list[bytes]]:
     s = live_settings(tmp_path).model_copy(update={
         "openai_api_key": __import__("pydantic").SecretStr(SECRET),
         "llm_extra_headers": {"X-Actor": __import__("pydantic").SecretStr(HEADER_SECRET)}})
     exp = InMemorySpanExporter()
-    tel = Telemetry(settings=s, exporters=[exp], sample_every=sample_every)
+    tel = Telemetry(settings=s, exporters=[exp], sample_s=sample_s)
     comp = SentenceComposer(LLMClient(backend, s), s, cache=TranslationCache(8),
                             logger=ValidationLogger(tmp_path / "logs" / "compose.jsonl", "compose"))
     mon = make_monitor(tmp_path, Clock())
@@ -460,7 +459,7 @@ def test_trace_tree_and_common_attributes(tmp_path: Path) -> None:
         a = sp.attributes or {}
         assert a["visign.version"] == "fake-v1+prompt-v1+schema-v1" and a["visign.version.schema"] == "v1"
         assert a["llm.backend"] == "mock" and a["validation.level"] == "format+semantic"
-        assert a["frame.config.jpeg_quality"] == 70 and a["frame.config.width"] == 1280
+        assert a["frame.config.jpeg_quality"] == 90 and a["frame.config.width"] == 1280
     assert all(sp.parent is None or sp.parent.span_id in by_id for sp in spans)
     # dashboard nhận số liệu từ cùng phiên
     assert snap["frames"]["received"] == 40 and snap["latency"]["frame_e2e_ms"]["n"] > 0
@@ -495,7 +494,7 @@ def test_capture_text_off_removes_gloss_and_llm_text(tmp_path: Path) -> None:
 def test_tracing_disabled_is_noop(tmp_path: Path) -> None:
     tel = Telemetry(enabled=False)
     res = composer(tmp_path, ["bad_json", "ok"], telemetry=tel).compose(GLOSSES)
-    assert res.source == "llm" and not tel.should_trace_frame(tl())
+    assert res.source == "llm" and not tel.frame_sampler().take(tl())
     with tel.span("x") as sp:
         sp.set({"a": 1})
 
@@ -561,3 +560,50 @@ def test_alert_does_not_flap_when_value_oscillates_around_threshold(tmp_path: Pa
         clk.t += 1.0
     assert m.engine.fired["mediapipe_slow"] == 1
     assert [r["state"] for r in log_lines(tmp_path) if r["rule"] == "mediapipe_slow"] == ["firing"]
+
+
+# ---- GĐ5 bổ sung: span LLM 100%, chỉ span frame lấy mẫu 1/giây -------------------------------------------------
+def test_every_llm_attempt_retry_and_fallback_is_traced(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Không lấy mẫu span LLM: kể cả khi môi trường đặt OTEL_TRACES_SAMPLER=always_off, mọi lần thử/fallback có span."""
+    monkeypatch.setenv("OTEL_TRACES_SAMPLER", "always_off")
+    exp = InMemorySpanExporter()
+    tel = Telemetry(settings=Settings(_env_file=None), exporters=[exp], sample_s=1.0)  # type: ignore[call-arg]
+    faults = ["bad_json", "ok", "api_error", "reinterpret", "missing_field", "ok", "bad_json", "bad_json",
+              "bad_json", "bad_json", "ok"]
+    c = composer(tmp_path, faults, telemetry=tel)
+    results = []
+    for i in range(60):
+        with tel.use(tel.start_root("sentence", attrs={"session.id": f"s{i % 3}"})):
+            results.append(c.compose(GLOSSES))
+    spans = list(exp.get_finished_spans())
+    attempts = sum(len(r.calls) + sum(1 for _, typ, _, _ in r.errors if typ.startswith("llm_")) for r in results)
+    retries = sum(r.retries for r in results)
+    fallbacks = sum(r.source == "fallback" for r in results)
+    assert attempts > 60 and retries > 0 and fallbacks > 0          # kịch bản có đủ retry và fallback
+    assert sum(sp.name == "llm.attempt" for sp in spans) == attempts
+    assert sum(sp.name == "llm.attempt" and sp.attributes["llm.attempt"] > 1 for sp in spans) == retries
+    assert sum(sp.name == "compose.fallback" for sp in spans) == fallbacks
+    assert sum(sp.name == "compose" for sp in spans) == 60
+
+
+def test_only_frame_spans_are_sampled_once_per_second_per_session() -> None:
+    tel = Telemetry(settings=Settings(_env_file=None), exporters=[InMemorySpanExporter()], sample_s=1.0)  # type: ignore[call-arg]
+    a, b = tel.frame_sampler(), tel.frame_sampler()            # hai phiên: lấy mẫu độc lập
+
+    def frame(t: float, total_ms: float = 40.0) -> FrameTimeline:
+        return tl(total_ms=total_ms, t0=t)
+
+    times = [i / 15 for i in range(15 * 5)]                    # 15 FPS trong 5 s
+    assert sum(a.take(frame(t)) for t in times) == 5           # 1 frame / giây
+    assert sum(b.take(frame(t)) for t in times) == 5
+    assert a.take(frame(5.01, total_ms=1600))                  # frame chậm hơn 1,5 s luôn được trace
+    assert not Telemetry(enabled=False).frame_sampler().take(frame(0.0))
+
+
+def test_live_session_samples_frames_but_traces_every_sentence(tmp_path: Path) -> None:
+    spans, snap, _ = run_live(tmp_path, MockBackend(faults=["bad_json", "ok"]), frames=40, sample_s=1.0)
+    frames = [sp for sp in spans if sp.name == "frame" and sp.parent is None]
+    assert snap["frames"]["received"] == 40
+    assert 1 <= len(frames) <= 2                                # 40 frame trong ~0,2 s -> 1 trace (lấy mẫu)
+    assert [sp.name for sp in spans].count("sentence") == 1
+    assert [sp.name for sp in spans].count("llm.attempt") == 2  # lần 1 lỗi + retry: cả hai có span

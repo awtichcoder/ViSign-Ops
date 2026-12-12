@@ -59,6 +59,8 @@ export default function App() {
   const speakRef = useRef(speakOn);
   speakRef.current = speakOn;
 
+  const [release, setRelease] = useState(null);     // GĐ6: phiên bản router gán cho phiên này
+
   useEffect(() => {
     fetch("/api/config")
       .then((r) => r.json())
@@ -77,6 +79,7 @@ export default function App() {
       senderRef.current?.recordE2E(m.ts);
       setKeypoints(m);
     }
+    else if (m.type === "hello") setRelease(m.release ? { name: m.release, version: m.version } : null);
     else if (m.type === "gloss") setPending((p) => [...p, m]);
     else if (m.type === "sentence") {
       setPending([]);
@@ -248,7 +251,11 @@ export default function App() {
         <Stat label="Frame bỏ (backend)" value={s.frames_dropped} />
         <Stat label="Frame bỏ (trình duyệt)" value={c.skipped} />
         <Stat label="Keypoint bị loại" value={s.keypoint_total ? `${Math.round((100 * s.keypoint_rejected) / s.keypoint_total)}%` : "–"} />
-        {config && <Stat label="Mô hình" value={config.model} />}
+        {release ? (
+          <Stat label={release.name === "canary" ? "Phiên bản (CANARY)" : "Phiên bản"} value={release.version} />
+        ) : (
+          config && <Stat label="Mô hình" value={config.model} />
+        )}
       </footer>
       <details className="stages">
         <summary>Thời gian từng bước (ms, p50 / p95)</summary>

@@ -18,7 +18,7 @@ import numpy as np
 class FrameConfig:
     width: int = 1280
     height: int = 720
-    jpeg_quality: int | None = 70      # None = không nén (chỉ dùng khi đo)
+    jpeg_quality: int | None = 90      # None = không nén (chỉ dùng khi đo)
     max_fps: float = 15.0              # trình duyệt gửi tối đa ngần này frame/giây
 
     @property

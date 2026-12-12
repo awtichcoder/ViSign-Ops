@@ -164,7 +164,9 @@ class FakePredictor:
 def live_settings(tmp_path: Path) -> Settings:
     return Settings(_env_file=None, mock_llm=True, live_trace_path=tmp_path / "logs" / "live_trace.jsonl",  # type: ignore[call-arg]
                     live_keypoint_log_path=tmp_path / "logs" / "kp.jsonl",
-                    compose_log_path=tmp_path / "logs" / "compose.jsonl")
+                    compose_log_path=tmp_path / "logs" / "compose.jsonl",
+                    release_state_path=tmp_path / "logs" / "release_state.json",
+                    rollback_log_path=tmp_path / "logs" / "rollbacks.jsonl")
 
 
 def mock_composer(s: Settings, tmp_path: Path) -> SentenceComposer:

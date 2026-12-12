@@ -1,0 +1,1539 @@
+{
+ "meta": {
+  "rounds": 3,
+  "date": "2026-12-12",
+  "clips": 30,
+  "fps": 15.0,
+  "jpeg": 90,
+  "rollback": {
+   "auto": true,
+   "check_interval_s": 1.0,
+   "window_s": 900.0,
+   "min_sessions": 3,
+   "min_llm_sentences": 20,
+   "min_frames": 300,
+   "min_sentences_latency": 20,
+   "first_pass_drop_pp": 10.0,
+   "latency_p95_ratio": 1.3,
+   "latency_min_abs_ms": 20.0,
+   "latency_confidence": 0.95,
+   "error_rate_ratio": 2.0,
+   "error_rate_floor": 0.02
+  },
+  "p_no_example": 0.4,
+  "delay_ms": 80.0,
+  "weak_bundle": "lstm-voc4-bootstrap-drill-1ep",
+  "parallel": 8,
+  "canary_percent": 10.0
+ },
+ "runs": [
+  {
+   "scenario": "aa",
+   "round": 1,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1"
+   },
+   "rolled_back": false,
+   "seconds_to_rollback": null,
+   "reason": null,
+   "violated": [],
+   "canary_sessions_affected": 16,
+   "sessions_total": 100,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 0,
+   "metrics_at_rollback": null,
+   "metrics_end": {
+    "stable": {
+     "sessions": 84,
+     "sessions_active": 0,
+     "frames": 33568,
+     "frame_p50_ms": 25.823150004725903,
+     "frame_p95_ms": 129.7958549956092,
+     "sentences": 422,
+     "llm_sentences": 236,
+     "first_pass_n": 236,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 18.287304992554706,
+     "glosses": 658,
+     "glosses_per_session": 7.833333333333333,
+     "gloss_confidence_mean": 0.8680236731347342
+    },
+    "canary": {
+     "sessions": 16,
+     "sessions_active": 0,
+     "frames": 6424,
+     "frame_p50_ms": 28.288700006669387,
+     "frame_p95_ms": 121.63301999244122,
+     "sentences": 83,
+     "llm_sentences": 43,
+     "first_pass_n": 43,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 33.87803000514381,
+     "glosses": 126,
+     "glosses_per_session": 7.875,
+     "gloss_confidence_mean": 0.8712049251984036
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 84,
+     "sentences": 422,
+     "glosses": 658,
+     "expected": 672,
+     "gloss_recall": 0.978,
+     "gloss_precision": 0.998
+    },
+    "canary": {
+     "sessions": 16,
+     "sentences": 83,
+     "glosses": 126,
+     "expected": 128,
+     "gloss_recall": 0.984,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 388.4,
+   "title": "A/A: canary giống hệt stable"
+  },
+  {
+   "scenario": "aa",
+   "round": 2,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1"
+   },
+   "rolled_back": false,
+   "seconds_to_rollback": null,
+   "reason": null,
+   "violated": [],
+   "canary_sessions_affected": 9,
+   "sessions_total": 96,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 0,
+   "metrics_at_rollback": null,
+   "metrics_end": {
+    "stable": {
+     "sessions": 87,
+     "sessions_active": 0,
+     "frames": 34563,
+     "frame_p50_ms": 34.66619999380782,
+     "frame_p95_ms": 154.96642998768962,
+     "sentences": 464,
+     "llm_sentences": 218,
+     "first_pass_n": 218,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 26.085325010353596,
+     "glosses": 682,
+     "glosses_per_session": 7.839080459770115,
+     "gloss_confidence_mean": 0.8686561607632819
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 0,
+     "frames": 3494,
+     "frame_p50_ms": 35.25734999857377,
+     "frame_p95_ms": 151.79937499633508,
+     "sentences": 42,
+     "llm_sentences": 30,
+     "first_pass_n": 30,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 16.210989993123754,
+     "glosses": 72,
+     "glosses_per_session": 8.0,
+     "gloss_confidence_mean": 0.8724757391545508
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 87,
+     "sentences": 464,
+     "glosses": 682,
+     "expected": 696,
+     "gloss_recall": 0.98,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 9,
+     "sentences": 42,
+     "glosses": 72,
+     "expected": 72,
+     "gloss_recall": 1.0,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 385.8,
+   "title": "A/A: canary giống hệt stable"
+  },
+  {
+   "scenario": "aa",
+   "round": 3,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1"
+   },
+   "rolled_back": false,
+   "seconds_to_rollback": null,
+   "reason": null,
+   "violated": [],
+   "canary_sessions_affected": 10,
+   "sessions_total": 94,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 0,
+   "metrics_at_rollback": null,
+   "metrics_end": {
+    "stable": {
+     "sessions": 84,
+     "sessions_active": 0,
+     "frames": 33094,
+     "frame_p50_ms": 34.9158499884652,
+     "frame_p95_ms": 167.0502749882871,
+     "sentences": 454,
+     "llm_sentences": 201,
+     "first_pass_n": 201,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 25.754254996718274,
+     "glosses": 655,
+     "glosses_per_session": 7.7976190476190474,
+     "gloss_confidence_mean": 0.8685137621774018
+    },
+    "canary": {
+     "sessions": 10,
+     "sessions_active": 0,
+     "frames": 4155,
+     "frame_p50_ms": 32.38309998414479,
+     "frame_p95_ms": 148.72580999508494,
+     "sentences": 56,
+     "llm_sentences": 23,
+     "first_pass_n": 23,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 24.18150001903996,
+     "glosses": 79,
+     "glosses_per_session": 7.9,
+     "gloss_confidence_mean": 0.8599169254302979
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 84,
+     "sentences": 454,
+     "glosses": 655,
+     "expected": 672,
+     "gloss_recall": 0.975,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 10,
+     "sentences": 56,
+     "glosses": 79,
+     "expected": 80,
+     "gloss_recall": 0.988,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 388.9,
+   "title": "A/A: canary giống hệt stable"
+  },
+  {
+   "scenario": "weak_model",
+   "round": 1,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc4-bootstrap-drill-1ep+prompt-v1+schema-v1"
+   },
+   "rolled_back": false,
+   "seconds_to_rollback": null,
+   "reason": null,
+   "violated": [],
+   "canary_sessions_affected": 4,
+   "sessions_total": 120,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 0,
+   "metrics_at_rollback": null,
+   "metrics_end": {
+    "stable": {
+     "sessions": 116,
+     "sessions_active": 0,
+     "frames": 46350,
+     "frame_p50_ms": 28.207249997649342,
+     "frame_p95_ms": 161.65125498373504,
+     "sentences": 618,
+     "llm_sentences": 287,
+     "first_pass_n": 287,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 24.720530015474623,
+     "glosses": 910,
+     "glosses_per_session": 7.844827586206897,
+     "gloss_confidence_mean": 0.869855561197459
+    },
+    "canary": {
+     "sessions": 4,
+     "sessions_active": 0,
+     "frames": 1592,
+     "frame_p50_ms": 38.29310000583064,
+     "frame_p95_ms": 196.76091498986284,
+     "sentences": 4,
+     "llm_sentences": 0,
+     "first_pass_n": 0,
+     "first_pass_rate": null,
+     "error_rate": null,
+     "errors": 0,
+     "retries_per_llm_sentence": null,
+     "sentence_p95_ms": 25.979094998911012,
+     "glosses": 4,
+     "glosses_per_session": 1.0,
+     "gloss_confidence_mean": 0.8889010101556778
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 116,
+     "sentences": 618,
+     "glosses": 910,
+     "expected": 928,
+     "gloss_recall": 0.977,
+     "gloss_precision": 0.997
+    },
+    "canary": {
+     "sessions": 4,
+     "sentences": 4,
+     "glosses": 4,
+     "expected": 32,
+     "gloss_recall": 0.125,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 500.7,
+   "title": "(a) gói mô hình train 1 epoch"
+  },
+  {
+   "scenario": "weak_model",
+   "round": 2,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc4-bootstrap-drill-1ep+prompt-v1+schema-v1"
+   },
+   "rolled_back": false,
+   "seconds_to_rollback": null,
+   "reason": null,
+   "violated": [],
+   "canary_sessions_affected": 9,
+   "sessions_total": 107,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 0,
+   "metrics_at_rollback": null,
+   "metrics_end": {
+    "stable": {
+     "sessions": 98,
+     "sessions_active": 0,
+     "frames": 38260,
+     "frame_p50_ms": 40.829249992384575,
+     "frame_p95_ms": 250.83061497862215,
+     "sentences": 546,
+     "llm_sentences": 229,
+     "first_pass_n": 229,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 32.089224994706456,
+     "glosses": 776,
+     "glosses_per_session": 7.918367346938775,
+     "gloss_confidence_mean": 0.8700079299586335
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 0,
+     "frames": 3619,
+     "frame_p50_ms": 39.50710000935942,
+     "frame_p95_ms": 191.85468000359833,
+     "sentences": 5,
+     "llm_sentences": 0,
+     "first_pass_n": 0,
+     "first_pass_rate": null,
+     "error_rate": null,
+     "errors": 0,
+     "retries_per_llm_sentence": null,
+     "sentence_p95_ms": 3.413300006650388,
+     "glosses": 5,
+     "glosses_per_session": 0.5555555555555556,
+     "gloss_confidence_mean": 0.8590059995651245
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 98,
+     "sentences": 545,
+     "glosses": 776,
+     "expected": 784,
+     "gloss_recall": 0.989,
+     "gloss_precision": 0.999
+    },
+    "canary": {
+     "sessions": 9,
+     "sentences": 5,
+     "glosses": 5,
+     "expected": 72,
+     "gloss_recall": 0.069,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 506.8,
+   "title": "(a) gói mô hình train 1 epoch"
+  },
+  {
+   "scenario": "weak_model",
+   "round": 3,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc4-bootstrap-drill-1ep+prompt-v1+schema-v1"
+   },
+   "rolled_back": false,
+   "seconds_to_rollback": null,
+   "reason": null,
+   "violated": [],
+   "canary_sessions_affected": 16,
+   "sessions_total": 120,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 0,
+   "metrics_at_rollback": null,
+   "metrics_end": {
+    "stable": {
+     "sessions": 104,
+     "sessions_active": 0,
+     "frames": 41778,
+     "frame_p50_ms": 27.25184999871999,
+     "frame_p95_ms": 166.7927150017932,
+     "sentences": 571,
+     "llm_sentences": 237,
+     "first_pass_n": 237,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 24.996450010803528,
+     "glosses": 808,
+     "glosses_per_session": 7.769230769230769,
+     "gloss_confidence_mean": 0.8684820828977788
+    },
+    "canary": {
+     "sessions": 16,
+     "sessions_active": 0,
+     "frames": 6273,
+     "frame_p50_ms": 32.516100007342175,
+     "frame_p95_ms": 178.07754001696574,
+     "sentences": 12,
+     "llm_sentences": 0,
+     "first_pass_n": 0,
+     "first_pass_rate": null,
+     "error_rate": null,
+     "errors": 0,
+     "retries_per_llm_sentence": null,
+     "sentence_p95_ms": 25.49894999538082,
+     "glosses": 12,
+     "glosses_per_session": 0.75,
+     "gloss_confidence_mean": 0.901139477888743
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 104,
+     "sentences": 571,
+     "glosses": 808,
+     "expected": 832,
+     "gloss_recall": 0.97,
+     "gloss_precision": 0.999
+    },
+    "canary": {
+     "sessions": 16,
+     "sentences": 12,
+     "glosses": 12,
+     "expected": 128,
+     "gloss_recall": 0.094,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 507.1,
+   "title": "(a) gói mô hình train 1 epoch"
+  },
+  {
+   "scenario": "prompt_noex",
+   "round": 1,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1-noex+schema-v1"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 150.0,
+   "reason": "first_pass: canary 0.500 so với stable 1.000 (giới hạn 0.900)",
+   "violated": [
+    "first_pass"
+   ],
+   "canary_sessions_affected": 9,
+   "sessions_total": 48,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 2,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 37,
+     "sessions_active": 6,
+     "frames": 13432,
+     "frame_p50_ms": 29.586799995740876,
+     "frame_p95_ms": 117.14750000101044,
+     "sentences": 160,
+     "llm_sentences": 89,
+     "first_pass_n": 89,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 15.245449991198255,
+     "glosses": 256,
+     "glosses_per_session": 6.918918918918919,
+     "gloss_confidence_mean": 0.8648305064998567
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 2,
+     "frames": 3367,
+     "frame_p50_ms": 35.39110001293011,
+     "frame_p95_ms": 137.94068999413867,
+     "sentences": 44,
+     "llm_sentences": 20,
+     "first_pass_n": 20,
+     "first_pass_rate": 0.5,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.5,
+     "sentence_p95_ms": 17.34344001451973,
+     "glosses": 65,
+     "glosses_per_session": 7.222222222222222,
+     "gloss_confidence_mean": 0.8654778718948364
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 39,
+     "sessions_active": 0,
+     "frames": 15961,
+     "frame_p50_ms": 32.504199974937364,
+     "frame_p95_ms": 129.69729999895208,
+     "sentences": 195,
+     "llm_sentences": 105,
+     "first_pass_n": 105,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 17.793349997373287,
+     "glosses": 300,
+     "glosses_per_session": 7.6923076923076925,
+     "gloss_confidence_mean": 0.8649146231015523
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 0,
+     "frames": 3673,
+     "frame_p50_ms": 37.45020000496879,
+     "frame_p95_ms": 143.99903998710212,
+     "sentences": 50,
+     "llm_sentences": 22,
+     "first_pass_n": 22,
+     "first_pass_rate": 0.5454545454545454,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.45454545454545453,
+     "sentence_p95_ms": 23.923374996229523,
+     "glosses": 72,
+     "glosses_per_session": 8.0,
+     "gloss_confidence_mean": 0.8668082174327638
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 39,
+     "sentences": 195,
+     "glosses": 300,
+     "expected": 312,
+     "gloss_recall": 0.962,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 9,
+     "sentences": 50,
+     "glosses": 72,
+     "expected": 72,
+     "gloss_recall": 1.0,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 183.5,
+   "title": "(b) prompt bỏ ví dụ (giả định: 40% lần thử đầu sai)"
+  },
+  {
+   "scenario": "prompt_noex",
+   "round": 2,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1-noex+schema-v1"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 144.9,
+   "reason": "first_pass: canary 0.650 so với stable 1.000 (giới hạn 0.900)",
+   "violated": [
+    "first_pass"
+   ],
+   "canary_sessions_affected": 7,
+   "sessions_total": 48,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 6,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 35,
+     "sessions_active": 7,
+     "frames": 13334,
+     "frame_p50_ms": 30.083099991315976,
+     "frame_p95_ms": 117.46834000223315,
+     "sentences": 173,
+     "llm_sentences": 84,
+     "first_pass_n": 84,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 17.04061999917031,
+     "glosses": 261,
+     "glosses_per_session": 7.457142857142857,
+     "gloss_confidence_mean": 0.8649404478255817
+    },
+    "canary": {
+     "sessions": 7,
+     "sessions_active": 0,
+     "frames": 2859,
+     "frame_p50_ms": 29.464299994288012,
+     "frame_p95_ms": 113.23136001010424,
+     "sentences": 36,
+     "llm_sentences": 20,
+     "first_pass_n": 20,
+     "first_pass_rate": 0.65,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.35,
+     "sentence_p95_ms": 21.658424993802328,
+     "glosses": 56,
+     "glosses_per_session": 8.0,
+     "gloss_confidence_mean": 0.8615646298442569
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 41,
+     "sessions_active": 0,
+     "frames": 16485,
+     "frame_p50_ms": 34.12609998486005,
+     "frame_p95_ms": 133.06792000075802,
+     "sentences": 218,
+     "llm_sentences": 104,
+     "first_pass_n": 104,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 17.752375006966748,
+     "glosses": 322,
+     "glosses_per_session": 7.853658536585366,
+     "gloss_confidence_mean": 0.8645433643774957
+    },
+    "canary": {
+     "sessions": 7,
+     "sessions_active": 0,
+     "frames": 2859,
+     "frame_p50_ms": 29.464299994288012,
+     "frame_p95_ms": 113.23136001010424,
+     "sentences": 36,
+     "llm_sentences": 20,
+     "first_pass_n": 20,
+     "first_pass_rate": 0.65,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.35,
+     "sentence_p95_ms": 21.658424993802328,
+     "glosses": 56,
+     "glosses_per_session": 8.0,
+     "gloss_confidence_mean": 0.8615646298442569
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 41,
+     "sentences": 218,
+     "glosses": 322,
+     "expected": 328,
+     "gloss_recall": 0.982,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 7,
+     "sentences": 36,
+     "glosses": 56,
+     "expected": 56,
+     "gloss_recall": 1.0,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 181.9,
+   "title": "(b) prompt bỏ ví dụ (giả định: 40% lần thử đầu sai)"
+  },
+  {
+   "scenario": "prompt_noex",
+   "round": 3,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1-noex+schema-v1"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 191.3,
+   "reason": "first_pass: canary 0.600 so với stable 1.000 (giới hạn 0.900)",
+   "violated": [
+    "first_pass"
+   ],
+   "canary_sessions_affected": 9,
+   "sessions_total": 64,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 8,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 47,
+     "sessions_active": 6,
+     "frames": 18025,
+     "frame_p50_ms": 23.49959997809492,
+     "frame_p95_ms": 117.88683999911879,
+     "sentences": 236,
+     "llm_sentences": 92,
+     "first_pass_n": 92,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 19.650275018648244,
+     "glosses": 333,
+     "glosses_per_session": 7.085106382978723,
+     "gloss_confidence_mean": 0.8651243055367971
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 2,
+     "frames": 3139,
+     "frame_p50_ms": 27.093199983937666,
+     "frame_p95_ms": 139.59430999238973,
+     "sentences": 40,
+     "llm_sentences": 20,
+     "first_pass_n": 20,
+     "first_pass_rate": 0.6,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.4,
+     "sentence_p95_ms": 25.35522000689523,
+     "glosses": 61,
+     "glosses_per_session": 6.777777777777778,
+     "gloss_confidence_mean": 0.8648991193927702
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 55,
+     "sessions_active": 0,
+     "frames": 22387,
+     "frame_p50_ms": 25.76970000518486,
+     "frame_p95_ms": 138.14544000488243,
+     "sentences": 296,
+     "llm_sentences": 118,
+     "first_pass_n": 118,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 20.44607500283746,
+     "glosses": 414,
+     "glosses_per_session": 7.527272727272727,
+     "gloss_confidence_mean": 0.8659882626815695
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 0,
+     "frames": 3588,
+     "frame_p50_ms": 27.008499993826263,
+     "frame_p95_ms": 146.02822500455613,
+     "sentences": 46,
+     "llm_sentences": 23,
+     "first_pass_n": 23,
+     "first_pass_rate": 0.6086956521739131,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.391304347826087,
+     "sentence_p95_ms": 24.481000007654075,
+     "glosses": 70,
+     "glosses_per_session": 7.777777777777778,
+     "gloss_confidence_mean": 0.8632794018302645
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 55,
+     "sentences": 296,
+     "glosses": 414,
+     "expected": 440,
+     "gloss_recall": 0.941,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 9,
+     "sentences": 46,
+     "glosses": 70,
+     "expected": 72,
+     "gloss_recall": 0.972,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 244.5,
+   "title": "(b) prompt bỏ ví dụ (giả định: 40% lần thử đầu sai)"
+  },
+  {
+   "scenario": "schema_broken",
+   "round": 1,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v2-drill-language"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 195.1,
+   "reason": "first_pass: canary 0.000 so với stable 1.000 (giới hạn 0.900); error_rate: canary 1.000 so với stable 0.000 (giới hạn 0.040)",
+   "violated": [
+    "first_pass",
+    "error_rate"
+   ],
+   "canary_sessions_affected": 8,
+   "sessions_total": 64,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 8,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 48,
+     "sessions_active": 7,
+     "frames": 18679,
+     "frame_p50_ms": 20.991800003685057,
+     "frame_p95_ms": 117.26815997681109,
+     "sentences": 227,
+     "llm_sentences": 122,
+     "first_pass_n": 122,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 15.168740009539755,
+     "glosses": 357,
+     "glosses_per_session": 7.4375,
+     "gloss_confidence_mean": 0.8670029747886818
+    },
+    "canary": {
+     "sessions": 8,
+     "sessions_active": 1,
+     "frames": 3019,
+     "frame_p50_ms": 21.17059999727644,
+     "frame_p95_ms": 122.63555000536141,
+     "sentences": 38,
+     "llm_sentences": 20,
+     "first_pass_n": 20,
+     "first_pass_rate": 0.0,
+     "error_rate": 1.0,
+     "errors": 20,
+     "retries_per_llm_sentence": 3.0,
+     "sentence_p95_ms": 50.45985999604454,
+     "glosses": 58,
+     "glosses_per_session": 7.25,
+     "gloss_confidence_mean": 0.8622288667950136
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 56,
+     "sessions_active": 0,
+     "frames": 23091,
+     "frame_p50_ms": 19.482199975755066,
+     "frame_p95_ms": 110.19039999519009,
+     "sentences": 284,
+     "llm_sentences": 156,
+     "first_pass_n": 156,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 14.449340017745174,
+     "glosses": 441,
+     "glosses_per_session": 7.875,
+     "gloss_confidence_mean": 0.865572249943437
+    },
+    "canary": {
+     "sessions": 8,
+     "sessions_active": 0,
+     "frames": 3204,
+     "frame_p50_ms": 20.795700009330176,
+     "frame_p95_ms": 119.96239999862154,
+     "sentences": 40,
+     "llm_sentences": 22,
+     "first_pass_n": 22,
+     "first_pass_rate": 0.0,
+     "error_rate": 1.0,
+     "errors": 22,
+     "retries_per_llm_sentence": 3.0,
+     "sentence_p95_ms": 50.37321999698179,
+     "glosses": 62,
+     "glosses_per_session": 7.75,
+     "gloss_confidence_mean": 0.8611998870488136
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 56,
+     "sentences": 284,
+     "glosses": 441,
+     "expected": 448,
+     "gloss_recall": 0.984,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 8,
+     "sentences": 40,
+     "glosses": 62,
+     "expected": 64,
+     "gloss_recall": 0.969,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 239.3,
+   "title": "(c) schema sai (bắt thêm trường prompt không yêu cầu)"
+  },
+  {
+   "scenario": "schema_broken",
+   "round": 2,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v2-drill-language"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 128.4,
+   "reason": "first_pass: canary 0.000 so với stable 1.000 (giới hạn 0.900); error_rate: canary 1.000 so với stable 0.000 (giới hạn 0.040)",
+   "violated": [
+    "first_pass",
+    "error_rate"
+   ],
+   "canary_sessions_affected": 9,
+   "sessions_total": 48,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 8,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 31,
+     "sessions_active": 5,
+     "frames": 11531,
+     "frame_p50_ms": 20.463400025619194,
+     "frame_p95_ms": 108.53169999609236,
+     "sentences": 144,
+     "llm_sentences": 74,
+     "first_pass_n": 74,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 13.329794995661352,
+     "glosses": 223,
+     "glosses_per_session": 7.193548387096774,
+     "gloss_confidence_mean": 0.8627837282927047
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 3,
+     "frames": 2972,
+     "frame_p50_ms": 23.942100000567734,
+     "frame_p95_ms": 120.70658499578711,
+     "sentences": 36,
+     "llm_sentences": 20,
+     "first_pass_n": 20,
+     "first_pass_rate": 0.0,
+     "error_rate": 1.0,
+     "errors": 20,
+     "retries_per_llm_sentence": 3.0,
+     "sentence_p95_ms": 38.39692501060199,
+     "glosses": 59,
+     "glosses_per_session": 6.555555555555555,
+     "gloss_confidence_mean": 0.8621636654360819
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 39,
+     "sessions_active": 0,
+     "frames": 15650,
+     "frame_p50_ms": 25.524950004182756,
+     "frame_p95_ms": 152.2363899988704,
+     "sentences": 203,
+     "llm_sentences": 105,
+     "first_pass_n": 105,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 15.757989996927785,
+     "glosses": 308,
+     "glosses_per_session": 7.897435897435898,
+     "gloss_confidence_mean": 0.8636525503613732
+    },
+    "canary": {
+     "sessions": 9,
+     "sessions_active": 0,
+     "frames": 3574,
+     "frame_p50_ms": 26.653799999621697,
+     "frame_p95_ms": 132.7799399907235,
+     "sentences": 47,
+     "llm_sentences": 25,
+     "first_pass_n": 25,
+     "first_pass_rate": 0.0,
+     "error_rate": 1.0,
+     "errors": 25,
+     "retries_per_llm_sentence": 3.0,
+     "sentence_p95_ms": 40.80123000894671,
+     "glosses": 72,
+     "glosses_per_session": 8.0,
+     "gloss_confidence_mean": 0.8636781912710931
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 39,
+     "sentences": 203,
+     "glosses": 308,
+     "expected": 312,
+     "gloss_recall": 0.987,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 9,
+     "sentences": 47,
+     "glosses": 72,
+     "expected": 72,
+     "gloss_recall": 1.0,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 182.4,
+   "title": "(c) schema sai (bắt thêm trường prompt không yêu cầu)"
+  },
+  {
+   "scenario": "schema_broken",
+   "round": 3,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v2-drill-language"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 131.0,
+   "reason": "latency_sentence_p95: canary 59 so với stable 8.274 (giới hạn 28)",
+   "violated": [
+    "latency_sentence_p95"
+   ],
+   "canary_sessions_affected": 5,
+   "sessions_total": 48,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 8,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 35,
+     "sessions_active": 7,
+     "frames": 12760,
+     "frame_p50_ms": 36.54064999136608,
+     "frame_p95_ms": 127.26523998135234,
+     "sentences": 163,
+     "llm_sentences": 75,
+     "first_pass_n": 75,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 8.273860023473393,
+     "glosses": 241,
+     "glosses_per_session": 6.885714285714286,
+     "gloss_confidence_mean": 0.8652170251019268
+    },
+    "canary": {
+     "sessions": 5,
+     "sessions_active": 1,
+     "frames": 1785,
+     "frame_p50_ms": 41.02519998559728,
+     "frame_p95_ms": 140.68245999515054,
+     "sentences": 20,
+     "llm_sentences": 16,
+     "first_pass_n": 16,
+     "first_pass_rate": 0.0,
+     "error_rate": 1.0,
+     "errors": 16,
+     "retries_per_llm_sentence": 3.0,
+     "sentence_p95_ms": 58.66267500969131,
+     "glosses": 36,
+     "glosses_per_session": 7.2,
+     "gloss_confidence_mean": 0.8577544614672661
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 43,
+     "sessions_active": 0,
+     "frames": 17219,
+     "frame_p50_ms": 38.94530000980012,
+     "frame_p95_ms": 133.5697000031359,
+     "sentences": 231,
+     "llm_sentences": 97,
+     "first_pass_n": 97,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 15.301150007871911,
+     "glosses": 330,
+     "glosses_per_session": 7.674418604651163,
+     "gloss_confidence_mean": 0.8654667477716099
+    },
+    "canary": {
+     "sessions": 5,
+     "sessions_active": 0,
+     "frames": 1959,
+     "frame_p50_ms": 40.29110001283698,
+     "frame_p95_ms": 138.0752300028689,
+     "sentences": 24,
+     "llm_sentences": 16,
+     "first_pass_n": 16,
+     "first_pass_rate": 0.0,
+     "error_rate": 1.0,
+     "errors": 16,
+     "retries_per_llm_sentence": 3.0,
+     "sentence_p95_ms": 46.07837500516323,
+     "glosses": 40,
+     "glosses_per_session": 8.0,
+     "gloss_confidence_mean": 0.8600909955799579
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 43,
+     "sentences": 231,
+     "glosses": 329,
+     "expected": 344,
+     "gloss_recall": 0.953,
+     "gloss_precision": 0.997
+    },
+    "canary": {
+     "sessions": 5,
+     "sentences": 24,
+     "glosses": 40,
+     "expected": 40,
+     "gloss_recall": 1.0,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 179.2,
+   "title": "(c) schema sai (bắt thêm trường prompt không yêu cầu)"
+  },
+  {
+   "scenario": "latency",
+   "round": 1,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328-delay80ms+prompt-v1+schema-v1"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 183.2,
+   "reason": "latency_frame_p95: canary 199 so với stable 132 (giới hạn 172)",
+   "violated": [
+    "latency_frame_p95"
+   ],
+   "canary_sessions_affected": 3,
+   "sessions_total": 56,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 0,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 53,
+     "sessions_active": 6,
+     "frames": 19559,
+     "frame_p50_ms": 33.24079999583773,
+     "frame_p95_ms": 132.08914002170775,
+     "sentences": 235,
+     "llm_sentences": 137,
+     "first_pass_n": 137,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 19.006049993913617,
+     "glosses": 376,
+     "glosses_per_session": 7.09433962264151,
+     "gloss_confidence_mean": 0.8661247854061583
+    },
+    "canary": {
+     "sessions": 3,
+     "sessions_active": 2,
+     "frames": 362,
+     "frame_p50_ms": 73.0535499897087,
+     "frame_p95_ms": 199.38195499998977,
+     "sentences": 6,
+     "llm_sentences": 1,
+     "first_pass_n": 1,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 7.475250014977064,
+     "glosses": 8,
+     "glosses_per_session": 2.6666666666666665,
+     "gloss_confidence_mean": 0.8607413098216057
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 53,
+     "sessions_active": 0,
+     "frames": 21529,
+     "frame_p50_ms": 35.827199986670166,
+     "frame_p95_ms": 141.07936000218615,
+     "sentences": 267,
+     "llm_sentences": 150,
+     "first_pass_n": 150,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 18.883139992249195,
+     "glosses": 417,
+     "glosses_per_session": 7.867924528301887,
+     "gloss_confidence_mean": 0.8660619348216114
+    },
+    "canary": {
+     "sessions": 3,
+     "sessions_active": 0,
+     "frames": 801,
+     "frame_p50_ms": 138.3007000258658,
+     "frame_p95_ms": 332.419900019886,
+     "sentences": 17,
+     "llm_sentences": 5,
+     "first_pass_n": 5,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 16.361139999935403,
+     "glosses": 22,
+     "glosses_per_session": 7.333333333333333,
+     "gloss_confidence_mean": 0.8671098148280924
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 53,
+     "sentences": 267,
+     "glosses": 417,
+     "expected": 424,
+     "gloss_recall": 0.983,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 3,
+     "sentences": 17,
+     "glosses": 22,
+     "expected": 24,
+     "gloss_recall": 0.917,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 215.9,
+   "title": "(d) mô hình canary chậm thêm 80 ms/lần suy luận"
+  },
+  {
+   "scenario": "latency",
+   "round": 2,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328-delay80ms+prompt-v1+schema-v1"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 217.6,
+   "reason": "latency_frame_p95: canary 281 so với stable 153 (giới hạn 199)",
+   "violated": [
+    "latency_frame_p95"
+   ],
+   "canary_sessions_affected": 3,
+   "sessions_total": 64,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 2,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 59,
+     "sessions_active": 6,
+     "frames": 21536,
+     "frame_p50_ms": 40.81449999648612,
+     "frame_p95_ms": 152.91572501155315,
+     "sentences": 289,
+     "llm_sentences": 140,
+     "first_pass_n": 140,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 14.901599992299431,
+     "glosses": 431,
+     "glosses_per_session": 7.305084745762712,
+     "gloss_confidence_mean": 0.8642320269221773
+    },
+    "canary": {
+     "sessions": 3,
+     "sessions_active": 1,
+     "frames": 514,
+     "frame_p50_ms": 138.56439999653958,
+     "frame_p95_ms": 280.8294000089518,
+     "sentences": 12,
+     "llm_sentences": 3,
+     "first_pass_n": 3,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 10.825989996374108,
+     "glosses": 15,
+     "glosses_per_session": 5.0,
+     "gloss_confidence_mean": 0.8608441591262818
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 61,
+     "sessions_active": 0,
+     "frames": 24019,
+     "frame_p50_ms": 43.56540000298992,
+     "frame_p95_ms": 163.89604998985288,
+     "sentences": 331,
+     "llm_sentences": 154,
+     "first_pass_n": 154,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 14.838849994703196,
+     "glosses": 485,
+     "glosses_per_session": 7.950819672131147,
+     "gloss_confidence_mean": 0.8650432520305987
+    },
+    "canary": {
+     "sessions": 3,
+     "sessions_active": 0,
+     "frames": 736,
+     "frame_p50_ms": 149.3285000033211,
+     "frame_p95_ms": 337.64500000688713,
+     "sentences": 17,
+     "llm_sentences": 5,
+     "first_pass_n": 5,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 10.719760006759309,
+     "glosses": 22,
+     "glosses_per_session": 7.333333333333333,
+     "gloss_confidence_mean": 0.8616357107054103
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 61,
+     "sentences": 331,
+     "glosses": 485,
+     "expected": 488,
+     "gloss_recall": 0.994,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 3,
+     "sentences": 17,
+     "glosses": 22,
+     "expected": 24,
+     "gloss_recall": 0.917,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 253.0,
+   "title": "(d) mô hình canary chậm thêm 80 ms/lần suy luận"
+  },
+  {
+   "scenario": "latency",
+   "round": 3,
+   "versions": {
+    "stable": "lstm-voc3-bootstrap-20261207-1328+prompt-v1+schema-v1",
+    "canary": "lstm-voc3-bootstrap-20261207-1328-delay80ms+prompt-v1+schema-v1"
+   },
+   "rolled_back": true,
+   "seconds_to_rollback": 111.5,
+   "reason": "latency_frame_p95: canary 214 so với stable 114 (giới hạn 148)",
+   "violated": [
+    "latency_frame_p95"
+   ],
+   "canary_sessions_affected": 3,
+   "sessions_total": 40,
+   "new_canary_sessions_after_rollback": 0,
+   "sessions_after_rollback": 7,
+   "metrics_at_rollback": {
+    "stable": {
+     "sessions": 30,
+     "sessions_active": 6,
+     "frames": 12005,
+     "frame_p50_ms": 29.052400001091883,
+     "frame_p95_ms": 114.0302599931601,
+     "sentences": 149,
+     "llm_sentences": 71,
+     "first_pass_n": 71,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 15.022959996713297,
+     "glosses": 224,
+     "glosses_per_session": 7.466666666666667,
+     "gloss_confidence_mean": 0.8662206501300845
+    },
+    "canary": {
+     "sessions": 3,
+     "sessions_active": 2,
+     "frames": 469,
+     "frame_p50_ms": 76.86990001820959,
+     "frame_p95_ms": 214.24241999629885,
+     "sentences": 7,
+     "llm_sentences": 5,
+     "first_pass_n": 5,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 6.508110006689091,
+     "glosses": 13,
+     "glosses_per_session": 4.333333333333333,
+     "gloss_confidence_mean": 0.8648886336730077
+    }
+   },
+   "metrics_end": {
+    "stable": {
+     "sessions": 37,
+     "sessions_active": 0,
+     "frames": 15004,
+     "frame_p50_ms": 28.376150003168732,
+     "frame_p95_ms": 123.02308499929491,
+     "sentences": 191,
+     "llm_sentences": 91,
+     "first_pass_n": 91,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 14.53159999800846,
+     "glosses": 282,
+     "glosses_per_session": 7.621621621621622,
+     "gloss_confidence_mean": 0.8652188645821091
+    },
+    "canary": {
+     "sessions": 3,
+     "sessions_active": 0,
+     "frames": 798,
+     "frame_p50_ms": 89.44094998878427,
+     "frame_p95_ms": 243.16372999455766,
+     "sentences": 14,
+     "llm_sentences": 9,
+     "first_pass_n": 9,
+     "first_pass_rate": 1.0,
+     "error_rate": 0.0,
+     "errors": 0,
+     "retries_per_llm_sentence": 0.0,
+     "sentence_p95_ms": 16.25934500334551,
+     "glosses": 23,
+     "glosses_per_session": 7.666666666666667,
+     "gloss_confidence_mean": 0.8632565283257029
+    }
+   },
+   "replay": {
+    "stable": {
+     "sessions": 37,
+     "sentences": 191,
+     "glosses": 282,
+     "expected": 296,
+     "gloss_recall": 0.953,
+     "gloss_precision": 1.0
+    },
+    "canary": {
+     "sessions": 3,
+     "sentences": 14,
+     "glosses": 23,
+     "expected": 24,
+     "gloss_recall": 0.958,
+     "gloss_precision": 1.0
+    },
+    "errors": 0,
+    "rejected": 0
+   },
+   "duration_s": 147.8,
+   "title": "(d) mô hình canary chậm thêm 80 ms/lần suy luận"
+  }
+ ]
+}

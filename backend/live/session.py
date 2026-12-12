@@ -13,6 +13,10 @@ ghi JSON lines vào LIVE_TRACE_PATH. Không có nội dung frame trong tin, log 
 GĐ5: mỗi frame có một FrameTimeline (chỉ mốc thời gian) đi kèm tin "keypoints" (trường nội bộ `_tl`); máy chủ gửi
 xong thì gọi `frame_sent` -> Monitor (số liệu, cảnh báo) + span OpenTelemetry (lấy mẫu). Mỗi câu là một trace
 `sentence` (gom câu -> ghép câu -> các lần gọi LLM -> gửi), kết thúc ở `sentence_sent`.
+
+GĐ6: mỗi phiên chạy MỘT phiên bản (stable hoặc canary, chọn lúc mở phiên, giữ tới khi đóng). Nhãn phiên bản gắn vào
+span gốc (frame, câu) và mục trace; số liệu frame/câu/gloss của phiên được báo cho ReleaseManager để so canary với
+stable.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ from backend.keypoints.validator import KeypointValidator
 from backend.live.pipeline import Extractor, FrameResult, KeypointPipeline
 from backend.observability.monitor import Monitor
 from backend.observability.tracing import NOOP, FrameTimeline, SpanHandle, Telemetry, _NullSpan
+from backend.release.manager import ReleaseManager, Version
 from backend.recognition.bundle import Predictor
 from backend.recognition.online import OnlineRecognizer
 from backend.schemas.gloss import GlossPrediction
@@ -69,7 +74,8 @@ class LiveSession:
     def __init__(self, settings: Settings, predictor: Predictor, composer: SentenceComposer,
                  emit: Callable[[dict[str, Any]], None], extractor_factory: Callable[[], Extractor] | None = None,
                  trace: TraceLog | None = None, validate_keypoints: bool = True,
-                 telemetry: Telemetry | None = None, monitor: Monitor | None = None) -> None:
+                 telemetry: Telemetry | None = None, monitor: Monitor | None = None, session_id: str | None = None,
+                 version: Version | None = None, release: ReleaseManager | None = None) -> None:
         self.settings = settings
         self.predictor = predictor
         self.composer = composer
@@ -89,7 +95,10 @@ class LiveSession:
         self._dropped_at_last_sentence = 0
         self.client_stats: dict[str, Any] = {}
         self.sentences = 0
-        self.session_id = secrets.token_hex(4)      # gom các mục trace của cùng một phiên (tools/live_report.py)
+        self.session_id = session_id or secrets.token_hex(4)   # gom các mục trace của cùng một phiên (tools/live_report.py)
+        self.version = version
+        self.release = release
+        self.version_labels: dict[str, Any] = version.labels() if version is not None else {}
         self._started = time.monotonic()
         self._last_stats_trace = time.monotonic()
         self._processed_at_last_trace = 0
@@ -100,6 +109,7 @@ class LiveSession:
         self._open_lock = threading.Lock()
         self._next_sentence = 0
         self._decode_errors_seen = 0
+        self._frame_sampler = self.telemetry.frame_sampler()     # chỉ span frame lấy mẫu; câu/LLM luôn 100%
 
     # ---- vòng đời -----------------------------------------------------------------------------
     def start(self) -> "LiveSession":
@@ -150,6 +160,8 @@ class LiveSession:
                 self.monitor.decode_error()
             self._decode_errors_seen = errs
             self.monitor.tick()
+        if self.release is not None:
+            self.release.check()
         now = time.monotonic()
         if now - self._last_stats_trace >= STATS_TRACE_S:
             processed = self.pipeline.stats.processed
@@ -169,6 +181,7 @@ class LiveSession:
         v = self.validator.stats
         return {
             "session.id": self.session_id, "session.seconds": round(time.monotonic() - self._started, 1),
+            **{k: self.version_labels[k] for k in ("release.name", "visign.version") if k in self.version_labels},
             "model.version": self.predictor.config.version,
             "frame.width": self.client_stats.get("width"), "frame.height": self.client_stats.get("height"),
             "frame.config": f"{self.settings.live_width}x{self.settings.live_height}_q{self.settings.live_jpeg_quality}"
@@ -233,6 +246,8 @@ class LiveSession:
         if pred is not None:
             if self.monitor is not None:
                 self.monitor.gloss(pred.gloss)
+            if self.release is not None and self.version is not None:
+                self.release.observe_gloss(self.version.name, float(pred.confidence))
             self.emit({"type": "gloss", "gloss": pred.gloss, "confidence": round(pred.confidence, 3),
                        "uncertain": pred.confidence < self.settings.compose_uncertain_below, "pending": pending,
                        "window_end_ms": pred.window_end_ms})
@@ -244,8 +259,10 @@ class LiveSession:
         tl.enq, tl.send = enq, (send_start, send_end)
         if self.monitor is not None:
             self.monitor.frame_done(tl)
-        if self.telemetry.should_trace_frame(tl):
-            self.telemetry.frame_trace(tl, {"session.id": self.session_id})
+        if self.release is not None and self.version is not None:
+            self.release.observe_frame(self.version.name, tl.total_ms, self.session_id)
+        if self._frame_sampler.take(tl):
+            self.telemetry.frame_trace(tl, {"session.id": self.session_id, **self.version_labels})
 
     def on_client_stats(self, stats: dict[str, Any]) -> None:
         self.client_stats = {k: stats.get(k) for k in ("fps_camera", "fps_sent", "skipped", "encode_ms_p50",
@@ -281,7 +298,7 @@ class LiveSession:
         start = min(start or flushed, flushed)
         root = tel.start_root("sentence", start, {
             "openinference.span.kind": "CHAIN", "session.id": self.session_id, "sentence.end_reason": reason,
-            "sentence.glosses": len(glosses),
+            "sentence.glosses": len(glosses), **self.version_labels,
             **({"input.value": " | ".join(g.gloss for g in glosses)} if tel.capture_text else {})})
         tel.record("sentence.buffer", root, start, flushed, {"sentence.end_reason": reason,
                                                             "sentence.glosses": len(glosses)})
@@ -291,11 +308,16 @@ class LiveSession:
         except Exception as e:  # noqa: BLE001
             root.error(f"ghép câu lỗi: {type(e).__name__}")
             root.end()
+            if self.release is not None and self.version is not None:
+                self.release.observe_sentence(self.version.name, None, (time.perf_counter() - flushed) * 1000,
+                                              self.session_id)
             self._on_error(f"ghép câu lỗi: {type(e).__name__}")
             return
         done = time.perf_counter()
         if self.monitor is not None:
             self.monitor.sentence(res, (done - flushed) * 1000, reason)
+        if self.release is not None and self.version is not None:
+            self.release.observe_sentence(self.version.name, res, (done - flushed) * 1000, self.session_id)
         root.set({"compose.source": res.source, "compose.attempts": res.attempts,
                   "sentence.e2e_ms": round((done - flushed) * 1000, 2),
                   **({"output.value": res.translation.sentence_vi} if tel.capture_text else {})})
