@@ -6,7 +6,7 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 ## Trạng thái hiện tại
 
 - **Nhánh đang làm:** `kiet` (tách từ `main` tại commit `587c80b`). Nhánh `khoa` chưa có trên remote.
-- **Commit mới nhất đã push:** xem `git log -1 origin/kiet`. Commit nền là `587c80b` trên `main`
+- **Commit mới nhất đã push:** `741670d` trên `origin/kiet` (16/12/2026, thêm handoff.md và nhat-ki.md). Commit nền là `587c80b` trên `main`
   ("GĐ6: cổng kiểm tra trước phát hành, ngưỡng số gloss mỗi frame, 100 câu với LLM thật; chuẩn bị GĐ7", 12/12/2026).
 - **Tiến độ dự án:** GĐ1–GĐ6 xong (phần LLM chạy bằng mock). GĐ7 (thí nghiệm A, B, C) có script và mẫu báo cáo,
   **chưa chạy với LLM thật**, chưa có kết quả.
