@@ -75,3 +75,32 @@ Mẫu:
     bước tiếp theo.
 - Commit liên quan: `b1c0bc5` (sửa thí nghiệm B và test), đã push lên `main`, không conflict. Mục này và `handoff.md` nằm
   trong commit ngay sau.
+
+## 2026-12-17 06:30 (UTC+7) - Claude (cho kiệt) - main
+- Việc đã làm:
+  - Theo lời kiệt ("dồn hết toàn lực trong hôm nay xong project"), làm hết các việc chạy được trên máy cloud.
+  - Sửa `tools/live_configs.py` để parse được trên Python 3.11; tạo thêm venv Python 3.11 và chạy toàn bộ test trên cả 3.11 và 3.13.
+  - `ruff check --fix` loại an toàn trên toàn repo.
+  - Thêm `python -m tools.gd7_preflight`: liệt kê điều còn thiếu trước khi chạy GĐ7 (thư viện, `.env`, `MOCK_LLM`, bộ chuỗi gloss,
+    gói stable, keypoint và video QIPEDC) kèm lệnh sửa; 6 test.
+  - Thử trọn GĐ7 bằng mock: tải 30 video QIPEDC (bản sao SignConnect trên Hugging Face, vì máy cloud không vào được
+    qipedc.moet.gov.vn), trích keypoint, train một gói LSTM bootstrap tạm, rồi chạy A, B (cả phần keypoint), C (5 kịch bản) và
+    `experiments.report`. Dữ liệu, gói và kết quả mock ở ngoài repo hoặc bị `.gitignore` chặn, không commit.
+  - Sửa thí nghiệm C (xem dưới), thêm 2 test. Tổng 297 test pass.
+- Quyết định kỹ thuật và lý do:
+  - Ruff: dùng `--unfixable RUF100`. Ruff 0.17 bật nhiều luật hơn bản cũ nên coi nhiều `# noqa` là thừa; xóa chúng sẽ mất các
+    ghi chú lý do bảo mật (ví dụ `S310 (chỉ loopback)`, `S301`) và làm cảnh báo hiện lại khi dùng ruff khác phiên bản.
+    Không sửa 60 cảnh báo `ISC004` và các loại cần `--unsafe-fixes`: đổi hành vi hoặc chỉ là kiểu viết.
+  - `gd7_preflight` không gọi `llm_ping` (tốn một lần gọi) và chỉ in tên biến `.env` còn thiếu, không in giá trị; có test kiểm tra.
+  - Thí nghiệm C lấy gói stable qua `bundle_path` (tôn trọng `LIVE_BUNDLE`) cho giống máy chủ live và thí nghiệm B. Trước đây
+    nó đọc thẳng `releases.toml`, nên đặt `LIVE_BUNDLE` thì máy chủ dùng một gói, gói yếu lại dựng từ gói khác.
+  - C kiểm tra gói và 30 video **trước** khi chạy MediaPipe trên 30 video và train gói yếu (vài phút), giống cách B đã làm;
+    `train_weak_bundle` đọc `bundle.json` của stable trước khi train.
+  - Không viết script `.ps1` chạy cả GĐ7: không có PowerShell trên cloud để thử. Ghi lệnh từng bước vào `handoff.md`.
+- Vấn đề gặp phải và cách xử lý:
+  - MediaPipe trên cloud thiếu `libEGL.so.1`: cài `libegl1`, `libgles2` vào máy cloud (không ảnh hưởng repo).
+  - C dừng ở cổng A/A vì canary trong `releases.toml` trỏ tới gói `lstm-voc3-bootstrap-20261207-1328` (chỉ có trên máy kiệt).
+    Đây là cấu hình đúng; trên cloud chép gói tạm vào đúng tên thư mục đó để thử, không đổi `releases.toml`.
+  - `train` ghi đè `docs/gd2/train_summary.md` và ma trận nhầm lẫn: đã khôi phục, không commit số của gói tạm.
+- Commit liên quan: `5623571` (Python 3.11, ruff), `2f21ed1` (`gd7_preflight`), `1703bdf` (thí nghiệm C), đã push lên `main`,
+  không conflict. Mục này và `handoff.md` nằm trong commit ngay sau.
