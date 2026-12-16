@@ -5,12 +5,22 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 
 ## Trạng thái hiện tại
 
-- **Nhánh đang làm:** `kiet` (tách từ `main` tại commit `587c80b`). Nhánh `khoa` chưa có trên remote.
-- **Commit mới nhất đã push:** `741670d` trên `origin/kiet` (16/12/2026, thêm handoff.md và nhat-ki.md). Commit nền là `587c80b` trên `main`
-  ("GĐ6: cổng kiểm tra trước phát hành, ngưỡng số gloss mỗi frame, 100 câu với LLM thật; chuẩn bị GĐ7", 12/12/2026).
+- **Nhánh đang làm:** `main`. Theo lời kiệt ngày 16/12/2026, việc làm đẩy thẳng lên `main` ("main lun").
+  Nhánh `kiet` trên remote đang trùng `main` tại `26dbad9`. Nhánh `khoa` chưa có trên remote.
+- **Commit code mới nhất:** `587c80b` ("GĐ6: cổng kiểm tra trước phát hành …", 12/12/2026). Các commit sau đó chỉ đổi
+  `handoff.md`, `nhat-ki.md`, `README.md`.
 - **Tiến độ dự án:** GĐ1–GĐ6 xong (phần LLM chạy bằng mock). GĐ7 (thí nghiệm A, B, C) có script và mẫu báo cáo,
   **chưa chạy với LLM thật**, chưa có kết quả.
+- **Kết quả pytest phiên 17/12/2026 (máy cloud, Python 3.13, chưa cài thư viện của dự án):** 72 test pass, 1 fail,
+  9 file test không nạp được. Cả 10 chỗ hỏng đều do **thiếu thư viện**, không phải lỗi code:
+  - thiếu `pydantic_settings`: `test_compose`, `test_experiments`, `test_llm`, `test_release_gate`;
+  - thiếu `fastapi`: `test_live`, `test_live_tools`;
+  - thiếu `cv2` (opencv-python): `test_monitoring`, `test_release`, và test fail
+    `test_multi_vsl_and_sessions.py::test_live_prep_matches_live_frame_path`;
+  - thiếu `torch`: `test_recognition`.
+  `experiments.gloss_sequences --check` và ba lệnh `--plan` của GĐ7 cũng dừng ở `import pydantic_settings`.
 - **Đang chờ người dùng (phiên tự động không làm được):**
+  - đồng ý cho phiên cloud cài thư viện trong `backend/`, `data_collection/`, `training/requirements.txt` để chạy hết test;
   - cấu hình endpoint LLM thật trong `.env` (`MOCK_LLM=false`) để chạy GĐ7;
   - chạy thử với webcam thật theo [docs/gd4/webcam.md](docs/gd4/webcam.md);
   - quay mẫu S01 (train/test) để thoát chế độ bootstrap của GĐ2;
@@ -42,18 +52,19 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 
 ## File đã chỉnh sửa trong session này
 
-- `handoff.md`: tạo mới, trạng thái hiện tại của dự án.
-- `nhat-ki.md`: tạo mới, mục đầu tiên.
-- `README.md`: thêm một dòng trỏ tới hai file trên (mục "Làm việc theo phiên").
+- `handoff.md`: cập nhật trạng thái, kết quả pytest, bước tiếp theo; quy trình đổi sang làm trên `main`.
+- `nhat-ki.md`: thêm mục 17/12/2026.
 
-Không đổi code.
+Không đổi code (các chỗ hỏng đều do thiếu thư viện, không có lỗi code nào để sửa).
 
 ## Bước tiếp theo
 
-Các bước dưới đây chạy được **không cần LLM thật, webcam hay dữ liệu mới**. Làm theo thứ tự, trên nhánh `kiet`.
+Các bước dưới đây chạy được **không cần LLM thật, webcam hay dữ liệu mới**, nhưng **cần cài thư viện** của dự án.
+Làm theo thứ tự, trên `main`.
 
-1. **Kiểm tra bộ test.** Tạo venv, cài `backend/requirements.txt` và `data_collection/requirements.txt`, chạy
-   `python -m pytest`. Test nào hỏng thì ghi lại tên và lỗi vào `nhat-ki.md`, sửa nếu lỗi nằm ở code (không sửa test cho xanh).
+1. **Cài thư viện rồi chạy lại test.** Tạo venv, cài `backend/requirements.txt`, `data_collection/requirements.txt` và
+   `training/requirements.txt` (torch bản CPU là đủ), chạy `python -m pytest`. Phiên cloud chỉ cài khi kiệt đồng ý.
+   Test nào vẫn hỏng thì ghi tên và lỗi vào `nhat-ki.md`, sửa nếu lỗi nằm ở code (không sửa test cho xanh).
 2. **Kiểm tra bộ chuỗi gloss cố định.** `python -m experiments.gloss_sequences --check` phải in `khớp`.
 3. **Chạy thử đường ống GĐ7 bằng mock** (chỉ để bắt lỗi script, không lấy số):
    - `python -m experiments.exp_a_retry --plan`, `python -m experiments.exp_b_tool_validation --plan`,
@@ -66,7 +77,7 @@ Các bước dưới đây chạy được **không cần LLM thật, webcam hay
 
 ## Đích đến của bước kế tiếp
 
-- `python -m pytest` pass toàn bộ trên nhánh `kiet` (hoặc có danh sách test hỏng kèm nguyên nhân trong `nhat-ki.md`).
+- `python -m pytest` pass toàn bộ trên `main` (hoặc có danh sách test hỏng kèm nguyên nhân trong `nhat-ki.md`).
 - `experiments.gloss_sequences --check` in `khớp`.
 - Ba lệnh `--plan` chạy xong và số khớp bảng §6; hai lệnh `--allow-mock` chạy hết không ném lỗi, kết quả có hậu tố `_MOCK`
   và không bị đưa vào `git status` để commit.
@@ -74,7 +85,7 @@ Các bước dưới đây chạy được **không cần LLM thật, webcam hay
 
 ## Quy trình cuối mỗi session
 
-1. Push code lên nhánh của mình (`kiet` hoặc `khoa`), kiểm tra không có conflict. Không push thẳng lên `main`.
+1. Push code lên `main` (theo lời kiệt ngày 16/12/2026), kiểm tra không có conflict. Không force-push, không viết lại lịch sử.
 2. Cập nhật `handoff.md`: ghi đè "Trạng thái hiện tại", "File đã chỉnh sửa trong session này" và "Bước tiếp theo"
    (kèm "Đích đến"). Chỉ cập nhật sau khi đã push và không có conflict.
 3. Thêm một mục mới vào cuối `nhat-ki.md` theo mẫu trong file đó. Không sửa hay xóa mục cũ.
