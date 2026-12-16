@@ -331,13 +331,22 @@ def main(argv: list[str] | None = None) -> int:
     meta.update(sequences=f"v{data['version']} seed {data['seed']}")
     payload: dict[str, Any] = {"plan": p, "gloss": None, "keypoint": None}
     raw = result_path(args.out, meta, "jsonl").with_name(result_path(args.out, meta, "x").stem + "_raw.jsonl")
-    if args.part in ("all", "gloss"):
-        payload["gloss"] = run_gloss(settings, rows, args.repeats, raw, args.max_calls or p["calls_max"])
+    bundle: Path | None = None
     if args.part in ("all", "keypoint"):
+        # Kiểm tra gói nhận dạng TRƯỚC phần gloss: nếu thiếu gói mà để phần gloss chạy xong mới ném lỗi thì các lần gọi
+        # LLM đã tốn sẽ không có file kết quả .json/.md (models/ không commit, máy mới clone sẽ không có gói).
         from backend.release import bundle_path, load_release_config
 
         spec = load_release_config(settings.release_config_path).versions["stable"]
-        payload["keypoint"] = run_keypoint(args.passes, args.bundle or bundle_path(settings, "stable", spec))
+        bundle = args.bundle or bundle_path(settings, "stable", spec)
+        if not (bundle / "bundle.json").is_file():
+            print(f"Không thấy gói nhận dạng {bundle} (thiếu bundle.json). Thư mục models/ không commit: chép gói vào, "
+                  f"chỉ định bằng --bundle, hoặc chỉ chạy phần LLM với --part gloss.", file=sys.stderr)
+            return 2
+    if args.part in ("all", "gloss"):
+        payload["gloss"] = run_gloss(settings, rows, args.repeats, raw, args.max_calls or p["calls_max"])
+    if bundle is not None:
+        payload["keypoint"] = run_keypoint(args.passes, bundle)
     jp, mp = write_results(args.out, meta, payload, markdown_b(payload))
     if meta["warning"]:
         print(meta["warning"])

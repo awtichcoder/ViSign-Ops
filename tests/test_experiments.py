@@ -212,6 +212,15 @@ def test_exp_b_keypoint_loop_runs(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ---- C --------------------------------------------------------------------------------------------------------------
+def test_exp_b_missing_bundle_stops_before_any_llm_call(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                         capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.setattr(B, "run_gloss", lambda *a, **k: pytest.fail("không được gọi LLM khi thiếu gói nhận dạng"))
+    out = tmp_path / "out"
+    code = B.main(["--allow-mock", "--limit", "2", "--out", str(out), "--bundle", str(tmp_path / "khong_co_goi")])
+    assert code == 2 and "--part gloss" in capsys.readouterr().err
+    assert not out.exists() or not list(out.iterdir())
+
+
 def test_exp_c_rejects_calibration_seeds(tmp_path: Path) -> None:
     for seed in (0, 1, 112, 999):
         with pytest.raises(SystemExit, match="hiệu chỉnh"):
