@@ -7,22 +7,27 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 
 - **Nhánh đang làm:** `main`. Theo lời kiệt ngày 16/12/2026, việc làm đẩy thẳng lên `main` ("main lun").
   Nhánh `kiet` trên remote dừng ở `26dbad9`, cũ hơn `main`. Nhánh `khoa` chưa có trên remote.
-- **Commit code mới nhất:** `1703bdf` trên `main` (17/12/2026): thí nghiệm C dùng `LIVE_BUNDLE` và dừng ngay khi thiếu gói/video.
-- **Tiến độ dự án:** GĐ1–GĐ6 xong (phần LLM chạy bằng mock). GĐ7 (thí nghiệm A, B, C): script, mẫu báo cáo và lệnh kiểm tra
-  máy đã xong, cả đường ống đã chạy trọn bằng mock. **Chưa chạy với LLM thật, chưa có kết quả.**
-  **Phần còn lại của dự án chỉ chạy được trên máy kiệt** (endpoint LLM thật, gói mô hình, webcam): xem "Bước tiếp theo".
-- **Kiểm tra phiên 17/12/2026 06:30 (máy cloud):**
-  - `python -m pytest`: **297 test pass** trên cả Python 3.11.18 và 3.13.18.
-  - `experiments.gloss_sequences --check`: `khớp`. `ruff check` không còn lỗi `invalid-syntax`.
-  - Thử trọn GĐ7 bằng mock với dữ liệu tải trên cloud (30 video QIPEDC qua bản sao SignConnect, trích keypoint, một gói LSTM
-    bootstrap train tạm, **không commit**): A chạy hết; B chạy hết cả phần gloss và keypoint; C chạy hết cổng phát hành và
-    rollback của cả 5 kịch bản (A/A, gói yếu, prompt bỏ ví dụ, schema sai, độ trễ; mỗi kịch bản 1 vòng ≤ 90 s);
-    `experiments.report --allow-mock` sinh đủ bảng và 3 biểu đồ. Cổng phát hành chặn đúng 3 canary lỗi, cho qua A/A và độ trễ;
-    kịch bản độ trễ bị rollback sau 59 s. Số mock chỉ để kiểm tra đường ống, không dùng làm kết quả.
-- **Đang chờ người dùng (phiên tự động không làm được):**
-  - cấu hình endpoint LLM thật trong `.env` (`MOCK_LLM=false`) để chạy GĐ7 thật;
-  - phần keypoint của thí nghiệm B và thí nghiệm C cần gói `models/recognizer/lstm-voc3-bootstrap-20261207-1328/` và
-    `data/` (video QIPEDC) trên máy của kiệt;
+- **Commit code mới nhất:** `b351fbd` trên `main` (17/12/2026): ghép thiết kế GĐ7 ngày 12/12 vào `main`.
+- **Tiến độ dự án:** GĐ1–GĐ6 xong (phần LLM chạy bằng mock). GĐ7: script, kế hoạch phân tích chốt trước
+  ([docs/gd7/ke_hoach_phan_tich.md](docs/gd7/ke_hoach_phan_tich.md)), ước tính chi phí và lệnh kiểm tra máy đã xong.
+  **Chưa gọi LLM thật lần nào, chưa có kết quả.**
+- **Thiết kế GĐ7 hiện hành là bản 12/12** (trước đây chỉ nằm trên máy kiệt, chưa commit, các phiên cloud 16–17/12 không biết):
+  cổng phát hành kiểm định không thua kém (`backend/release/noninferiority.py`), bộ chuỗi gloss v2 (1200 chuỗi) cho cổng,
+  `--budget-usd` bắt buộc khi chạy thật, `--pilot` (8 câu ngoài bộ đánh giá), seed đánh giá chưa dùng (A 7001; B 7301/7401;
+  C 7001–7003). Theo kế hoạch, **chỉ lần chạy đủ đầu tiên với LLM thật được báo cáo**: chạy thử dùng `--pilot`, không dùng
+  `--limit` trên bộ đánh giá.
+- **Kiểm tra phiên 17/12/2026 07:00 (máy kiệt, Windows, Python 3.12.10):**
+  - `python -m pytest`: **319 test pass**.
+  - `python -m tools.gd7_preflight`: mọi dòng ✅ trừ `MOCK_LLM: true` (đúng: chờ `llm_ping`). Giá model lấy từ bảng giá trong
+    `monitoring.toml`; gói `lstm-voc3-bootstrap-20261207-1328`, 30/30 keypoint và 30/30 video QIPEDC đã có trên máy.
+  - `experiments.gloss_sequences --check`: v1, v2 khớp.
+  - `.env` có đủ `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` (không in giá trị). Chưa có `MOCK_LLM`,
+    `LLM_REASONING_EFFORT`, `LLM_MAX_TOKENS`. Chưa chạy `backend.llm_ping`.
+  - Bản sao lưu phần việc 12/12 trước khi ghép: `git stash list` → `GD7 local 2026-12-12 (backup truoc khi ghep)`
+    (chỉ trên máy kiệt). Xóa bằng `git stash drop` khi kiệt thấy không cần nữa.
+- **Đang chờ người dùng:**
+  - kiệt đồng ý bắt đầu gọi LLM thật (tốn tiền: dự kiến khoảng 34 USD, ngân sách đề nghị 52 USD, xem
+    [docs/gd7/uoc_tinh_chi_phi.md](docs/gd7/uoc_tinh_chi_phi.md));
   - chạy thử với webcam thật theo [docs/gd4/webcam.md](docs/gd4/webcam.md);
   - quay mẫu S01 (train/test) để thoát chế độ bootstrap của GĐ2;
   - bảng nhãn và link dữ liệu Multi-VSL từ nhóm tác giả ([docs/data_sources.md](docs/data_sources.md)).
@@ -42,55 +47,53 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 | `backend/compose/` | prompt, cache, retry, fallback, gom câu |
 | `backend/live/` | máy chủ FastAPI + WebSocket (chỉ 127.0.0.1) |
 | `backend/observability/` | tracing OpenTelemetry, Monitor, cảnh báo (`resources/monitoring.toml`) |
-| `backend/release/` | stable/canary, cổng phát hành, router theo phiên, rollback (`resources/releases.toml`) |
+| `backend/release/` | stable/canary, cổng phát hành (kiểm định không thua kém: `noninferiority.py`), router theo phiên, rollback (`resources/releases.toml`) |
 | `data_collection/` | quay webcam, trích keypoint, sổ đồng ý, Multi-VSL |
 | `training/` | huấn luyện, đánh giá, kiểm tra chịu nhiễu, độ trễ |
-| `tools/` | công cụ đo GĐ4–GĐ6 (parity, FPS, Phoenix, bơm lỗi, cổng phát hành, kịch bản canary); `gd7_preflight.py` kiểm tra máy trước GĐ7 |
-| `experiments/` | script thí nghiệm GĐ7 A/B/C, bộ chuỗi gloss cố định, `report.py` |
+| `tools/` | công cụ đo GĐ4–GĐ6 (parity, FPS, Phoenix, bơm lỗi, cổng phát hành, kịch bản canary); `gd7_preflight.py` kiểm tra máy trước GĐ7; `gate_aa.py` A/A và cỡ mẫu cho cổng |
+| `experiments/` | script thí nghiệm GĐ7 A/B/C, bộ chuỗi gloss cố định v1 (A, B) và v2 (cổng), `estimate.py` (token, chi phí), `report.py` |
 | `frontend/` | giao diện React (trang live, dashboard `/monitor.html`) |
-| `tests/` | 17 file test pytest (297 test) |
-| `docs/gd2` … `docs/gd7` | kết quả và thiết kế từng giai đoạn; `docs/gd7/README.md` là kế hoạch thí nghiệm |
+| `tests/` | 17 file test pytest (319 test) |
+| `docs/gd2` … `docs/gd7` | kết quả và thiết kế từng giai đoạn; `docs/gd7/README.md` là kế hoạch và cách chạy, `ke_hoach_phan_tich.md` là kế hoạch phân tích chốt trước, `uoc_tinh_chi_phi.md`, `gate_aa.md` |
 
 ## File đã chỉnh sửa trong session này
 
-- `tools/live_configs.py`: tách biểu thức `jpeg_kb` ra biến để parse được trên Python 3.11.
-- 41 file `.py`: `ruff check --fix` loại an toàn (sắp xếp import, bỏ nháy ở annotation, `datetime.UTC`, f-string thừa);
-  không dùng `--unsafe-fixes`, giữ mọi chú thích `noqa`.
-- `tools/gd7_preflight.py` (mới), `tests/test_gd7_preflight.py` (mới): kiểm tra máy trước GĐ7.
-- `experiments/exp_c_canary.py`, `tools/canary_drills.py`: gói stable qua `bundle_path` (`LIVE_BUNDLE`), kiểm tra gói và video
-  trước khi chạy; `tests/test_experiments.py`: thêm 2 test.
-- `README.md`, `docs/gd7/README.md` §6: thêm bước `python -m tools.gd7_preflight`, ghi phiên bản Python đã kiểm thử.
+- Ghép phần việc GĐ7 ngày 12/12 (30 file sửa, 8 file mới, chưa từng commit) lên `origin/main`. 8 file xung đột:
+  `README.md`, `docs/gd7/README.md` (gộp bước preflight với các bước `--pilot`, `--budget-usd`, `estimate`),
+  `backend/release/gate.py`, `experiments/common.py` (`datetime.UTC` theo ruff), `experiments/exp_a_retry.py`,
+  `tests/test_experiments.py` (lấy bản 12/12), `experiments/exp_b_tool_validation.py` (bản 12/12 + kiểm tra `bundle.json`
+  của `main` trước khi gọi LLM), `experiments/exp_c_canary.py` (bản 12/12 + `missing_inputs` của `main` trước khi chạy).
+- `tests/test_experiments.py`: test cỡ mẫu của C dùng `min_llm_sentences`, `min_sentences_latency` qua `for_backend()`.
+- `tools/gd7_preflight.py`, `tests/test_gd7_preflight.py`: kiểm thêm bộ chuỗi v2 và giá model; 2 test mới.
+- `docs/gd7/ke_hoach_phan_tich.md` mục 7: ghi rằng file viết 12/12 nhưng commit 17/12, chưa có lần gọi LLM thật nào.
 - `handoff.md`, `nhat-ki.md`: cập nhật theo quy trình.
 
 ## Bước tiếp theo
 
-Mọi việc làm được trên máy cloud đã xong. **Phần còn lại là của kiệt, trên máy có gói mô hình và dữ liệu** (PowerShell, trong
-`.venv` của dự án, ở thư mục repo):
+Máy kiệt đã đủ mọi thứ trừ phần cấu hình LLM thật. **Mọi bước từ 2 trở đi tốn tiền: chỉ làm khi kiệt đồng ý.**
+Theo [docs/gd7/README.md](docs/gd7/README.md) §6 (PowerShell, trong `.venv`, ở thư mục repo):
 
-1. **Lấy code mới và kiểm tra máy.**
+1. **`.env`** (kiệt tự sửa, không dán khóa vào chat): thêm `LLM_REASONING_EFFORT=low`, `LLM_MAX_TOKENS=2000`. Có giá riêng
+   của endpoint thì thêm `LLM_PRICE_INPUT_PER_1M`, `LLM_PRICE_OUTPUT_PER_1M` (không có thì dùng giá niêm yết trong `monitoring.toml`).
+2. **Thử kết nối:** `python -m backend.llm_ping --max-tokens-param max_completion_tokens --max-tokens 500`. Thành công thì
+   đặt `MOCK_LLM=false`, chạy lại `python -m tools.gd7_preflight` (mọi dòng ✅).
+3. **Chạy thử ngoài bộ đánh giá, ước tính lại chi phí:**
    ```powershell
-   git checkout main; git pull
-   python -m pytest                         # 297 test phải pass
-   python -m tools.gd7_preflight            # sửa từng dòng ❌ theo "cách sửa" in ra
+   python -m experiments.exp_a_retry --pilot --budget-usd 1
+   python -m experiments.estimate --measured experiments/results/exp_a_retry_<...>_ledger.jsonl
    ```
-2. **Cấu hình endpoint thật.** Điền `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL` trong `.env` (không commit, không dán
-   khóa vào chat), rồi `python -m backend.llm_ping`. Thành công thì đặt `MOCK_LLM=false` và chạy lại `tools.gd7_preflight`.
-   Nên điền thêm `LLM_PRICE_INPUT_PER_1M`, `LLM_PRICE_OUTPUT_PER_1M` để báo cáo có chi phí.
-3. **Chạy thử nhỏ, xem token thật:** `python -m experiments.exp_a_retry --limit 5` (40 lượt gọi). Xem token và lỗi trong file
-   `.md` in ra trước khi chạy đủ.
-4. **Chạy đủ ba thí nghiệm** (theo `docs/gd7/README.md` §6; C khoảng 1 giờ 40 phút, không dùng máy làm việc khác):
+   Không dùng `--limit 5` để chạy thử: nó lấy câu trong bộ đánh giá, trái với kế hoạch phân tích.
+4. **Chạy đủ** (C khoảng 101 phút, tối đa khoảng 5 giờ; không dùng máy làm việc khác). Bị dừng thì chạy lại đúng lệnh đó.
    ```powershell
-   python -m experiments.exp_a_retry
-   python -m experiments.exp_b_tool_validation
-   python -m experiments.exp_c_canary
-   python -m tools.canary_aa_permute --raw-dir logs/exp_c_raw/<lần chạy C> --no-docs
+   python -m experiments.exp_a_retry --budget-usd 6
+   python -m experiments.exp_b_tool_validation --budget-usd 6
+   python -m experiments.exp_c_canary --budget-usd 40
    python -m experiments.report --a experiments/results/exp_a_retry_<...>.json `
                                 --b experiments/results/exp_b_tool_validation_<...>.json `
                                 --c experiments/results/exp_c_canary_<...>.json
    ```
-   Bị dừng giữa chừng (hết hạn mức, endpoint lỗi): A và C chạy tiếp bằng `--resume <file _raw.jsonl>`; B chạy lại.
-5. **Commit kết quả:** `experiments/results/*.json`, `*.md` (không có `_MOCK`) và `docs/gd7/results.md` + biểu đồ, rồi cập nhật
-   bảng tiến độ GĐ7 trong `README.md` và hai file bàn giao.
+5. **Commit kết quả:** `experiments/results/*.json`, `*.md` (không có `_MOCK`), `docs/gd7/results.md` + biểu đồ; cập nhật bảng
+   tiến độ GĐ7 trong `README.md` và hai file bàn giao.
 6. Không bắt buộc để xong GĐ7: chạy webcam thật ([docs/gd4/webcam.md](docs/gd4/webcam.md)), quay mẫu S01, xin dữ liệu Multi-VSL.
 
 ## Đích đến của bước kế tiếp

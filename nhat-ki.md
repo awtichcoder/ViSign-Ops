@@ -104,3 +104,28 @@ Mẫu:
   - `train` ghi đè `docs/gd2/train_summary.md` và ma trận nhầm lẫn: đã khôi phục, không commit số của gói tạm.
 - Commit liên quan: `5623571` (Python 3.11, ruff), `2f21ed1` (`gd7_preflight`), `1703bdf` (thí nghiệm C), đã push lên `main`,
   không conflict. Mục này và `handoff.md` nằm trong commit ngay sau.
+
+## 2026-12-17 07:00 (UTC+7) - Claude (cho kiệt) - main
+- Việc đã làm:
+  - Trên máy kiệt: định làm GĐ7 thật theo `handoff.md`, nhưng `git pull` vướng 30 file sửa và 8 file mới chưa commit từ ngày
+    12/12 (thiết kế lại GĐ7: cổng không thua kém, bộ chuỗi v2, `--budget-usd`, `--pilot`, kế hoạch phân tích chốt trước).
+    Thử ghép trong worktree tạm: xung đột 8 file. Dừng và hỏi kiệt; kiệt chọn ghép bản 12/12 vào `main`.
+  - Cất phần việc vào stash (giữ làm bản sao lưu), `pull --ff-only`, `stash apply`, gỡ 8 chỗ xung đột, sửa 1 test hỏng,
+    thêm 2 kiểm tra vào `gd7_preflight`. 319 test pass; preflight chỉ còn `MOCK_LLM`.
+  - Commit `b351fbd`, push lên `main` sau khi quét khóa và file dữ liệu trên toàn lịch sử (không thấy gì).
+- Quyết định kỹ thuật và lý do:
+  - Không tự chọn một bên khi gặp xung đột: kế hoạch 12/12 chỉ cho báo cáo lần chạy LLM thật đầu tiên, chạy nhầm thiết kế là
+    mất lần đó và tốn tiền.
+  - Lấy bản 12/12 cho phần logic thí nghiệm (`RunFiles`, ngân sách, seed), nhưng giữ hai bước kiểm tra của `main` (gói của B,
+    gói và video của C) và đặt chúng trước mọi lần gọi LLM, để thiếu gói thì dừng trước khi tốn tiền.
+  - `gd7_preflight` kiểm thêm giá model vì bản 12/12 bắt `--budget-usd` khi chạy thật và dừng nếu không biết giá; kiểm thêm
+    bộ chuỗi v2 vì cổng của C dùng nó.
+  - Chạy thử dùng `--pilot` thay cho `--limit 5` trong `handoff.md` cũ: `--limit` lấy câu trong bộ đánh giá.
+  - Ghi vào mục 7 của `ke_hoach_phan_tich.md` rằng file commit ngày 17/12 chứ không phải 12/12, và chưa có lần gọi LLM thật nào
+    (đã kiểm `logs/`), để mốc thời gian của kế hoạch vẫn trung thực.
+  - Dừng trước `backend.llm_ping`: từ bước này là gọi LLM thật, tốn tiền; chờ kiệt đồng ý.
+- Vấn đề gặp phải và cách xử lý:
+  - Test `test_exp_c_min_sentences_match_the_release_config` hỏng ngay trong bản 12/12 (`min_sentences` đã đổi thành
+    `min_llm_sentences`, `min_sentences_latency`): sửa test theo `for_backend()`.
+  - Máy kiệt chưa cài `ruff` trong `.venv`, nên chưa chạy lint sau khi ghép.
+- Commit liên quan: `b351fbd` (ghép GĐ7), đã push lên `main`, không conflict. Mục này và `handoff.md` nằm trong commit ngay sau.
