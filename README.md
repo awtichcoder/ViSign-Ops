@@ -36,7 +36,7 @@ thêm một mục vào `nhat-ki.md`.
 
 ## Cài đặt
 
-Yêu cầu: Python 3.11+ (đã kiểm thử 3.12 trên Windows 11), webcam.
+Yêu cầu: Python 3.11+ (đã kiểm thử 3.12 trên Windows 11; bộ test chạy cả 3.11 và 3.13 trên Linux), webcam.
 
 ```powershell
 git clone https://github.com/awtichcoder/ViSign-Ops.git
@@ -188,6 +188,7 @@ Thiết kế, cách chạy và chi phí ước lượng ở [docs/gd7/README.md]
 Script thí nghiệm **từ chối chạy khi `MOCK_LLM=true`**, trừ khi có cờ `--allow-mock`. Khi đó kết quả bị đánh
 dấu `llm_backend: mock`, có hậu tố `_MOCK` và không được commit.
 ```powershell
+python -m tools.gd7_preflight                    # máy đã đủ điều kiện chưa (thư viện, .env, gói, video), không gọi LLM
 python -m experiments.exp_a_retry --plan         # số lần gọi ước lượng, không gọi LLM (mọi script đều có)
 python -m experiments.exp_a_retry                # A: không retry / 1 / 3 / 3 kèm báo lỗi, x VALIDATION_LEVEL
 python -m experiments.exp_b_tool_validation      # B: bật/tắt xác thực đầu ra công cụ, bơm lỗi có seed

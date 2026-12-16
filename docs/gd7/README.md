@@ -86,9 +86,12 @@ dạng, ích lợi của nó là log và cảnh báo. Seed đánh giá (7201, 72
 
 ## 6. Chạy
 
-Trước tiên: `python -m backend.llm_ping` phải thành công, rồi đặt `MOCK_LLM=false` trong `.env`.
+Trước tiên kiểm tra máy: `python -m tools.gd7_preflight` liệt kê điều còn thiếu (thư viện, `.env`, gói nhận dạng, video và
+keypoint QIPEDC) kèm lệnh sửa, không gọi LLM và không in khóa. Thêm `--for a` nếu chỉ chạy A (A không cần gói hay video).
+Sau đó `python -m backend.llm_ping` phải thành công, rồi đặt `MOCK_LLM=false` trong `.env`.
 
 ```powershell
+python -m tools.gd7_preflight                       # mọi dòng phải là ✅
 python -m experiments.exp_a_retry --plan            # xem trước số lần gọi
 python -m experiments.exp_a_retry --limit 5         # chạy thử 40 lượt (5 câu × 8 ô), xem lỗi và chi phí thật
 python -m experiments.exp_a_retry
