@@ -69,20 +69,43 @@ class RollbackConfig(BaseModel):
                                        "min_sentences_latency": max(n, self.min_sentences_latency)})
 
 
+class MarginChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    value: float = Field(ge=0, le=100)
+    reason: str = Field(min_length=1)
+
+
 class GateConfig(BaseModel):
     """Cổng kiểm tra trước phát hành (backend/release/gate.py, chấm bằng tools/release_gate.py)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    max_drop_pp: float = Field(default=2.0, ge=0, le=100)                 # X: accuracy, macro-F1 thấp hơn stable tối đa
-    max_false_emission_increase: float = Field(default=0.0, ge=0)         # gloss phát nhầm / 100 từ, so với stable
-    max_first_pass_drop_pp: float = Field(default=0.0, ge=0, le=100)      # pass schema lần đầu (prompt/schema mới)
+    # biên không thua kém (điểm %): chặn khi cận một phía của (canary - stable) vượt biên theo chiều xấu
+    max_drop_pp: float = Field(default=2.0, ge=0, le=100)                 # X: accuracy, macro-F1
+    first_pass_margin_pp: float = Field(default=3.0, ge=0, le=100)        # pass schema lần đầu (prompt/schema mới)
+    false_emission_margin_pp: float = Field(default=1.0, ge=0, le=100)    # gloss phát nhầm trên 100 từ
+    confidence: float = Field(default=0.95, gt=0.5, lt=1)                 # một phía
+    bootstrap: int = Field(default=2000, ge=200)
+    first_pass_n: int = Field(default=300, ge=200)                        # số chuỗi đầu của file `sequences`, mỗi bên gọi 1 lần/chuỗi
+    max_drop_history: list["MarginChange"] = Field(default_factory=list)  # mọi giá trị X từng dùng, cũ trước mới sau
     test_sources: list[Literal["qipedc", "self_test", "multi_vsl_test"]] = Field(
         default_factory=lambda: ["qipedc", "self_test"], min_length=1)
     windows_per_gloss: int = Field(default=40, ge=1)
-    stream_passes: int = Field(default=2, ge=1)
+    stream_passes: int = Field(default=10, ge=1)
     seed: int = 20261212
-    sequences: str = "experiments/sequences/gloss_sequences_v1.json"
+    sequences: str = "experiments/sequences/gloss_sequences_v2.json"
+
+    @model_validator(mode="after")
+    def _history_matches(self) -> "GateConfig":
+        if self.max_drop_history and self.max_drop_history[-1].value != self.max_drop_pp:
+            raise ValueError("[gate] đổi max_drop_pp (X) thì phải thêm một mục [[gate.max_drop_history]] với giá trị mới")
+        return self
+
+    def criteria(self) -> str:
+        """Nội dung quyết định kết quả chấm (không gồm ghi chú lịch sử), để lấy vân tay."""
+        return self.model_dump_json(exclude={"max_drop_history"})
 
 
 class ReleaseConfig(BaseModel):

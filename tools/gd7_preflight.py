@@ -10,7 +10,8 @@ Mỗi dòng là một điều kiện, kèm cách sửa khi chưa đạt. Mã tho
 |---|---|---|---|
 | Python >= 3.11, đủ thư viện | ✓ | ✓ | ✓ |
 | `.env` có endpoint, `MOCK_LLM=false` | ✓ | ✓ | ✓ |
-| bộ chuỗi gloss khớp code (`gloss_sequences --check`) | ✓ | ✓ | ✓ |
+| giá của model (`LLM_PRICE_*` hoặc bảng giá), cần cho `--budget-usd` | ✓ | ✓ | ✓ |
+| bộ chuỗi gloss v1, v2 khớp code (`gloss_sequences --check`) | ✓ | ✓ | ✓ |
 | gói nhận dạng stable (`models/recognizer/<gói>/bundle.json`) | | ✓ | ✓ |
 | keypoint 30 video QIPEDC (`data/raw/qipedc/`) | | ✓ | |
 | video QIPEDC (`data/external/qipedc/videos/`) | | | ✓ |
@@ -92,14 +93,33 @@ def check_env(rep: Report, root: Path, settings: Any) -> None:
 
 
 def check_sequences(rep: Report) -> None:
+    """v1 (thí nghiệm A, B) và v2 (cổng phát hành của C) phải khớp code sinh, như `gloss_sequences --check`."""
     try:
-        from experiments.gloss_sequences import PATH, build, dumps
+        from experiments.gloss_sequences import GATE_PATH, PATH, build, build_gate, dumps
 
-        ok = PATH.is_file() and PATH.read_text(encoding="utf-8") == dumps(build())
-        detail = "khớp" if ok else "KHÔNG khớp code"
+        bad = [path.name for path, make in ((PATH, build), (GATE_PATH, build_gate))
+               if not (path.is_file() and path.read_text(encoding="utf-8") == dumps(make()))]
+        ok = not bad
+        detail = "v1, v2 khớp" if ok else f"KHÔNG khớp code: {', '.join(bad)}"
     except Exception as e:  # noqa: BLE001 — thiếu file, thiếu thư viện: báo trong bảng thay vì dừng
         ok, detail = False, f"lỗi: {type(e).__name__}: {e}"[:160]
     rep.add("Bộ chuỗi gloss", ok, detail, "python -m experiments.gloss_sequences --check (không tự ghi đè file)")
+
+
+def check_price(rep: Report, settings: Any) -> None:
+    """LLM thật cần giá của model: script dừng trước lần gọi làm vượt --budget-usd, không có giá thì không tính được."""
+    try:
+        from backend.observability.config import load_monitoring_config, resolve_price
+
+        path = getattr(settings, "monitoring_config_path", ROOT / "backend" / "resources" / "monitoring.toml")
+        _, src = resolve_price(load_monitoring_config(path).pricing, str(settings.openai_model),
+                               getattr(settings, "llm_price_input_per_1m", 0.0), getattr(settings, "llm_price_output_per_1m", 0.0))
+        ok = src != "unknown"
+        detail = {"env": "LLM_PRICE_* trong .env", "table": "bảng giá trong monitoring.toml"}.get(src, "chưa có giá của model")
+    except Exception as e:  # noqa: BLE001
+        ok, detail = False, f"lỗi: {type(e).__name__}: {e}"[:160]
+    rep.add("Giá model", ok, detail, "đặt LLM_PRICE_INPUT_PER_1M, LLM_PRICE_OUTPUT_PER_1M (USD mỗi 1 triệu token) trong .env "
+            "theo giá của endpoint")
 
 
 def check_bundle(rep: Report, settings: Any) -> None:
@@ -151,6 +171,7 @@ def run(root: Path = ROOT, settings: Any = None) -> Report:
             rep.add("Đọc .env", False, f"lỗi: {type(e).__name__}"[:160], "sửa .env theo .env.example")
             return rep
     check_env(rep, root, settings)
+    check_price(rep, settings)
     check_sequences(rep)
     check_bundle(rep, settings)
     check_qipedc(rep, root)
@@ -175,7 +196,7 @@ def format_report(rep: Report, wanted: set[str]) -> str:
             lines.append(f"       cách sửa: {c.fix}")
     lines.append("")
     if rep.ok(wanted):
-        lines.append("Đủ điều kiện. Tiếp theo: python -m backend.llm_ping, rồi xem docs/gd7/README.md §6.")
+        lines.append("Đủ điều kiện. Tiếp theo: python -m experiments.estimate, rồi chạy thử theo docs/gd7/README.md §6.")
     else:
         lines.append("Chưa đủ điều kiện: sửa các dòng ❌ rồi chạy lại lệnh này.")
     return "\n".join(lines)

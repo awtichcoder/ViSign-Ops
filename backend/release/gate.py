@@ -16,13 +16,16 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.config import ROOT
+from backend.release import noninferiority as ni
 from backend.release.config import GateConfig, ReleaseConfig, VersionSpec
 
 DATA_RAW = ROOT / "data" / "raw"
@@ -64,7 +67,7 @@ def gate_subject(stable: dict[str, str], canary: dict[str, str], gate: GateConfi
     """Những gì giấy thông hành xác nhận. `llm` chỉ có khi canary đổi prompt/schema (khi đó cổng có gọi LLM)."""
     text_changed = canary["prompt"] != stable["prompt"] or canary["schema"] != stable["schema"]
     seq = root / gate.sequences
-    return {"stable": stable, "canary": canary, "gate": _sha(gate.model_dump_json().encode("utf-8")),
+    return {"stable": stable, "canary": canary, "gate": _sha(gate.criteria().encode("utf-8")),
             "testset": testset_id(gate.test_sources, data_root),
             "sequences": _sha(seq.read_bytes().replace(b"\r\n", b"\n")) if text_changed and seq.exists() else None,
             "llm": llm_backend if text_changed else None}
@@ -77,7 +80,10 @@ class GateCheck(BaseModel):
     text: str
     stable: float | None
     canary: float | None
-    limit: float | None
+    diff: float | None = None           # canary - stable
+    bound: float | None = None          # cận một phía của diff theo chiều xấu (dưới: tỷ lệ; trên: phát nhầm)
+    margin: float | None = None         # biên không thua kém (dương)
+    n: int | None = None                # số đơn vị ghép cặp: cửa sổ, lượt ký hoặc câu
     passed: bool
     source: str | None = None           # nguồn test (mỗi nguồn chấm riêng)
 
@@ -95,38 +101,72 @@ class GateRecord(BaseModel):
     @property
     def reason(self) -> str:
         bad = [c for c in self.checks if not c.passed]
-        return "; ".join(f"{c.rule}{f' [{c.source}]' if c.source else ''}: canary {_f(c.canary)} so với stable "
-                         f"{_f(c.stable)} (giới hạn {_f(c.limit)})" for c in bad)
+        return "; ".join(f"{c.rule}{f' [{c.source}]' if c.source else ''}: "
+                         + (c.text if c.bound is None else
+                            f"canary {_f(c.canary)}% so với stable {_f(c.stable)}%, cận {_f(c.bound, True)} điểm, vượt biên "
+                            f"{_f(c.margin)}") for c in bad)
 
 
-def _f(v: float | None) -> str:
-    return "-" if v is None else f"{v:.3f}"
+def _f(v: float | None, sign: bool = False) -> str:
+    return "-" if v is None else f"{100 * v:{'+' if sign else ''}.1f}"
 
 
-def judge_gate(gate: GateConfig, stable: dict[str, dict[str, Any]], canary: dict[str, dict[str, Any]],
-               first_pass: tuple[float, float] | None) -> list[GateCheck]:
-    """stable/canary: {nguồn test: {"accuracy", "macro_f1", "false_per_100"}}. first_pass = (stable, canary), None nếu
+@dataclass
+class PairedScore:
+    """Kết quả chấm hai phiên bản trên CÙNG một nguồn test. `*_clip`: chỉ số video nguồn của từng đơn vị (cụm)."""
+
+    y: np.ndarray                       # nhãn đúng của từng cửa sổ (chỉ cửa sổ có ký)
+    pred: dict[str, np.ndarray]         # "stable" | "canary" -> nhãn dự đoán
+    window_clip: np.ndarray
+    false: dict[str, np.ndarray]        # số gloss phát nhầm ở từng lượt ký của luồng liên tục
+    sign_clip: np.ndarray
+
+
+def _paired_check(gate: GateConfig, stable: np.ndarray, canary: np.ndarray, clip: np.ndarray | None, margin: float,
+                  higher_is_better: bool, **info: Any) -> GateCheck:
+    """Hiệu ghép cặp của một tỷ lệ (hoặc số đếm mỗi đơn vị), cận bất lợi hơn giữa Tango và bootstrap theo video."""
+    b, c, n = ni.paired_counts(stable > 0, canary > 0)
+    lows, highs = [ni.tango_lower(b, c, n, gate.confidence)], [ni.tango_upper(b, c, n, gate.confidence)]
+    d = canary.astype(float) - stable.astype(float)
+    if clip is not None and (k := int(clip.max()) + 1) > 1:
+        w = ni.cluster_weights(k, gate.bootstrap, np.random.default_rng(gate.seed))
+        lo, hi = ni.cluster_bounds(w @ ni.per_cluster_sum(d, clip, k) / np.maximum(w @ np.bincount(clip, minlength=k), 1e-12),
+                                   gate.confidence)
+        lows.append(lo), highs.append(hi)
+    bound = min(lows) if higher_is_better else max(highs)
+    return GateCheck(stable=float(stable.mean()), canary=float(canary.mean()), diff=float(d.mean()), bound=bound,
+                     margin=margin, n=n, passed=bound >= -margin if higher_is_better else bound <= margin, **info)
+
+
+def judge_gate(gate: GateConfig, scores: dict[str, PairedScore],
+               first_pass: tuple[np.ndarray, np.ndarray] | None) -> list[GateCheck]:
+    """scores: {nguồn test: kết quả ghép cặp}. first_pass = (stable, canary), đúng/sai của từng chuỗi gloss; None nếu
     canary không đổi prompt/schema. Mọi nguồn test đều phải đạt."""
     out: list[GateCheck] = []
-    eps = 1e-9
-    for src, st in stable.items():
-        ca = canary[src]
-        for rule, label in (("accuracy", "accuracy"), ("macro_f1", "macro-F1")):
-            lim = st[rule] - gate.max_drop_pp / 100
-            out.append(GateCheck(rule=rule, source=src, stable=st[rule], canary=ca[rule], limit=lim,
-                                 passed=ca[rule] >= lim - eps,
-                                 text=f"{label} không thấp hơn stable quá {gate.max_drop_pp:g} điểm %"))
-        lim = st["false_per_100"] + gate.max_false_emission_increase
-        out.append(GateCheck(rule="false_emission", source=src, stable=st["false_per_100"], canary=ca["false_per_100"],
-                             limit=lim, passed=ca["false_per_100"] <= lim + eps,
-                             text="số gloss phát nhầm trên 100 từ của luồng ký liên tục không cao hơn stable"))
-    if not stable:
-        out.append(GateCheck(rule="testset", text="tập test phải có mẫu", stable=None, canary=None, limit=None, passed=False))
+    x = gate.max_drop_pp / 100
+    for src, sc in scores.items():
+        s, c = sc.pred["stable"], sc.pred["canary"]
+        out.append(_paired_check(gate, s == sc.y, c == sc.y, sc.window_clip, x, True, rule="accuracy", source=src,
+                                 text=f"accuracy không thua stable quá {gate.max_drop_pp:g} điểm %"))
+        k = int(sc.window_clip.max()) + 1
+        one = np.ones((1, k))
+        fs, fc = (float(ni.macro_f1_by_weight(sc.y, p, sc.window_clip, one)[0]) for p in (s, c))
+        bound = fc - fs
+        if k > 1:                       # macro-F1 không phải tỷ lệ trên từng đơn vị: chỉ có bootstrap theo video
+            w = ni.cluster_weights(k, gate.bootstrap, np.random.default_rng(gate.seed))
+            bound = ni.cluster_bounds(ni.macro_f1_by_weight(sc.y, c, sc.window_clip, w)
+                                      - ni.macro_f1_by_weight(sc.y, s, sc.window_clip, w), gate.confidence)[0]
+        out.append(GateCheck(rule="macro_f1", source=src, stable=fs, canary=fc, diff=fc - fs, bound=bound, margin=x,
+                             n=len(sc.y), passed=bound >= -x, text=f"macro-F1 không thua stable quá {gate.max_drop_pp:g} điểm %"))
+        out.append(_paired_check(gate, sc.false["stable"], sc.false["canary"], sc.sign_clip,
+                                 gate.false_emission_margin_pp / 100, False, rule="false_emission", source=src,
+                                 text=f"gloss phát nhầm trên 100 từ không tăng quá {gate.false_emission_margin_pp:g}"))
+    if not scores:
+        out.append(GateCheck(rule="testset", text="tập test phải có mẫu", stable=None, canary=None, passed=False))
     if first_pass is not None:
-        lim = first_pass[0] - gate.max_first_pass_drop_pp / 100
-        out.append(GateCheck(rule="first_pass", stable=first_pass[0], canary=first_pass[1], limit=lim,
-                             passed=first_pass[1] >= lim - eps,
-                             text="pass schema lần đầu trên bộ chuỗi gloss cố định không thấp hơn stable"))
+        out.append(_paired_check(gate, np.asarray(first_pass[0]), np.asarray(first_pass[1]), None, gate.first_pass_margin_pp / 100,
+                                 True, rule="first_pass",
+                                 text=f"pass schema lần đầu không thua stable quá {gate.first_pass_margin_pp:g} điểm %"))
     return out
 
 
@@ -186,5 +226,5 @@ def gate_status(cfg: ReleaseConfig, stable_dir: Path, canary_dir: Path, store: G
     return GateStatus(allowed=True, record=rec, reason="đạt cổng phát hành")
 
 
-__all__ = ["GateCheck", "GateRecord", "GateStatus", "GateStore", "gate_status", "gate_subject", "judge_gate",
+__all__ = ["GateCheck", "GateRecord", "GateStatus", "GateStore", "PairedScore", "gate_status", "gate_subject", "judge_gate",
            "testset_id", "version_identity"]

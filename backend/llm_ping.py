@@ -42,7 +42,7 @@ def ping(settings: Settings, max_tokens: int = 8, max_tokens_param: str = "max_t
     try:
         raw = client.chat.completions.with_raw_response.create(
             model=settings.openai_model, messages=[{"role": "user", "content": PING_PROMPT}],
-            temperature=0, **{max_tokens_param: max_tokens})
+            **{max_tokens_param: max_tokens})           # không gửi temperature: model có suy luận từ chối tham số này
     except openai.APIStatusError as e:
         body = getattr(e, "body", None)
         msg = body.get("error", body) if isinstance(body, dict) else None
@@ -67,7 +67,9 @@ def ping(settings: Settings, max_tokens: int = 8, max_tokens_param: str = "max_t
             "reply": redact(reply[:80], secrets),
             "prompt_tokens": usage.prompt_tokens if usage else None,
             "completion_tokens": usage.completion_tokens if usage else None,
-            "total_tokens": usage.total_tokens if usage else None}
+            "total_tokens": usage.total_tokens if usage else None,
+            "reasoning_tokens": getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", None),
+            "finish_reason": resp.choices[0].finish_reason if resp.choices else None}
 
 
 def report(result: dict[str, Any], settings: Settings, extra_headers: bool) -> str:
@@ -79,7 +81,10 @@ def report(result: dict[str, Any], settings: Settings, extra_headers: bool) -> s
         lines += [f"THÀNH CÔNG — HTTP {result['status']}, {result['latency_ms']:.0f} ms, model trả về: {result['model']}",
                   f"Trả lời: {result['reply']!r}",
                   f"Token: vào {result['prompt_tokens']}, ra {result['completion_tokens']}, tổng {result['total_tokens']}"
-                  + ("" if result["total_tokens"] is not None else " (endpoint không trả usage)")]
+                  + ("" if result["total_tokens"] is not None else " (endpoint không trả usage)")
+                  + (f", trong đó {result['reasoning_tokens']} token suy luận" if result.get("reasoning_tokens") else "")]
+        if result.get("finish_reason") == "length":
+            lines.append("Câu trả lời bị cắt vì --max-tokens quá nhỏ (model có suy luận cần nhiều hơn): thử --max-tokens 500")
     else:
         lines += [f"THẤT BẠI — HTTP {result['status'] if result['status'] is not None else '-'}",
                   f"Lỗi: {result['error']}"]

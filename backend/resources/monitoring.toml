@@ -14,6 +14,12 @@ eval_interval_s = 0.25   # quy tắc theo frame được đánh giá tối đa 4
 # [pricing.models."ten-model"]
 # input_per_1m = 0.0
 # output_per_1m = 0.0
+[pricing.models."gpt-6.1-sol"]
+# Giá niêm yết của OpenAI (developers.openai.com/api/docs/models/gpt-6.1-sol, xem ngày 2026-12-12). Token suy luận tính như đầu ra.
+# Endpoint trung gian có thể tính giá khác: sửa hai số này theo hóa đơn thật, hoặc đặt LLM_PRICE_* trong .env.
+input_per_1m = 2.0
+output_per_1m = 10.0
+
 [pricing.models.mock]
 input_per_1m = 0.0
 output_per_1m = 0.0

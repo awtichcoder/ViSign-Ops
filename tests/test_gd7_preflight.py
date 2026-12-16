@@ -17,7 +17,7 @@ SECRET = "sk-day-la-khoa-gia-khong-duoc-in"
 
 def settings(tmp: Path, **kw: Any) -> SimpleNamespace:
     base: dict[str, Any] = {"openai_base_url": "https://llm.example/v1", "openai_api_key": SecretStr(SECRET),
-                            "openai_model": "m", "mock_llm": False,
+                            "openai_model": "m", "mock_llm": False, "llm_price_input_per_1m": 2.0, "llm_price_output_per_1m": 10.0,
                             "release_config_path": ROOT / "backend" / "resources" / "releases.toml",
                             "live_bundle": tmp / "bundle"}
     base.update(kw)
@@ -46,9 +46,10 @@ def test_ready_machine_passes_all(tmp_path: Path) -> None:
 
 
 def test_fresh_clone_fails_with_fixes(tmp_path: Path) -> None:
-    rep = P.run(tmp_path, settings(tmp_path, mock_llm=True, openai_api_key=None))
+    rep = P.run(tmp_path, settings(tmp_path, mock_llm=True, openai_api_key=None, llm_price_input_per_1m=0.0,
+                                   llm_price_output_per_1m=0.0))
     failed = {c.name for c in rep.checks if not c.ok}
-    assert {".env", "Endpoint LLM", "MOCK_LLM", "Gói nhận dạng stable", "Keypoint QIPEDC", "Video QIPEDC"} <= failed
+    assert {".env", "Endpoint LLM", "MOCK_LLM", "Giá model", "Gói nhận dạng stable", "Keypoint QIPEDC", "Video QIPEDC"} <= failed
     assert all(c.fix for c in rep.checks if not c.ok)
     text = P.format_report(rep, {"a", "b", "c"})
     assert "OPENAI_API_KEY" in text and "Chưa đủ điều kiện" in text
@@ -87,3 +88,17 @@ def test_parse_for() -> None:
     assert P.parse_for("A, b") == {"a", "b"}
     with pytest.raises(argparse.ArgumentTypeError):
         P.parse_for("d")
+
+
+def test_price_from_env_or_table(tmp_path: Path) -> None:
+    for kw, ok in (({}, True), ({"llm_price_input_per_1m": 0.0, "llm_price_output_per_1m": 0.0}, False),
+                   ({"llm_price_input_per_1m": 0.0, "llm_price_output_per_1m": 0.0, "openai_model": "gpt-6.1-sol"}, True)):
+        rep = P.Report()
+        P.check_price(rep, settings(tmp_path, **kw))
+        assert rep.checks[0].ok is ok, kw
+
+
+def test_sequences_cover_v1_and_v2() -> None:
+    rep = P.Report()
+    P.check_sequences(rep)
+    assert rep.checks[0].ok and rep.checks[0].detail == "v1, v2 khớp"

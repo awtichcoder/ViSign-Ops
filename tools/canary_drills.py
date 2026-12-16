@@ -300,6 +300,8 @@ def run_one(sc: Scenario, rnd: int, settings: Settings, clips: list[Any], cache:
             raise RuntimeError("máy chủ kịch bản không tắt")
         tel.shutdown()
 
+    counts = {side: {"all": len(xs), "llm": sum(x.needs_llm for x in xs)} for side, st in rel.stats.items()
+              for xs in [[x for x in list(st.sentences) if not rolled or x.t <= rolled["t"]]]}
     rb = rolled.get("rec")
     t_rb = (rolled["t"] - t0) if rolled else None
     # phiên mở SAU rollback mà vẫn vào canary (phải bằng 0)
@@ -309,6 +311,8 @@ def run_one(sc: Scenario, rnd: int, settings: Settings, clips: list[Any], cache:
         "canary_configured": status["canary_configured"],
         "gate_reason": None if rel.gate is None else rel.gate.reason, "versions": rel.version_ids(),
         "rolled_back": rb is not None, "seconds_to_rollback": None if t_rb is None else round(t_rb, 1),
+        "sentences_seen": counts,           # từ lúc bật canary tới rollback (hoặc tới hết giờ), kể cả ngoài cửa sổ 15 phút
+        "canary_percent": opts.canary_percent, "parallel": opts.parallel,
         "reason": rb["reason"] if rb else None,
         "violated": [c["rule"] for c in rb["checks"] if c["violated"]] if rb else [],
         "canary_sessions_affected": rb["canary_sessions_total"] if rb else status["sessions_total"]["canary"],
@@ -349,16 +353,18 @@ def run_gate_drill(sc: Scenario, settings: Settings, clips: list[Any], cache: Ke
 def gate_report(rows: list[dict[str, Any]], meta: dict[str, Any]) -> str:
     def cell(r: dict[str, Any], rule: str) -> str:
         cs = [c for c in r["checks"] if c["rule"] == rule]
-        fmt = (lambda v: f"{v:.1f}") if rule == "false_emission" else (lambda v: f"{v:.1%}")
-        return "<br>".join(f"{fmt(c['canary'])} / {fmt(c['stable'])}{'' if c['passed'] else ' ✗'}" for c in cs) or "–"
+        return "<br>".join(f"{100 * c['canary']:.1f} / {100 * c['stable']:.1f} (cận {100 * c['bound']:+.1f})"
+                           f"{'' if c['passed'] else ' ✗'}" for c in cs) or "–"
 
     g = meta["gate"]
     md = ["# Cổng phát hành: kết quả trên các kịch bản", "",
           f"Sinh tự động ({meta['date']}), LLM **{meta['llm_backend']}**. Mỗi canary được chấm bằng "
           "`tools.release_gate`, rồi máy chủ live được dựng với cổng BẬT và router đặt **100%** phiên vào canary trong "
           f"{GATE_SECONDS:g} s: nếu cổng không chặn thì mọi phiên đều là canary.", "",
-          f"Điều kiện: accuracy và macro-F1 không thấp hơn stable quá {g['max_drop_pp']:g} điểm %; gloss phát nhầm trên 100 từ "
-          "không cao hơn stable; prompt/schema mới thì pass schema lần đầu trên bộ chuỗi cố định không thấp hơn stable. Ô = canary / stable.", "",
+          f"Kiểm định không thua kém, cận tin cậy {g['confidence']:.0%} một phía của (canary − stable). Chặn khi: cận dưới của accuracy hoặc "
+          f"macro-F1 < −{g['max_drop_pp']:g} điểm; cận trên của số gloss phát nhầm trên 100 từ > +{g['false_emission_margin_pp']:g}; prompt/schema "
+          f"mới thì cận dưới của pass schema lần đầu ({g['first_pass_n']} chuỗi) < −{g['first_pass_margin_pp']:g} điểm. "
+          "Ô = canary / stable (cận của hiệu), đơn vị %.", "",
           "| canary | accuracy | macro-F1 | phát nhầm / 100 từ | pass schema lần đầu | cổng | phiên vào canary / tổng (router 100%) |",
           "|---|---|---|---|---|---|---|"]
     for r in rows:

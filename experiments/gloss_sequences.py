@@ -1,16 +1,19 @@
-"""Bộ chuỗi gloss CỐ ĐỊNH cho thí nghiệm A, B (GĐ7) và cổng phát hành (GĐ6).
+"""Hai bộ chuỗi gloss CỐ ĐỊNH: v1 cho thí nghiệm A, B (GĐ7), v2 cho cổng phát hành.
 
     python -m experiments.gloss_sequences            # sinh lại file (cùng seed -> cùng nội dung)
     python -m experiments.gloss_sequences --check    # kiểm tra file khớp với code sinh
 
-File: experiments/sequences/gloss_sequences_v1.json. Đổi bộ chuỗi thì tăng VERSION, không sửa file cũ: kết quả cũ phải so được.
+File: experiments/sequences/gloss_sequences_v<N>.json. Đổi bộ chuỗi thì thêm phiên bản mới, không sửa file cũ: kết quả cũ phải so được.
 
-120 chuỗi từ 31 từ của từ điển:
+v1, 120 chuỗi từ 31 từ của từ điển:
 - độ dài 1 (12 chuỗi, không gọi LLM) và 2-5 (mỗi độ dài 27 chuỗi);
 - một nửa theo mẫu câu hợp lý ("template": người + hành động + số + tháng...), một nửa ngẫu nhiên ("random": chuỗi khó,
   có thể không thành câu), ngẫu nhiên ưu tiên từ ít gặp để mọi từ đều xuất hiện;
 - 1/3 số chuỗi có 1-2 gloss độ tin cậy thấp (0,30-0,59, dưới ngưỡng uncertain 0,6). Gloss còn lại 0,80-0,99, như dải
   mà cổng nhận dạng (ngưỡng 0,8) thật sự phát ra.
+
+v2, 1200 chuỗi độ dài 2-5 (mọi chuỗi đều cần LLM), cùng cách sinh, không trùng chuỗi nào của v1. Các độ dài xen kẽ nhau, nên
+N chuỗi đầu tiên (N chia hết cho 4) luôn cân bằng: cổng chọn cỡ mẫu bằng `first_pass_n` mà không cần file khác.
 """
 
 from __future__ import annotations
@@ -28,7 +31,14 @@ from backend.vocab import load_vocab
 
 VERSION = 1
 SEED = 20261212
-PATH = ROOT / "experiments" / "sequences" / f"gloss_sequences_v{VERSION}.json"
+GATE_VERSION, GATE_SEED, GATE_N = 2, 20261213, 1200
+
+
+def seq_path(version: int) -> Path:
+    return ROOT / "experiments" / "sequences" / f"gloss_sequences_v{version}.json"
+
+
+PATH, GATE_PATH = seq_path(VERSION), seq_path(GATE_VERSION)
 LENGTHS = {1: 12, 2: 27, 3: 27, 4: 27, 5: 27}
 LOW, HIGH = (0.30, 0.59), (0.80, 0.99)
 
@@ -82,6 +92,35 @@ def build(seed: int = SEED) -> dict[str, Any]:
             "sequences": rows}
 
 
+def build_gate(seed: int = GATE_SEED, n: int = GATE_N) -> dict[str, Any]:
+    rng = random.Random(seed)
+    labels = load_vocab().labels
+    used: Counter[str] = Counter()
+    seen = {tuple(g for g, _ in r["glosses"]) for r in build()["sequences"]}
+    rows: list[dict[str, Any]] = []
+    for j in range(n):
+        k, block = 2 + j % 4, j // 4
+        kind, gl = "template" if block % 2 == 0 else "random", []
+        for attempt in range(200):
+            if kind == "template":
+                gl = _template(k, block // 2 + attempt, rng)
+            else:
+                gl = sorted(labels, key=lambda g: (used[g], rng.random()))[:k]
+                rng.shuffle(gl)
+            if tuple(gl) not in seen:
+                break
+        while tuple(gl) in seen:                        # mẫu câu 2 gloss có hạn: hết thì lấy ngẫu nhiên
+            kind, gl = "random", rng.sample(labels, k)
+        seen.add(tuple(gl))
+        used.update(gl)
+        n_low = 0 if block % 3 else (2 if (k >= 3 and block % 9 == 0) else 1)
+        low = set(rng.sample(range(k), n_low))
+        rows.append({"id": f"g{j:04d}", "kind": kind, "n": k, "n_low": n_low,
+                     "glosses": [[g, round(rng.uniform(*(LOW if i in low else HIGH)), 2)] for i, g in enumerate(gl)]})
+    return {"version": GATE_VERSION, "seed": seed, "vocab_size": len(labels), "n": len(rows),
+            "lengths": {k: n // 4 for k in (2, 3, 4, 5)}, "sequences": rows}
+
+
 def dumps(data: dict[str, Any]) -> str:
     """JSON mỗi chuỗi một dòng (dễ đọc diff)."""
     head = json.dumps({k: v for k, v in data.items() if k != "sequences"}, ensure_ascii=False)[:-1]
@@ -102,16 +141,19 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    text = dumps(build())
-    if args.check:
-        ok = PATH.exists() and PATH.read_text(encoding="utf-8") == text
-        print("khớp" if ok else "KHÔNG khớp: chạy lại không có --check, hoặc tăng VERSION")
-        return 0 if ok else 1
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    PATH.write_text(text, encoding="utf-8", newline="\n")
-    c = Counter(g for r in build()["sequences"] for g, _ in r["glosses"])
-    print(f"{PATH}: {build()['n']} chuỗi; mỗi từ xuất hiện {min(c.values())}-{max(c.values())} lần")
-    return 0
+    bad = 0
+    for path, data in ((PATH, build()), (GATE_PATH, build_gate())):
+        text = dumps(data)
+        if args.check:
+            ok = path.exists() and path.read_text(encoding="utf-8") == text
+            print(f"{path.name}: " + ("khớp" if ok else "KHÔNG khớp: chạy lại không có --check, hoặc thêm phiên bản mới"))
+            bad += not ok
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        c = Counter(g for r in data["sequences"] for g, _ in r["glosses"])
+        print(f"{path}: {data['n']} chuỗi; mỗi từ xuất hiện {min(c.values())}-{max(c.values())} lần")
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

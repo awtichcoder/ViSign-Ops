@@ -35,7 +35,9 @@ python -m backend.llm_ping      # kiểm tra kết nối endpoint thật (1 yêu
 - `LLMClient` bọc một `ChatBackend`: `OpenAIBackend` (SDK OpenAI, `base_url` lấy từ cấu hình) hoặc
   `MockBackend`. Muốn đổi nhà cung cấp thì viết backend mới, không phải sửa code ghép câu.
 - Mặc định `temperature=0`, `max_tokens=150`, `response_format=json_object`. Nếu endpoint từ chối
-  `response_format`, client tự tắt nó và gọi lại.
+  `response_format` hoặc `temperature`, client tự tắt tham số đó và gọi lại; nếu endpoint đòi `max_completion_tokens` thì client tự đổi.
+- Model luôn suy luận: đặt `LLM_REASONING_EFFORT` (low, medium, …) và tăng `LLM_MAX_TOKENS` (đề nghị 2000), vì token suy luận tính vào
+  giới hạn này. Câu trả lời bị cắt được đánh dấu `truncated`.
 - Mỗi lần gọi trả về `LLMResult` gồm token vào/ra, độ trễ, chi phí ước tính (theo `LLM_PRICE_*`) và mã HTTP.
   Các số này sẽ được ghi vào trace ở GĐ5.
 - `MockBackend` trả JSON hợp lệ theo luật. `LLM_MOCK_FAULTS` bơm lỗi theo kịch bản: `bad_json`,

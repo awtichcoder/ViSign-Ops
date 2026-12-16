@@ -244,20 +244,25 @@ def make_window(clip: Clip, span: tuple[float, float], rng: np.random.Generator 
 def build_set(
     clips: list[Clip], n_per_class: int, blank_index: int, rng: np.random.Generator,
     aug: AugmentConfig | None = AugmentConfig(), win: WindowConfig = WindowConfig(), blank_frac: float = 0.12,
+    sources: list[int] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Bộ cửa sổ cân bằng lớp: n_per_class cửa sổ dương mỗi gloss + blank_frac cửa sổ blank."""
-    by_label: dict[int, list[Clip]] = defaultdict(list)
-    for c in clips:
-        by_label[c.label].append(c)
+    """Bộ cửa sổ cân bằng lớp: n_per_class cửa sổ dương mỗi gloss + blank_frac cửa sổ blank.
+    sources (nếu có): được nối thêm chỉ số mẫu nguồn (trong `clips`) của từng cửa sổ."""
+    by_label: dict[int, list[tuple[int, Clip]]] = defaultdict(list)
+    for i, c in enumerate(clips):
+        by_label[c.label].append((i, c))
+    picked: list[int] = [] if sources is None else sources
     xs, ys = [], []
     for label, group in sorted(by_label.items()):
         for _ in range(n_per_class):
-            c = group[int(rng.integers(len(group)))]
+            i, c = group[int(rng.integers(len(group)))]
+            picked.append(i)
             xs.append(make_window(c, positive_span(c, rng, win), rng, aug))
             ys.append(label)
     n_blank = int(round(blank_frac * len(xs) / (1 - blank_frac)))
     for _ in range(n_blank):
-        c = clips[int(rng.integers(len(clips)))]
+        picked.append(int(rng.integers(len(clips))))
+        c = clips[picked[-1]]
         xs.append(make_window(c, blank_span(c, rng, win), rng, aug))
         ys.append(blank_index)
     return np.stack(xs).astype(np.float32), np.asarray(ys, dtype=np.int64)

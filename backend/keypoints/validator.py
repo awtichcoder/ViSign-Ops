@@ -11,9 +11,11 @@ from dataclasses import dataclass, field
 import numpy as np
 from pydantic import ValidationError
 
-from backend.keypoints.normalize import FrameRejected, RawParts, build_keypoint_frame, normalize_frame
+from backend.keypoints.normalize import FrameRejected, RawParts, build_keypoint_frame, join_raw, normalize_frame
 from backend.schemas.keypoint import KeypointFrame
 from backend.validation_log import ValidationLogger
+
+EMPTY = join_raw(RawParts(None, None, None, None))
 
 
 @dataclass
@@ -45,15 +47,24 @@ def _summary(parts: RawParts) -> dict[str, object]:
 
 
 class KeypointValidator:
-    def __init__(self, logger: ValidationLogger | None = None, enabled: bool = True) -> None:
+    def __init__(self, logger: ValidationLogger | None = None, enabled: bool = True,
+                 check_order: bool = False) -> None:
+        """check_order: loại frame có mốc thời gian không tăng. Chỉ bật cho MỘT luồng liên tục (live), không bật khi một cổng
+        dùng chung cho nhiều video (mỗi video đếm lại từ 0)."""
         self.logger = logger
         self.enabled = enabled
+        self.check_order = check_order
         self.stats = FrameStats()
+        self._last_ts: int | None = None        # mốc lớn nhất đã thấy: frame lùi hoặc trùng mốc bị loại
+        self.last_error: str | None = None      # lý do loại của frame gần nhất (None = hợp lệ)
 
     def check(self, parts: RawParts, timestamp_ms: int, aspect: float = 1.0) -> KeypointFrame | None:
         """Trả KeypointFrame hợp lệ, hoặc None (đã ghi log lý do)."""
         self.stats.total += 1
+        self.last_error = None
         try:
+            if self.enabled and self.check_order:
+                self._check_order(timestamp_ms)
             frame = build_keypoint_frame(parts, timestamp_ms, aspect) if self.enabled \
                 else self._build_unchecked(parts, timestamp_ms, aspect)
         except FrameRejected as e:
@@ -66,8 +77,20 @@ class KeypointValidator:
         self.stats.accepted += 1
         return frame
 
+    def model_input(self, frame: KeypointFrame | None, parts: RawParts) -> np.ndarray | None:
+        """Vector RAW đưa vào mô hình sau check(): frame bị loại coi như không thấy người; sai mốc thời gian thì bỏ hẳn (None)."""
+        if frame is not None:
+            return join_raw(parts)
+        return None if self.last_error == "timestamp_order" else EMPTY
+
     # ---- nội bộ -------------------------------------------------------------
+    def _check_order(self, timestamp_ms: int) -> None:
+        if self._last_ts is not None and timestamp_ms <= self._last_ts:
+            raise FrameRejected("timestamp_order", "timestamp_ms", f"mốc {timestamp_ms} không lớn hơn mốc trước ({self._last_ts})")
+        self._last_ts = timestamp_ms
+
     def _reject(self, reason: str, parts: RawParts, write) -> None:  # noqa: ANN001
+        self.last_error = reason
         self.stats.rejected_by_reason[reason] = self.stats.rejected_by_reason.get(reason, 0) + 1
         if self.logger is not None:
             write(self.logger)

@@ -26,7 +26,7 @@ webcam (trình duyệt) ─JPEG, WebSocket 127.0.0.1─► MediaPipe Holistic (b
 | GĐ4 | Backend FastAPI + WebSocket (MediaPipe ở backend cục bộ), frontend React | ✅ xong ([kết quả](docs/gd4/README.md)) |
 | GĐ5 | Tracing OpenTelemetry + Phoenix cục bộ, dashboard, cảnh báo theo quy tắc | ✅ xong (mock; [kết quả](docs/gd5/README.md)) |
 | GĐ6 | Phiên bản (gói + prompt + schema), cổng kiểm tra trước phát hành, canary theo phiên, rollback tự động/thủ công | ✅ xong (mock; [kết quả](docs/gd6/README.md)) |
-| GĐ7 | Thí nghiệm A, B, C | ⏳ script và mẫu báo cáo đã sẵn sàng, chưa chạy với LLM thật ([kế hoạch](docs/gd7/README.md)) |
+| GĐ7 | Thí nghiệm A, B, C | ⏳ đã chốt kế hoạch phân tích, chưa chạy với LLM thật ([kế hoạch](docs/gd7/ke_hoach_phan_tich.md), [cách chạy](docs/gd7/README.md)) |
 
 ## Làm việc theo phiên
 
@@ -184,15 +184,18 @@ python -m tools.canary_drills --gate                 # cổng phát hành trên 
 
 ## Thí nghiệm GĐ7
 
-Thiết kế, cách chạy và chi phí ước lượng ở [docs/gd7/README.md](docs/gd7/README.md).
+Cách chạy: [docs/gd7/README.md](docs/gd7/README.md). Kế hoạch phân tích đăng ký trước: [ke_hoach_phan_tich.md](docs/gd7/ke_hoach_phan_tich.md).
+Chi phí ước tính: [uoc_tinh_chi_phi.md](docs/gd7/uoc_tinh_chi_phi.md). Script dừng khi sắp vượt ngân sách; chạy lại cùng lệnh thì làm tiếp.
 Script thí nghiệm **từ chối chạy khi `MOCK_LLM=true`**, trừ khi có cờ `--allow-mock`. Khi đó kết quả bị đánh
 dấu `llm_backend: mock`, có hậu tố `_MOCK` và không được commit.
 ```powershell
-python -m tools.gd7_preflight                    # máy đã đủ điều kiện chưa (thư viện, .env, gói, video), không gọi LLM
-python -m experiments.exp_a_retry --plan         # số lần gọi ước lượng, không gọi LLM (mọi script đều có)
-python -m experiments.exp_a_retry                # A: không retry / 1 / 3 / 3 kèm báo lỗi, x VALIDATION_LEVEL
-python -m experiments.exp_b_tool_validation      # B: bật/tắt xác thực đầu ra công cụ, bơm lỗi có seed
-python -m experiments.exp_c_canary               # C: cổng phát hành + A/A + 4 kịch bản, seed mới
+python -m tools.gd7_preflight                               # máy đã đủ điều kiện chưa (thư viện, .env, gói, video), không gọi LLM
+python -m experiments.estimate                              # token và chi phí ước tính, không gọi LLM
+python -m experiments.exp_a_retry --plan                    # số lần gọi ước lượng, không gọi LLM (mọi script đều có)
+python -m experiments.exp_a_retry --pilot --budget-usd 1    # chạy thử 8 câu ngoài bộ đánh giá
+python -m experiments.exp_a_retry --budget-usd 6            # A: không retry / 1 / 3 / 3 kèm báo lỗi, x VALIDATION_LEVEL
+python -m experiments.exp_b_tool_validation --budget-usd 6  # B: bật/tắt xác thực đầu ra công cụ, thường và bơm lỗi 5%, 20%
+python -m experiments.exp_c_canary --budget-usd 40          # C: cổng phát hành + A/A + 4 kịch bản, canary 50%, seed mới
 python -m experiments.report --a <...>.json --b <...>.json --c <...>.json      # bảng + biểu đồ -> docs/gd7/
 python -m experiments.exp_a_retry --allow-mock --faults bad_json,reinterpret,ok   # chỉ thử pipeline
 ```

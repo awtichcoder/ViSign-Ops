@@ -68,14 +68,17 @@ def pick_bundle() -> Path:
     return best
 
 
-def build_stream(clips: list[Clip], passes: int, rng: np.random.Generator, augment: bool = True):  # noqa: ANN201
-    """-> raw (N,1605), ts (N,), danh sách từ [(nhãn, đầu, cuối)], aspect."""
+def build_stream(clips: list[Clip], passes: int, rng: np.random.Generator, augment: bool = True,  # noqa: ANN201
+                 sources: list[int] | None = None):
+    """-> raw (N,1605), ts (N,), danh sách từ [(nhãn, đầu, cuối)], aspect. sources (nếu có): nối thêm chỉ số mẫu của từng từ."""
     aspect = clips[0].aspect
     raws, tss, signs = [], [], []
     offset = 0.0
     for _ in range(passes):
         for i in rng.permutation(len(clips)):
             c = clips[i]
+            if sources is not None:
+                sources.append(int(i))
             t = c.ts - c.ts[0] + offset
             raws.append(augment_raw(c.raw, rng, c.aspect) if augment else c.raw)
             tss.append(t)

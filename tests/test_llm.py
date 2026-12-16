@@ -157,6 +157,38 @@ def test_mock_faults_validated_and_cycle() -> None:
     assert outs[2].startswith("Đây là")
 
 
+def test_openai_backend_adapts_to_reasoning_models() -> None:
+    """Model có suy luận: từ chối max_tokens và temperature; token suy luận nằm trong đầu ra; cắt giữa chừng thì báo truncated."""
+    def handler(req: httpx2.Request, n: int) -> httpx2.Response:
+        body = json.loads(req.content)
+        if "max_tokens" in body:
+            return httpx2.Response(400, json={"error": {"message": "'max_tokens' is not supported, use 'max_completion_tokens' instead."}})
+        if "temperature" in body:
+            return httpx2.Response(400, json={"error": {"message": "'temperature' is not supported with this model."}})
+        c = completion("")
+        c["choices"][0]["finish_reason"] = "length"
+        c["usage"]["completion_tokens_details"] = {"reasoning_tokens": 7}
+        return httpx2.Response(200, json=c)
+
+    rec = Recorder(handler)
+    s = make_settings(llm_reasoning_effort="low")
+    client = LLMClient(OpenAIBackend(s, http_client=rec.client()), s)
+    res = client.complete([{"role": "user", "content": "hi"}])
+    assert len(rec.requests) == 3 and res.truncated and res.reasoning_tokens == 7
+    client.complete([{"role": "user", "content": "hi"}])
+    body = json.loads(rec.requests[3].content)
+    assert len(rec.requests) == 4                           # đã nhớ: lần sau chỉ một yêu cầu
+    assert body["reasoning_effort"] == "low" and body["max_completion_tokens"] == 150 and "temperature" not in body
+
+
+def test_other_bad_request_is_not_retried() -> None:
+    rec = Recorder(lambda req, n: httpx2.Response(400, json={"error": {"message": "context too long"}}))
+    s = make_settings()
+    with pytest.raises(LLMError):
+        LLMClient(OpenAIBackend(s, http_client=rec.client()), s).complete([{"role": "user", "content": "hi"}])
+    assert len(rec.requests) == 1
+
+
 # ---- llm_ping ---------------------------------------------------------------------------------
 
 def test_ping_success_reports_tokens_without_key() -> None:

@@ -55,19 +55,25 @@ python -m tools.release_gate                                 # chấm [versions.
 python -m tools.release_gate --bundle <gói> --prompt v1      # chấm thử một bộ khác
 ```
 
-| điều kiện (`[gate]` trong `releases.toml`) | giá trị | khi nào xét |
-|---|---|---|
-| accuracy **và** macro-F1 không thấp hơn stable quá X điểm % | X = **2** (`max_drop_pp`) | luôn |
-| số gloss phát nhầm trên 100 từ của luồng ký liên tục không cao hơn stable | +0 | luôn |
-| tỷ lệ pass schema lần đầu trên bộ chuỗi gloss cố định không thấp hơn stable | −0 điểm % | prompt hoặc schema khác stable |
+Cổng dùng **kiểm định không thua kém** (từ 2026-12-12, thay điều kiện tuyệt đối "không thấp hơn / không cao hơn stable"): canary bị chặn khi
+cận tin cậy 95% **một phía** của hiệu (canary − stable) vượt biên cho phép.
+
+| chỉ số (`[gate]` trong `releases.toml`) | chặn khi | biên | khi nào xét |
+|---|---|---|---|
+| accuracy **và** macro-F1 | cận dưới < −X | X = **2** điểm % (`max_drop_pp`), tạm thời | luôn |
+| số gloss phát nhầm trên 100 từ của luồng ký liên tục | cận trên > +biên | **1** (`false_emission_margin_pp`) | luôn |
+| pass schema lần đầu trên bộ chuỗi gloss cố định | cận dưới < −biên | **3** điểm % (`first_pass_margin_pp`) | prompt hoặc schema khác stable |
+
+Cách tính cận, lý do chọn cỡ mẫu và quy tắc đặt lại X: [kế hoạch phân tích GĐ7](../gd7/ke_hoach_phan_tich.md#2-cổng-phát-hành-kiểm-định-không-thua-kém).
+Tỷ lệ chặn nhầm đo bằng A/A: [gate_aa.md](../gd7/gate_aa.md).
 
 - **Tập test hiện dùng tạm:** QIPEDC (30 video) và mẫu S01 test (chưa quay, nên đang có 0 mẫu và bị bỏ qua). Mỗi nguồn được chấm
   riêng và nguồn nào cũng phải đạt. Khi có Multi-VSL: đổi `test_sources = ["multi_vsl_test"]` (5 người ký test của tác giả; bộ nạp
   đã có, có test).
 - **Accuracy và macro-F1** tính trên cửa sổ 2,67 s cắt sẵn theo seed (40 cửa sổ mỗi từ, cùng cửa sổ cho hai phiên bản). **Phát
-  nhầm** đo trên luồng nối liên tục các video, chạy qua đúng bộ nhận dạng của bản live.
-- **Bộ chuỗi gloss:** `experiments/sequences/gloss_sequences_v1.json`, dùng chung với GĐ7; 108 câu có gọi LLM, mỗi phiên bản gọi một
-  lần mỗi câu. Lỗi mạng thì cổng báo lỗi và không chấm, không tính vào phiên bản nào.
+  nhầm** đo trên luồng 300 lượt ký (30 video × 10 lượt, có biến đổi hình học) nối liên tục, chạy qua đúng bộ nhận dạng của bản live.
+- **Bộ chuỗi gloss:** 300 chuỗi đầu của `experiments/sequences/gloss_sequences_v2.json` (`first_pass_n`, ít nhất 200, tối đa 1 200), không
+  trùng câu của thí nghiệm A và B. Mỗi phiên bản gọi một lần mỗi chuỗi. Lỗi mạng thì chờ rồi gọi lại, hoặc cổng báo lỗi và không chấm.
 - **Kết quả đạt chỉ có giá trị cho đúng thứ đã chấm.** Nó gắn với nội dung hai gói mô hình, prompt, schema, điều kiện cổng, tập test
   và bộ chuỗi gloss. Train lại gói, thêm mẫu S01 hay đổi X thì phải chấm lại. Canary đổi prompt hoặc schema mà chấm bằng mock thì
   không dùng được cho máy chủ chạy LLM thật.
@@ -79,10 +85,9 @@ python -m tools.release_gate --bundle <gói> --prompt v1      # chấm thử m�
 **Giới hạn hiện tại:**
 - QIPEDC là dữ liệu mà gói stable **đã học**, nên stable đạt 100%. Cổng lúc này chỉ phát hiện mô hình **thụt lùi rõ rệt**, không cho
   biết mô hình có dùng được với người ký mới hay không.
-- "Phát nhầm không cao hơn stable" rất chặt khi stable bằng 0: chỉ một gloss nhầm trong 60 từ là bị chặn. Gói transformer
-  `20261207-1328` (accuracy 100%, phát nhầm 3,3 trên 100 từ) bị chặn vì lý do này. Nới bằng `max_false_emission_increase`.
-- Với LLM thật, "pass schema không thấp hơn stable" cũng rất chặt. Tính thử: hai prompt tốt **như nhau** (cùng 90%) vẫn có khoảng 45%
-  khả năng bị chặn chỉ vì ngẫu nhiên trên 108 câu. Nới bằng `max_first_pass_drop_pp` nếu cần, sau khi có số liệu LLM thật.
+- Gói transformer `20261207-1328` (accuracy 100%, phát nhầm 6,0 trên 100 từ, stable 0) vẫn bị chặn: cận trên của hiệu là +13,3, vượt xa biên 1.
+- Với LLM thật, biên 3 điểm và 300 chuỗi còn chặn nhầm đáng kể khi LLM hay sai ở lần đầu. Số liệu và cỡ mẫu cần có ở
+  [gate_aa.md](../gd7/gate_aa.md).
 
 ## 3. Ngưỡng rollback
 
@@ -231,6 +236,9 @@ Sau mọi lần rollback, **0** phiên mới vào canary.
 **Thời gian rollback do cỡ mẫu quyết định.** (b) và (c) rollback ngay khi canary đủ 20 câu gọi LLM, (d) ngay khi đủ 3
 phiên. Ở (c) vòng 3, ngưỡng độ trễ ghép câu bắt trước (59 ms so với 8 ms, do câu nào cũng phải thử lại hết số lần).
 Lưu lượng ít hơn thì phát hiện chậm hơn tương ứng: với một camera, canary 10% cần khoảng 30 phiên mới có 3 phiên canary.
+
+**Lưu ý thêm (2026-12-12):** sáu vòng (b), (c) ở trên phát hiện nhanh hơn mức thường gặp. Trong các vòng đó canary tình cờ nhận 12–20% số frame thay
+vì 10%. Gán lại nhãn canary ngẫu nhiên trên lưu lượng A/A đã ghi cho trung vị khoảng 300 s (5% nhanh nhất: khoảng 150 s), không phải 128–195 s.
 
 ### Rollback nhầm (A/A)
 

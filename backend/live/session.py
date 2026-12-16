@@ -36,7 +36,7 @@ import numpy as np
 from backend.compose.buffer import SentenceBuffer
 from backend.compose.composer import SentenceComposer
 from backend.config import Settings
-from backend.keypoints.normalize import RawParts, join_raw
+from backend.keypoints.normalize import RawParts
 from backend.keypoints.validator import KeypointValidator
 from backend.live.pipeline import Extractor, FrameResult, KeypointPipeline
 from backend.observability.monitor import Monitor
@@ -49,7 +49,6 @@ from backend.validation_log import ValidationLogger
 
 STATS_TRACE_S = 10.0       # ghi một mục "live_stats" vào trace mỗi 10 s khi đang có frame
 ACTIVITY_MOVE = 0.008      # cổ tay dịch > 0.8% khung hình giữa hai frame xử lý = đang ký (giữ câu chưa kết thúc)
-EMPTY = join_raw(RawParts(None, None, None, None))
 
 
 def _xy(block: np.ndarray | None, digits: int = 3) -> list[float] | None:
@@ -82,7 +81,7 @@ class LiveSession:
         self.emit = emit
         self.trace = trace or TraceLog(settings.live_trace_path)
         logger = ValidationLogger(settings.live_keypoint_log_path, stage="keypoint", version="live", min_interval_s=1.0)
-        self.validator = KeypointValidator(logger, enabled=validate_keypoints)
+        self.validator = KeypointValidator(logger, enabled=validate_keypoints, check_order=True)
         self.buffer = SentenceBuffer()
         self.recognizer: OnlineRecognizer | None = None
         self.aspect: float | None = None
@@ -211,9 +210,9 @@ class LiveSession:
         frame = self.validator.check(r.parts, r.ts_ms, aspect)
         t1 = time.perf_counter()
         stats.record("validate", (t1 - t0) * 1000)
-        raw = join_raw(r.parts) if frame is not None else EMPTY       # frame bị cổng xác thực loại = không thấy người
+        raw = self.validator.model_input(frame, r.parts)               # frame bị cổng xác thực loại = không thấy người
         self.recognizer.last_timing = self.recognizer.last_marks = None
-        pred = self.recognizer.push(raw, r.ts_ms)
+        pred = self.recognizer.push(raw, r.ts_ms) if raw is not None else None
         if self.recognizer.last_timing is not None:                    # frame này có chạy mô hình
             for k, ms in self.recognizer.last_timing.items():
                 stats.record(k, ms)

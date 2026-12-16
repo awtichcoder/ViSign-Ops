@@ -30,6 +30,8 @@ class LLMResult:
     tokens_estimated: bool = False    # True khi endpoint không trả usage (ước tính ~4 ký tự/token)
     http_status: int | None = None
     cost_usd: float = 0.0
+    reasoning_tokens: int = 0         # phần token suy luận ẩn, đã nằm trong output_tokens
+    truncated: bool = False           # đầu ra bị cắt vì chạm llm_max_tokens
 
 
 class LLMError(Exception):
@@ -58,6 +60,8 @@ class OpenAIBackend:
     http_client: Any = None                       # httpx2.Client tùy chọn (test dùng MockTransport)
     name: str = "openai"
     json_supported: bool = field(default=True, init=False)
+    temperature_supported: bool = field(default=True, init=False)      # model có suy luận thường từ chối temperature
+    max_tokens_param: str = field(default="max_tokens", init=False)
 
     def __post_init__(self) -> None:
         from openai import OpenAI
@@ -74,26 +78,40 @@ class OpenAIBackend:
             http_client=self.http_client,
         )
         self.json_supported = s.llm_json_mode
+        self.max_tokens_param = s.llm_max_tokens_param
+
+    def _drop_rejected_param(self, message: str, sent: dict[str, Any]) -> bool:
+        """Endpoint từ chối một tham số tùy chọn ĐÃ GỬI: nhớ lại để các lần sau không gửi. -> True nếu nên gọi lại."""
+        if "response_format" in sent and "response_format" in message:
+            self.json_supported = False
+        elif "max_tokens" in sent and "max_completion_tokens" in message:
+            self.max_tokens_param = "max_completion_tokens"
+        elif "temperature" in sent and "temperature" in message:
+            self.temperature_supported = False
+        else:
+            return False
+        return True
 
     def complete(self, messages: list[Message], *, max_tokens: int, temperature: float, json_mode: bool) -> LLMResult:
         import openai
 
         s = self.settings
-        kwargs: dict[str, Any] = {"model": s.openai_model, "messages": messages, "temperature": temperature,
-                                  s.llm_max_tokens_param: max_tokens}
-        use_json = json_mode and self.json_supported
         t0 = time.perf_counter()
         try:
-            try:
-                raw = self._client.chat.completions.with_raw_response.create(
-                    **kwargs, **({"response_format": {"type": "json_object"}} if use_json else {}))
-            except openai.BadRequestError as e:
-                # endpoint không hỗ trợ response_format: tắt hẳn cho các lần sau, gọi lại không có nó
-                if use_json and "response_format" in str(e):
-                    self.json_supported = False
+            while True:
+                kwargs: dict[str, Any] = {"model": s.openai_model, "messages": messages, self.max_tokens_param: max_tokens}
+                if self.temperature_supported:
+                    kwargs["temperature"] = temperature
+                if s.llm_reasoning_effort is not None:
+                    kwargs["reasoning_effort"] = s.llm_reasoning_effort
+                if json_mode and self.json_supported:
+                    kwargs["response_format"] = {"type": "json_object"}
+                try:
                     raw = self._client.chat.completions.with_raw_response.create(**kwargs)
-                else:
-                    raise
+                    break
+                except openai.BadRequestError as e:         # mỗi tham số chỉ bị bỏ một lần, nên vòng lặp luôn dừng
+                    if not self._drop_rejected_param(str(e), kwargs):
+                        raise
         except openai.APIStatusError as e:
             raise LLMError("http", redact(_status_message(e), s.secrets), e.status_code) from None
         except openai.APITimeoutError:
@@ -104,6 +122,7 @@ class OpenAIBackend:
         resp = raw.parse()
         text = (resp.choices[0].message.content or "") if resp.choices else ""
         usage = resp.usage
+        detail = getattr(usage, "completion_tokens_details", None)
         prompt_text = "".join(m["content"] for m in messages)
         return LLMResult(
             text=text,
@@ -111,6 +130,8 @@ class OpenAIBackend:
             output_tokens=usage.completion_tokens if usage else estimate_tokens(text),
             latency_ms=latency, model=resp.model or str(s.openai_model), backend=self.name,
             tokens_estimated=usage is None, http_status=raw.http_response.status_code,
+            reasoning_tokens=getattr(detail, "reasoning_tokens", None) or 0,
+            truncated=bool(resp.choices) and resp.choices[0].finish_reason == "length",
         )
 
 

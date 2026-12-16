@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=150, gt=0)
     # một số endpoint/model mới chỉ nhận max_completion_tokens
     llm_max_tokens_param: Literal["max_tokens", "max_completion_tokens"] = "max_tokens"
+    # model có suy luận (reasoning): token suy luận tính vào đầu ra và vào giới hạn llm_max_tokens, nên phải tăng giới hạn đó.
+    # Để trống = không gửi tham số, nhà cung cấp tự chọn mức mặc định
+    llm_reasoning_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     llm_json_mode: bool = True              # response_format=json_object; tự tắt nếu endpoint từ chối
     llm_timeout_s: float = Field(default=20.0, gt=0)
     llm_http_retries: int = Field(default=1, ge=0)   # retry tầng HTTP (mạng, 429, 5xx) của SDK

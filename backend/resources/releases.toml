@@ -27,16 +27,29 @@ note = ""
 
 [gate]
 # Cổng kiểm tra TRƯỚC phát hành, chấm offline trên tập test cố định. Chưa đạt: máy chủ không cho canary nhận phiên nào.
-max_drop_pp = 2.0                    # X: accuracy và macro-F1 không thấp hơn stable quá X điểm %
-max_false_emission_increase = 0.0    # gloss phát nhầm trên 100 từ (luồng ký liên tục): không cao hơn stable
-max_first_pass_drop_pp = 0.0         # prompt/schema mới: pass schema lần đầu không thấp hơn stable
+# Kiểm định KHÔNG THUA KÉM, hai bên chấm trên cùng đơn vị (ghép cặp), cận tin cậy MỘT phía `confidence`:
+#   tỷ lệ càng cao càng tốt: chặn khi cận dưới của (canary - stable) < -biên
+#   phát nhầm:               chặn khi cận trên của (canary - stable) > biên
+# Kế hoạch đăng ký trước và tính toán cỡ mẫu: docs/gd7/ke_hoach_phan_tich.md, docs/gd7/gate_aa.md
+max_drop_pp = 2.0                    # X: biên cho accuracy và macro-F1 (điểm %). TẠM THỜI, xem max_drop_history
+first_pass_margin_pp = 3.0           # biên cho pass schema lần đầu (chỉ xét khi đổi prompt hoặc schema)
+false_emission_margin_pp = 1.0       # biên cho gloss phát nhầm trên 100 từ (luồng ký liên tục)
+confidence = 0.95
+bootstrap = 2000                     # số lần chọn lại video
+first_pass_n = 300                   # số chuỗi gloss mỗi bên (file có 1200 chuỗi, lấy N chuỗi đầu)
 # TẠM THỜI: QIPEDC (stable đã HỌC các video này) + mẫu S01 test (data/raw/self_test, chưa có thì bỏ qua).
 # Khi có Multi-VSL: đổi thành ["multi_vsl_test"] (5 người ký test của tác giả)
 test_sources = ["qipedc", "self_test"]
 windows_per_gloss = 40
-stream_passes = 2
+stream_passes = 10                   # 300 lượt ký: ít hơn khoảng 270 thì không thể kết luận "phát nhầm tăng < 1 trên 100"
 seed = 20261212
-sequences = "experiments/sequences/gloss_sequences_v1.json"
+sequences = "experiments/sequences/gloss_sequences_v2.json"
+
+# Mọi giá trị X từng dùng (cũ trước, mới sau). Đổi X mà không thêm mục ở đây thì cấu hình báo lỗi.
+[[gate.max_drop_history]]
+date = "2026-12-12"
+value = 2.0
+reason = "Tạm thời. Đặt lại theo khoảng tin cậy bootstrap của stable khi có tập test Multi-VSL (python -m tools.release_gate --suggest-x)"
 
 [rollback]
 auto = true
