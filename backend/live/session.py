@@ -27,7 +27,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -41,9 +41,9 @@ from backend.keypoints.validator import KeypointValidator
 from backend.live.pipeline import Extractor, FrameResult, KeypointPipeline
 from backend.observability.monitor import Monitor
 from backend.observability.tracing import NOOP, FrameTimeline, SpanHandle, Telemetry, _NullSpan
-from backend.release.manager import ReleaseManager, Version
 from backend.recognition.bundle import Predictor
 from backend.recognition.online import OnlineRecognizer
+from backend.release.manager import ReleaseManager, Version
 from backend.schemas.gloss import GlossPrediction
 from backend.validation_log import ValidationLogger
 
@@ -65,7 +65,7 @@ class TraceLog:
         path.parent.mkdir(parents=True, exist_ok=True)
 
     def write(self, name: str, attrs: dict[str, Any]) -> None:
-        rec = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "span": name, **attrs}
+        rec = {"ts": datetime.now(UTC).isoformat(timespec="milliseconds"), "span": name, **attrs}
         with self._lock, self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(rec, ensure_ascii=False, default=str) + "\n")
 
@@ -112,7 +112,7 @@ class LiveSession:
         self._frame_sampler = self.telemetry.frame_sampler()     # chỉ span frame lấy mẫu; câu/LLM luôn 100%
 
     # ---- vòng đời -----------------------------------------------------------------------------
-    def start(self) -> "LiveSession":
+    def start(self) -> LiveSession:
         self.pipeline.start()
         return self
 

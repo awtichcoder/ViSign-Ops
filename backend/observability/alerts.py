@@ -12,12 +12,18 @@ import threading
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from backend.observability.config import (
-    AlertRule, ConsecutiveErrorRule, DailyTokensRule, GlossRepeatRule, LatencyRule, RatioRule, StreakRule,
+    AlertRule,
+    ConsecutiveErrorRule,
+    DailyTokensRule,
+    GlossRepeatRule,
+    LatencyRule,
+    RatioRule,
+    StreakRule,
     WindowMeanRule,
 )
 
@@ -35,7 +41,7 @@ class Evaluation:
     sufficient: bool = True
 
 
-def evaluate(rule: AlertRule, m: "Monitor", now: float) -> Evaluation:
+def evaluate(rule: AlertRule, m: Monitor, now: float) -> Evaluation:
     """Điều kiện của một quy tắc tại thời điểm `now` (time.monotonic). Gọi khi đã giữ m.lock."""
     if isinstance(rule, LatencyRule):
         xs = m.values(rule.metric, rule.window_s, now)
@@ -92,7 +98,7 @@ class AlertEngine:
     rules: list[AlertRule]
     log_path: Path | None = None
     labels: dict[str, Any] = field(default_factory=dict)
-    wall: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
+    wall: Callable[[], datetime] = lambda: datetime.now(UTC)
     on_change: Callable[[dict[str, Any]], None] | None = None
 
     def __post_init__(self) -> None:
@@ -103,7 +109,7 @@ class AlertEngine:
         if self.log_path is not None:
             self.log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    def evaluate(self, m: "Monitor", now: float, only: tuple[type, ...] | None = None) -> list[dict[str, Any]]:
+    def evaluate(self, m: Monitor, now: float, only: tuple[type, ...] | None = None) -> list[dict[str, Any]]:
         """Đánh giá các quy tắc (hoặc chỉ các loại `only`); -> các bản ghi chuyển trạng thái mới."""
         changes = []
         for rule in self.rules:

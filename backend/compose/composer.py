@@ -24,14 +24,26 @@ from typing import Literal
 from pydantic import ValidationError
 
 from backend.compose.cache import TranslationCache, cache_key
-from backend.compose.prompt import (PROMPT_VERSION, first_messages, format_input, get_prompt, retry_messages,
-                                   rule_sentence)
+from backend.compose.prompt import (
+    PROMPT_VERSION,
+    first_messages,
+    format_input,
+    get_prompt,
+    retry_messages,
+    rule_sentence,
+)
 from backend.config import Settings, get_settings
 from backend.llm.client import LLMClient, LLMError, LLMResult
 from backend.observability.tracing import NOOP, Telemetry
 from backend.schemas.gloss import GlossPrediction
-from backend.schemas.translation import (SCHEMA_VERSION, SignTranslation, ValidationLevel, error_category, error_items,
-                                         get_schema)
+from backend.schemas.translation import (
+    SCHEMA_VERSION,
+    SignTranslation,
+    ValidationLevel,
+    error_category,
+    error_items,
+    get_schema,
+)
 from backend.validation_log import ValidationLogger
 from backend.vocab import normalize_text
 
@@ -152,7 +164,7 @@ class SentenceComposer:
                 "schema_version": self.schema_version}
 
     @classmethod
-    def from_settings(cls, settings: Settings | None = None, **kwargs: object) -> "SentenceComposer":
+    def from_settings(cls, settings: Settings | None = None, **kwargs: object) -> SentenceComposer:
         s = settings or get_settings()
         return cls(LLMClient.from_settings(s), s, **kwargs)  # type: ignore[arg-type]
 

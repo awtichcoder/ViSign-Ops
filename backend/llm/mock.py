@@ -32,7 +32,7 @@ class MockBackend:
             raise ValueError(f"LLM_MOCK_FAULTS không hợp lệ: {unknown}. Chọn trong {FAULTS}")
 
     @classmethod
-    def from_settings(cls, s: Settings) -> "MockBackend":
+    def from_settings(cls, s: Settings) -> MockBackend:
         faults = [f.strip() for f in s.llm_mock_faults.split(",") if f.strip()]
         return cls(faults=faults, uncertain_below=s.compose_uncertain_below)
 

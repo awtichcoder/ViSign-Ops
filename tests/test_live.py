@@ -28,7 +28,6 @@ from backend.llm.mock import MockBackend
 from backend.recognition.bundle import StreamParams
 from backend.validation_log import ValidationLogger
 
-
 # ---- địa chỉ bind --------------------------------------------------------------------------------
 
 def test_default_bind_is_loopback() -> None:

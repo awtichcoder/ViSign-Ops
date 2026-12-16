@@ -31,12 +31,20 @@ from typing import Any
 
 from backend.config import ROOT, Settings, get_settings
 from backend.llm.client import LLMClient
-from experiments.common import GuardedClient, add_common_args, append_jsonl, guard_backend, read_jsonl, result_path, write_results
+from experiments.common import (
+    GuardedClient,
+    add_common_args,
+    append_jsonl,
+    guard_backend,
+    read_jsonl,
+    result_path,
+    write_results,
+)
 
 NAME = "exp_c_canary"
 SEED_BASE = 7000
 REAL_TITLES = {"prompt_noex": "(b) prompt bỏ ví dụ"}        # LLM thật: không còn giả định 40% của mock
-CALIBRATION_SEEDS = range(0, 1000)                  # mọi vòng của GĐ6 nằm trong khoảng này
+CALIBRATION_SEEDS = range(1000)                  # mọi vòng của GĐ6 nằm trong khoảng này
 REAL = {"canary_percent": 50.0, "aa": 900.0, "max": 1200.0}
 MOCK = {"canary_percent": 10.0, "aa": 360.0, "max": 480.0}
 SENTENCES_PER_S = 0.7           # câu gọi LLM mỗi giây của 8 phiên song song (đo ở GĐ6: 0,6-0,7)

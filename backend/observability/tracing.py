@@ -239,7 +239,7 @@ class Telemetry:
         self._tracer = self._provider.get_tracer("visign")
 
     @classmethod
-    def from_settings(cls, s: Settings) -> "Telemetry":
+    def from_settings(cls, s: Settings) -> Telemetry:
         return cls(settings=s, enabled=s.tracing_enabled, otlp=s.tracing_enabled,
                    sample_s=s.trace_frame_sample_s, capture_text=s.trace_capture_text)
 
@@ -294,7 +294,7 @@ class Telemetry:
         h.end(max(end_perf, start_perf))
 
     # ---- trace của một frame (dựng lại từ FrameTimeline sau khi gửi xong) ------------------------------
-    def frame_sampler(self) -> "FrameSampler":
+    def frame_sampler(self) -> FrameSampler:
         """Bộ lấy mẫu frame cho MỘT phiên (mỗi phiên tối đa 1 trace frame / sample_s giây + frame chậm)."""
         return FrameSampler(self.sample_s if self.enabled else 0.0, self.slow_frame_ms, enabled=self.enabled)
 

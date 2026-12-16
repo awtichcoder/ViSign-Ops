@@ -41,7 +41,7 @@ class GlossPrediction(BaseModel):
             raise ValueError(f"gloss '{normalize_text(v)}' không có trong từ điển {len(vocab)} từ") from None
 
     @model_validator(mode="after")
-    def _window_order(self) -> "GlossPrediction":
+    def _window_order(self) -> GlossPrediction:
         if self.window_end_ms <= self.window_start_ms:
             raise ValueError(f"window_end_ms ({self.window_end_ms}) phải > window_start_ms ({self.window_start_ms})")
         return self

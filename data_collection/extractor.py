@@ -23,8 +23,7 @@ from types import TracebackType
 import cv2
 import mediapipe as mp
 import numpy as np
-from mediapipe.tasks.python import BaseOptions
-from mediapipe.tasks.python import vision
+from mediapipe.tasks.python import BaseOptions, vision
 
 from backend.keypoints import layout as L
 from backend.keypoints.normalize import RawParts
@@ -126,7 +125,7 @@ class HolisticExtractor:
         with _quiet_native_stderr():
             self._landmarker.close()
 
-    def __enter__(self) -> "HolisticExtractor":
+    def __enter__(self) -> HolisticExtractor:
         return self
 
     def __exit__(

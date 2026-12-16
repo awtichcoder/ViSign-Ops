@@ -64,7 +64,7 @@ def summarize(rows: list[dict[str, Any]]) -> list[str]:
         lat = [r["compose.latency_ms"] for r in sentences if r.get("compose.latency_ms") is not None]
         md += ["", f"Ghép câu: {len(sentences)} câu, nguồn {src}, LLM `{sentences[-1].get('llm.backend')}` "
                f"`{sentences[-1].get('llm.model')}`, độ trễ ghép p50 {median(lat):.0f} ms" if lat else "",
-               f"Kết thúc câu: " + ", ".join(f"{k} ×{sum(r.get('sentence.end_reason') == k for r in sentences)}"
+               "Kết thúc câu: " + ", ".join(f"{k} ×{sum(r.get('sentence.end_reason') == k for r in sentences)}"
                                             for k in ("pause", "button", "max_glosses"))]
     return md + [""]
 

@@ -22,7 +22,7 @@ from backend.schemas.gloss import GlossPrediction
 from backend.validation_log import ValidationLogger
 from backend.vocab import load_vocab
 from tests.conftest import make_parts
-from training.data import AugmentConfig, Clip, augment_features, blank_span, positive_span, WindowConfig
+from training.data import AugmentConfig, Clip, WindowConfig, augment_features, blank_span, positive_span
 
 OK = {"gloss": "chào", "confidence": 0.9, "window_start_ms": 0, "window_end_ms": 2667}
 

@@ -122,7 +122,7 @@ class MonitoringConfig(BaseModel):
     alerts: list[AlertRule] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _unique_ids(self) -> "MonitoringConfig":
+    def _unique_ids(self) -> MonitoringConfig:
         ids = [r.id for r in self.alerts]
         dup = sorted({i for i in ids if ids.count(i) > 1})
         if dup:

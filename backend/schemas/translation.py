@@ -161,7 +161,7 @@ class SignTranslation(BaseModel):
         return v
 
     @model_validator(mode="after")
-    def _consistency(self, info: ValidationInfo) -> "SignTranslation":
+    def _consistency(self, info: ValidationInfo) -> SignTranslation:
         extra = [g for g in self.uncertain_glosses if g not in self.glosses]
         if extra:
             raise PydanticCustomError("uncertain_not_subset", "uncertain_glosses có gloss không nằm trong glosses: {x}",

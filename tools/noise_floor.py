@@ -97,7 +97,7 @@ def error_structure(d: np.ndarray) -> dict[str, Any]:
     jump = per_frame > JUMP
     q = lambda x, p: float(np.percentile(x, p))  # noqa: E731
     return {
-        "n_hand_frames": int(len(d)),
+        "n_hand_frames": len(d),
         "point_err_p50": q(e3, 50), "point_err_p95": q(e3, 95), "point_err_p99": q(e3, 99),
         "point_err_xy_p95": q(np.linalg.norm(d[..., :2], axis=2), 95),
         "rigid_share": float((rigid ** 2).sum() * L.HAND_N / max((d ** 2).sum(), 1e-12)),

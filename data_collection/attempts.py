@@ -14,7 +14,7 @@ import argparse
 import json
 import threading
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from data_collection.recorder import QualityConfig, SampleResult
@@ -27,7 +27,7 @@ _lock = threading.Lock()
 
 def log_attempt(res: SampleResult, signer: str, gloss: str, quality: QualityConfig, path: Path = ATTEMPTS_LOG) -> None:
     rec = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "ts": datetime.now(UTC).isoformat(timespec="seconds"),
         "signer": signer, "gloss": gloss, "accepted": res.accepted,
         "valid_ratio": round(res.valid_ratio, 4), "hand_ratio": round(res.hand_ratio, 4), "fps": round(res.fps, 2),
         "n_frames": res.n_frames, "problems": res.problems,

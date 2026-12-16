@@ -155,7 +155,7 @@ def build(tmp_path: Path, c: ReleaseConfig, store: GateStore, **kw: Any) -> Any:
 
 
 def test_server_runs_stable_only_until_gate_passes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import backend.release.gate as gate
+    from backend.release import gate
 
     c, d, data, store = world(tmp_path)
     monkeypatch.setattr(gate, "testset_id", lambda sources, root=data: dataset_id(sources, data))

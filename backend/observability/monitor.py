@@ -14,13 +14,19 @@ import time
 from collections import Counter, defaultdict, deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from backend.observability.alerts import AlertEngine, stat
 from backend.observability.config import (
-    ConsecutiveErrorRule, DailyTokensRule, GlossRepeatRule, LatencyRule, MonitoringConfig, RatioRule, StreakRule,
+    ConsecutiveErrorRule,
+    DailyTokensRule,
+    GlossRepeatRule,
+    LatencyRule,
+    MonitoringConfig,
+    RatioRule,
+    StreakRule,
     WindowMeanRule,
 )
 from backend.observability.tracing import FrameTimeline
@@ -72,7 +78,7 @@ class Monitor:
     alert_log: Path | None = None
     state_path: Path | None = None
     clock: Callable[[], float] = time.monotonic
-    wall: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
+    wall: Callable[[], datetime] = lambda: datetime.now(UTC)
     today: Callable[[], str] = lambda: date.today().isoformat()
     price: Mapping[str, Any] = field(default_factory=dict)        # {"model", "input_per_1m", "output_per_1m", "source"}
 
@@ -159,7 +165,7 @@ class Monitor:
             self._event("glosses", now)
             self.engine.evaluate(self, now, only=(GlossRepeatRule,))
 
-    def sentence(self, res: "ComposeResult", e2e_ms: float, end_reason: str = "") -> None:
+    def sentence(self, res: ComposeResult, e2e_ms: float, end_reason: str = "") -> None:
         now = self.clock()
         with self.lock:
             self._event("sentences", now)

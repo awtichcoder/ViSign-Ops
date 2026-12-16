@@ -20,7 +20,15 @@ from experiments import exp_a_retry as A
 from experiments import exp_b_tool_validation as B
 from experiments import exp_c_canary as C
 from experiments import report
-from experiments.common import (GuardedClient, MockNotAllowed, StopExperiment, guard_backend, mcnemar_p, read_jsonl, wilson)
+from experiments.common import (
+    GuardedClient,
+    MockNotAllowed,
+    StopExperiment,
+    guard_backend,
+    mcnemar_p,
+    read_jsonl,
+    wilson,
+)
 from experiments.gloss_sequences import load
 
 MOCK = Settings(_env_file=None, mock_llm=True)                  # type: ignore[call-arg]

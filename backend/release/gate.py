@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +85,7 @@ class GateCheck(BaseModel):
 class GateRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    ts: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    ts: str = Field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
     passed: bool
     checks: list[GateCheck]
     subject: dict[str, Any]

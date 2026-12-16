@@ -16,7 +16,6 @@ from backend.release.config import ReleaseConfig, VersionSpec, load_release_conf
 from backend.release.gate import GateStatus, GateStore, gate_status
 from backend.release.manager import ReleaseManager, Version, bucket
 
-
 log = logging.getLogger("visign.release")
 
 

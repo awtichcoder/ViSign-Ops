@@ -34,8 +34,15 @@ import cv2
 import numpy as np
 
 from backend.keypoints.window import TARGET_FPS, WINDOW_MS
-from backend.recognition.bundle import (MODELS_DIR, Predictor, StreamParams, configure_inference_threads, load_bundle,
-                                        update_bundle_config, write_json)
+from backend.recognition.bundle import (
+    MODELS_DIR,
+    Predictor,
+    StreamParams,
+    configure_inference_threads,
+    load_bundle,
+    update_bundle_config,
+    write_json,
+)
 from backend.recognition.features import window_features
 from backend.recognition.online import OnlineRecognizer, StabilityGate
 from training.data import Clip, augment_raw, load_clips
@@ -121,8 +128,8 @@ def score(signs: list[tuple[int, float, float]], emissions: list[tuple[int, int]
 
 def measure_delays(predictor: Predictor, clip: Clip) -> dict[str, float]:
     """Thời gian xử lý trên máy này: MediaPipe 1 frame (640×480), đặc trưng 1 cửa sổ, suy luận 1 cửa sổ."""
-    from data_collection.extractor import HolisticExtractor
     from data_collection.download_references import DEFAULT_OUT
+    from data_collection.extractor import HolisticExtractor
 
     # mẫu tự quay không có video (chỉ lưu keypoint) -> đo trên một video tham chiếu, thu nhỏ về 640×480
     video = next(iter(sorted((DEFAULT_OUT / "videos").glob("*.mp4"))), None)

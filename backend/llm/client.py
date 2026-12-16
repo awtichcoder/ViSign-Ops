@@ -130,7 +130,7 @@ class LLMClient:
         self._price: tuple[Any, str] | None = None
 
     @classmethod
-    def from_settings(cls, settings: Settings | None = None, http_client: Any = None) -> "LLMClient":
+    def from_settings(cls, settings: Settings | None = None, http_client: Any = None) -> LLMClient:
         s = settings or get_settings()
         if s.mock_llm:
             from backend.llm.mock import MockBackend

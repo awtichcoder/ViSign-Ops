@@ -36,9 +36,9 @@ import mediapipe as mp
 
 from backend.config import get_settings
 from backend.keypoints.validator import KeypointValidator
+from backend.keypoints.window import WINDOW_FRAMES, WINDOW_MS
 from backend.live.frames import FrameConfig, encode_jpeg, resize
 from backend.live.pipeline import FrameResult, KeypointPipeline
-from backend.keypoints.window import WINDOW_FRAMES, WINDOW_MS
 from backend.validation_log import ValidationLogger
 from backend.vocab import GlossEntry, load_vocab
 from data_collection.attempts import log_attempt

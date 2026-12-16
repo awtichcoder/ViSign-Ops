@@ -122,7 +122,8 @@ def train_weak_bundle(stable_dir: Path, epochs: int = WEAK_EPOCHS, seed: int = 7
 
     from backend.recognition.bundle import BLANK
     from backend.vocab import load_vocab
-    from training.data import AugmentConfig, build_set, load_clips as load_train_clips
+    from training.data import AugmentConfig, build_set
+    from training.data import load_clips as load_train_clips
     from training.train import ARCH_KWARGS, choose_split, train_one
 
     for p in sorted(DRILL_MODELS.glob(f"*-drill-{epochs}ep/bundle.json")):

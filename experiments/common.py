@@ -12,7 +12,7 @@ import json
 import math
 import platform
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -141,7 +141,7 @@ def guard_backend(settings: Settings, allow_mock: bool, experiment: str) -> dict
         "temperature": settings.llm_temperature,
         "allow_mock": allow_mock,
         "warning": MOCK_WARNING if mock else None,
-        "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "started_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "python": platform.python_version(),
     }
 

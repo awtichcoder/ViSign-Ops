@@ -94,7 +94,7 @@ class MultiVslVideo(BaseModel):
     ord: int = 1
 
     @classmethod
-    def parse(cls, name: str, label: int | None = None) -> "MultiVslVideo":
+    def parse(cls, name: str, label: int | None = None) -> MultiVslVideo:
         m = _NAME.search(name)
         if m is None:
             raise ValueError(f"tên video Multi-VSL không đúng mẫu: {name}")
@@ -173,7 +173,7 @@ class LabelMap(BaseModel):
     labels: list[LabelMapEntry]
 
     @model_validator(mode="after")
-    def _unique(self) -> "LabelMap":
+    def _unique(self) -> LabelMap:
         ids = [e.label for e in self.labels]
         dup = sorted(k for k, n in Counter(ids).items() if n > 1)
         if dup:

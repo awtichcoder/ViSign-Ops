@@ -165,7 +165,7 @@ class KeypointPipeline:
         self._error: BaseException | None = None
 
     # ---- phía nhận frame (luồng WebSocket / camera) ---------------------------------------------
-    def start(self, timeout: float = 60.0) -> "KeypointPipeline":
+    def start(self, timeout: float = 60.0) -> KeypointPipeline:
         self._thread.start()
         self._ready.wait(timeout)          # đợi tạo xong landmarker (model ~13 MB)
         if self._error is not None:

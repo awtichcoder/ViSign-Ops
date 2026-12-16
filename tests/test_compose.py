@@ -10,14 +10,19 @@ import pytest
 from pydantic import ValidationError
 
 from backend.compose import SentenceBuffer, SentenceComposer, TranslationCache
-from backend.compose.prompt import (EXAMPLE_INPUT, EXAMPLE_OUTPUT, format_input, parse_input, rule_sentence,
-                                    system_prompt)
+from backend.compose.prompt import (
+    EXAMPLE_INPUT,
+    EXAMPLE_OUTPUT,
+    format_input,
+    parse_input,
+    rule_sentence,
+    system_prompt,
+)
 from backend.config import Settings
 from backend.llm.client import LLMClient
 from backend.llm.mock import MockBackend
 from backend.schemas.gloss import GlossPrediction
-from backend.schemas.translation import (SignTranslation, error_category, error_items, load_rules, numeral,
-                                         syllables)
+from backend.schemas.translation import SignTranslation, error_category, error_items, load_rules, numeral, syllables
 from backend.validation_log import ValidationLogger
 from backend.vocab import load_vocab, match_key
 

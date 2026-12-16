@@ -60,7 +60,7 @@ class RollbackConfig(BaseModel):
     error_rate_floor: float = Field(default=0.02, ge=0, le=1)       # stable = 0% thì so với mức sàn này
     gloss_rate_ratio: float = Field(default=0.5, ge=0, lt=1)        # gloss/frame < 0,5 lần stable (0 = tắt)
 
-    def for_backend(self, llm_backend: str) -> "RollbackConfig":
+    def for_backend(self, llm_backend: str) -> RollbackConfig:
         """LLM thật dao động hơn mock: mọi cỡ mẫu tính theo câu tối thiểu là `min_sentences_real`."""
         if llm_backend != "real":
             return self
@@ -94,7 +94,7 @@ class ReleaseConfig(BaseModel):
     gate: GateConfig = Field(default_factory=GateConfig)
 
     @model_validator(mode="after")
-    def _need_stable(self) -> "ReleaseConfig":
+    def _need_stable(self) -> ReleaseConfig:
         if "stable" not in self.versions:
             raise ValueError("releases.toml phải có [versions.stable]")
         return self

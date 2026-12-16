@@ -68,7 +68,7 @@ class KeypointFrame(BaseModel):
         return None if v is None else _check_vector(v, FACE_DIM, "face")
 
     @model_validator(mode="after")
-    def _hands_consistent(self) -> "KeypointFrame":
+    def _hands_consistent(self) -> KeypointFrame:
         n = (self.left_hand is not None) + (self.right_hand is not None)
         if n != self.hands_detected:
             raise ValueError(

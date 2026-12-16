@@ -30,7 +30,7 @@ class QipedcRef(BaseModel):
     region: Literal["nam", "khong_ghi"]
 
     @model_validator(mode="after")
-    def _southern_only(self) -> "QipedcRef":
+    def _southern_only(self) -> QipedcRef:
         suffix = _QIPEDC_ID.match(self.id).group("suffix")  # type: ignore[union-attr]
         if suffix in ("B", "T"):
             raise ValueError(f"{self.id}: biến thể {'Bắc' if suffix == 'B' else 'Trung'} — chỉ dùng miền Nam")
@@ -72,7 +72,7 @@ class GlossEntry(BaseModel):
     qipedc: QipedcRef | None = None
 
     @model_validator(mode="after")
-    def _reference_matches_group(self) -> "GlossEntry":
+    def _reference_matches_group(self) -> GlossEntry:
         if self.group == "vsl" and self.qipedc is None:
             raise ValueError(f"{self.gloss}: gloss VSL phải có video tham chiếu QIPEDC")
         if self.group == "asl_extra" and self.qipedc is not None:

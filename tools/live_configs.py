@@ -202,8 +202,9 @@ def write_md(res: dict[str, Any], n_videos: int, n_frames: int) -> None:
         hand_mean = max(b[h].get("mean", 0) for h in HANDS)
         g = r["glosses"]
         v = r["verdict"]
+        jpeg_kb = "" if r["jpeg_kb_mean"] is None else f"{r['jpeg_kb_mean']:.0f}"
         md.append(f"| {'**' + k + '**' if k == res['chosen'] else k} | "
-                  f"{'' if r['jpeg_kb_mean'] is None else f'{r['jpeg_kb_mean']:.0f}'} | {r['total_ms']['p50']:.1f} | "
+                  f"{jpeg_kb} | {r['total_ms']['p50']:.1f} | "
                   f"{r['mediapipe_ms']['p50']:.1f} | {r['decode_ms']['p50']:.1f} | {r['hand_p95']:.4f} | {hand_mean:.4f} | "
                   f"{r['aggregate']['occlusion_mismatch']:.1%} | "
                   + " · ".join(f"{x['arch']} {x['argmax_agree']:.0%}" for x in g) + " | "

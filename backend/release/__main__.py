@@ -16,7 +16,7 @@ import json
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from backend.config import Settings, get_settings
@@ -49,7 +49,7 @@ def offline(s: Settings, action: str, reason: str) -> dict[str, Any]:
     spec = cfg.canary
     if spec is None:
         raise SystemExit("releases.toml không có canary đang bật: không có gì để " + action)
-    now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    now = datetime.now(UTC).isoformat(timespec="milliseconds")
     enabled = action == "resume"
     s.release_state_path.parent.mkdir(parents=True, exist_ok=True)
     s.release_state_path.write_text(json.dumps({"fingerprint": spec.fingerprint(), "canary_enabled": enabled,

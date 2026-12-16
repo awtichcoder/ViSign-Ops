@@ -6,7 +6,12 @@ import pytest
 from backend.keypoints import layout as L
 from backend.keypoints.normalize import join_raw
 from backend.keypoints.window import (
-    TARGET_FPS, WINDOW_FRAMES, WINDOW_MS, resample_sequence, segment_duration_ms, signing_segment,
+    TARGET_FPS,
+    WINDOW_FRAMES,
+    WINDOW_MS,
+    resample_sequence,
+    segment_duration_ms,
+    signing_segment,
 )
 from tests.conftest import make_parts
 

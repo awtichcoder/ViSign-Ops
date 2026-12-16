@@ -107,7 +107,7 @@ class KeypointCache:
         return CACHE_DIR / f"keypoints_{cfg.label}@{cfg.max_fps:g}.pkl"
 
     @classmethod
-    def load_or_build(cls, clips: list[Clip], cfg: FrameConfig, verbose: bool = True) -> "KeypointCache":
+    def load_or_build(cls, clips: list[Clip], cfg: FrameConfig, verbose: bool = True) -> KeypointCache:
         path = cls.path_for(cfg)
         cache = cls()
         if path.exists():

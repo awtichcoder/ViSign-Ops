@@ -14,7 +14,7 @@ Không lưu video/ảnh — chỉ lưu keypoint (giảm rủi ro riêng tư cho 
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -50,7 +50,7 @@ class SampleMeta(BaseModel):
     hands_detected: list[int]           # 0/1/2 mỗi frame
     origin_file: str | None = None      # video gốc (với nguồn qipedc)
     target_duration_ms: int | None = Field(default=None, gt=0)  # thời lượng quay mục tiêu (nguồn self)
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat(timespec="seconds"))
     extractor: str = "mediapipe-holistic-landmarker-float16"
     mediapipe_version: str = ""
     # pipeline frame lúc quay, ví dụ "live:640x360_q80@15fps" (cùng pipeline với lúc chạy thật). None = dữ liệu cũ
@@ -61,7 +61,7 @@ class SampleMeta(BaseModel):
     session_id: str | None = None       # buổi quay (data_collection.record_session); mỗi buổi chỉ một split
 
     @model_validator(mode="after")
-    def _lengths(self) -> "SampleMeta":
+    def _lengths(self) -> SampleMeta:
         for name in ("timestamps_ms", "valid_frames", "hands_detected"):
             if len(getattr(self, name)) != self.n_frames:
                 raise ValueError(f"{name} phải có {self.n_frames} phần tử")
