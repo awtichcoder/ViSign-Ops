@@ -28,6 +28,12 @@ webcam (trình duyệt) ─JPEG, WebSocket 127.0.0.1─► MediaPipe Holistic (b
 | GĐ6 | Phiên bản (gói + prompt + schema), cổng kiểm tra trước phát hành, canary theo phiên, rollback tự động/thủ công | ✅ xong (mock; [kết quả](docs/gd6/README.md)) |
 | GĐ7 | Thí nghiệm A, B, C | ⏳ script và mẫu báo cáo đã sẵn sàng, chưa chạy với LLM thật ([kế hoạch](docs/gd7/README.md)) |
 
+## Làm việc theo phiên
+
+Mở phiên mới thì đọc [handoff.md](handoff.md) (đang làm gì, tới đâu, bước tiếp theo) và mục cuối của
+[nhat-ki.md](nhat-ki.md) (lịch sử và lý do các quyết định). Cuối mỗi phiên: push lên nhánh của mình, cập nhật `handoff.md`,
+thêm một mục vào `nhat-ki.md`.
+
 ## Cài đặt
 
 Yêu cầu: Python 3.11+ (đã kiểm thử 3.12 trên Windows 11), webcam.
