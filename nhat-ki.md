@@ -51,3 +51,27 @@ Mẫu:
   - Môi trường thiếu thư viện nên chưa kiểm được GĐ7 bằng mock. Ghi danh sách test hỏng theo từng thư viện vào
     `handoff.md` để phiên sau biết cài xong thì chạy lại những file nào.
 - Commit liên quan: không có commit code. Mục này và `handoff.md` nằm trong commit ngay sau `26dbad9` trên `main`.
+
+## 2026-12-17 05:20 (UTC+7) - Claude (cho kiệt) - main
+- Việc đã làm:
+  - Được kiệt đồng ý, cài thư viện trong `backend/`, `data_collection/`, `training/requirements.txt` vào một venv trên máy
+    cloud (torch lấy từ PyPI vì máy cloud không vào được kho bản CPU của PyTorch). Cài thêm `ruff` để chạy cấu hình lint
+    có sẵn trong `pyproject.toml`.
+  - `python -m pytest`: 289 test pass (288 test cũ và 1 test mới).
+  - `experiments.gloss_sequences --check` in `khớp`. Ba lệnh `--plan` khớp bảng `docs/gd7/README.md` §6 (C phải tính với
+    cấu hình LLM thật vì ở chế độ mock nó dùng canary 10%).
+  - Chạy mock: thí nghiệm A chạy hết; thí nghiệm B chạy hết phần gloss, phần keypoint dừng vì thiếu gói mô hình.
+  - Sửa `experiments/exp_b_tool_validation.py` để kiểm tra gói trước khi gọi LLM, thêm test.
+- Quyết định kỹ thuật và lý do:
+  - Lỗi thiếu gói ở B trước đây nổ ra **sau** khi phần gloss đã gọi LLM xong, nên khi chạy thật sẽ mất tiền mà không có file
+    `.json`/`.md` kết quả. Đưa phần kiểm tra lên trước là sửa nhỏ nhất; không tự tìm gói khác vì gói stable là cái
+    `releases.toml` chọn.
+  - Không chạy phần keypoint của B và thí nghiệm C trên cloud: cần `models/` và video QIPEDC, đều không commit (đúng như
+    `.gitignore`), và C còn đo độ trễ nên phải chạy trên máy thật.
+  - Không sửa cảnh báo ruff trong phiên này để giữ commit gọn; đưa thành bước tiếp theo.
+- Vấn đề gặp phải và cách xử lý:
+  - `download.pytorch.org` bị chặn từ máy cloud; dùng torch trên PyPI (2.15.0), test vẫn pass.
+  - `ruff` phát hiện `tools/live_configs.py` dòng 206 chỉ parse được từ Python 3.12 trong khi dự án ghi hỗ trợ 3.11; ghi vào
+    bước tiếp theo.
+- Commit liên quan: `b1c0bc5` (sửa thí nghiệm B và test), đã push lên `main`, không conflict. Mục này và `handoff.md` nằm
+  trong commit ngay sau.
