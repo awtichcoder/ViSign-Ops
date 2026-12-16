@@ -105,6 +105,12 @@ def main(argv: list[str] | None = None) -> int:
         print(p)
         return 0
     meta = guard_backend(settings, args.allow_mock, NAME)
+    problems = missing_inputs(settings)
+    if problems:
+        # kiểm tra TRƯỚC khi chạy MediaPipe, train gói yếu hay gọi LLM (models/ và data/ không commit)
+        print("Thí nghiệm C chưa chạy được:\n" + "\n".join(f"  - {x}" for x in problems)
+              + "\nKiểm tra toàn bộ: python -m tools.gd7_preflight --for c", file=sys.stderr)
+        return 2
     stem = result_path(args.out, meta, "x").stem
     raw = args.resume or args.out / f"{stem}_raw.jsonl"
     if args.resume and ("_MOCK" in raw.name) != settings.mock_llm:
@@ -122,10 +128,35 @@ def main(argv: list[str] | None = None) -> int:
     return 0 if payload["complete"] else 2
 
 
+def stable_bundle(settings: Settings) -> Path:
+    """Gói stable như máy chủ live dùng: LIVE_BUNDLE (nếu đặt), không thì gói trong releases.toml."""
+    from backend.release import bundle_path, load_release_config
+
+    return bundle_path(settings, "stable", load_release_config(settings.release_config_path).versions["stable"])
+
+
+def missing_inputs(settings: Settings) -> list[str]:
+    """Những gì C cần mà máy chưa có: gói nhận dạng stable và 30 video QIPEDC."""
+    from backend.vocab import load_vocab
+    from data_collection.download_references import DEFAULT_OUT as REF_DIR
+
+    out = []
+    bundle = stable_bundle(settings)
+    if not (bundle / "bundle.json").is_file():
+        out.append(f"thiếu gói nhận dạng stable {bundle} (bundle.json): chép gói vào models/recognizer/ "
+                   "hoặc đặt LIVE_BUNDLE trong .env")
+    entries = load_vocab().with_qipedc
+    have = sum((Path(REF_DIR) / "videos" / e.qipedc.filename).is_file() for e in entries if e.qipedc is not None)
+    if have < len(entries):
+        out.append(f"mới có {have}/{len(entries)} video QIPEDC trong {Path(REF_DIR) / 'videos'}: "
+                   "python -m data_collection.download_references")
+    return out
+
+
 def run(settings: Settings, meta: dict[str, Any], scenarios: list[Any], rounds: int, seed_base: int, mode: dict[str, float],
         raw: Path, max_calls: int, gate: bool) -> dict[str, Any]:
     from backend.recognition.bundle import configure_inference_threads
-    from backend.release import load_release_config, resolve_bundle
+    from backend.release import load_release_config
     from tools import canary_drills as cd
     from tools.phoenix_local import port_open
     from tools.replay_traffic import KeypointCache, frame_config, load_clips
@@ -136,7 +167,7 @@ def run(settings: Settings, meta: dict[str, Any], scenarios: list[Any], rounds: 
     clips = load_clips(cfg)
     cache = KeypointCache.load_or_build(clips, cfg)
     base = load_release_config(settings.release_config_path)
-    weak = cd.train_weak_bundle(resolve_bundle(base.versions["stable"].bundle))
+    weak = cd.train_weak_bundle(stable_bundle(settings))
     phoenix = port_open(6006)
     budget = None if settings.mock_llm else GuardedClient(LLMClient.from_settings(settings), max_calls, raise_on_stop=False)
 

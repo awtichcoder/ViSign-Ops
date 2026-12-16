@@ -229,6 +229,23 @@ def test_exp_b_missing_bundle_stops_before_any_llm_call(tmp_path: Path, monkeypa
     assert not out.exists() or not list(out.iterdir())
 
 
+def test_exp_c_missing_inputs_stops_before_any_work(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                    capsys: pytest.CaptureFixture[str]) -> None:
+    s = Settings(_env_file=None, mock_llm=True, live_bundle=tmp_path / "khong_co_goi")    # type: ignore[call-arg]
+    monkeypatch.setattr(C, "get_settings", lambda: s)
+    monkeypatch.setattr(C, "run", lambda *a, **k: pytest.fail("không được chạy MediaPipe/train/LLM khi thiếu gói"))
+    code = C.main(["--allow-mock", "--only", "aa", "--rounds", "1", "--out", str(tmp_path / "out")])
+    err = capsys.readouterr().err
+    assert code == 2 and "khong_co_goi" in err and "gd7_preflight" in err
+    assert not (tmp_path / "out").exists()
+
+
+def test_exp_c_stable_bundle_follows_live_bundle(tmp_path: Path) -> None:
+    s = Settings(_env_file=None, live_bundle=tmp_path / "goi")                           # type: ignore[call-arg]
+    assert C.stable_bundle(s) == tmp_path / "goi"
+    assert C.stable_bundle(MOCK).name == "lstm-voc3-bootstrap-20261207-1328"
+
+
 def test_exp_c_rejects_calibration_seeds(tmp_path: Path) -> None:
     for seed in (0, 1, 112, 999):
         with pytest.raises(SystemExit, match="hiệu chỉnh"):

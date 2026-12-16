@@ -44,7 +44,7 @@ from backend.config import ROOT, Settings, get_settings
 from backend.llm.client import LLMClient, LLMResult, Message
 from backend.llm.mock import MockBackend
 from backend.recognition.bundle import BundleConfig, configure_inference_threads, load_bundle, save_bundle
-from backend.release import ReleaseManager, build_release, load_release_config, resolve_bundle
+from backend.release import ReleaseManager, build_release, bundle_path, load_release_config
 from backend.release.config import ReleaseConfig
 from backend.release.gate import GateRecord, GateStore
 from backend.schemas.translation import SignTranslation, register_schema
@@ -128,6 +128,8 @@ def train_weak_bundle(stable_dir: Path, epochs: int = WEAK_EPOCHS, seed: int = 7
 
     for p in sorted(DRILL_MODELS.glob(f"*-drill-{epochs}ep/bundle.json")):
         return p.parent
+    # đọc cấu hình stable TRƯỚC khi train: thiếu gói thì dừng ngay, không mất thời gian train
+    stable = BundleConfig.model_validate_json((stable_dir / "bundle.json").read_text("utf-8"))
     vocab = load_vocab()
     labels = vocab.labels + [BLANK]
     blank = len(labels) - 1
@@ -136,7 +138,6 @@ def train_weak_bundle(stable_dir: Path, epochs: int = WEAK_EPOCHS, seed: int = 7
                         aug=AugmentConfig() if mode == "bootstrap" else None)
     print(f"  train gói yếu: {epochs} epoch, {len(train)} clip")
     model, history = train_one("lstm", train, val_set, len(labels), blank, epochs, 48, seed)
-    stable = BundleConfig.model_validate_json((stable_dir / "bundle.json").read_text("utf-8"))
     cfg = BundleConfig(version=f"lstm-voc{vocab.version}-{mode}-drill-{epochs}ep", arch="lstm",
                        arch_kwargs=ARCH_KWARGS["lstm"], labels=labels, vocab_version=vocab.version,
                        stream=stable.stream,               # cùng tham số cửa sổ trượt với stable
@@ -460,7 +461,7 @@ def main(argv: list[str] | None = None) -> int:
     clips = load_clips(cfg)
     cache = KeypointCache.load_or_build(clips, cfg)
     base = load_release_config(settings.release_config_path)
-    stable_dir = resolve_bundle(base.versions["stable"].bundle)
+    stable_dir = bundle_path(settings, "stable", base.versions["stable"])      # LIVE_BUNDLE như máy chủ live
     weak_dir = train_weak_bundle(stable_dir)
     load_bundle(weak_dir)
     from tools.phoenix_local import port_open
