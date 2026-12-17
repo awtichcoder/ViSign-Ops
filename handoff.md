@@ -7,7 +7,8 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 
 - **Nhánh đang làm:** `main`. Theo lời kiệt ngày 16/12/2026, việc làm đẩy thẳng lên `main` ("main lun").
   Nhánh `kiet` trên remote dừng ở `26dbad9`, cũ hơn `main`. Nhánh `khoa` chưa có trên remote.
-- **Commit code mới nhất:** `b351fbd` trên `main` (17/12/2026): ghép thiết kế GĐ7 ngày 12/12 vào `main`.
+- **Commit code mới nhất:** `3399a8d` trên `main` (18/12/2026, phiên đêm): ruff và sửa lỗi `F821`
+  trong `backend/keypoints/validator.py`, không đổi hành vi. Trước đó: `8872812` (thêm `CHAY.md`), `b351fbd` (ghép GĐ7 12/12).
 - **Tiến độ dự án:** GĐ1–GĐ6 xong (phần LLM chạy bằng mock). GĐ7: script, kế hoạch phân tích chốt trước
   ([docs/gd7/ke_hoach_phan_tich.md](docs/gd7/ke_hoach_phan_tich.md)), ước tính chi phí và lệnh kiểm tra máy đã xong.
   **Chưa gọi LLM thật lần nào, chưa có kết quả.**
@@ -25,6 +26,8 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
     `LLM_REASONING_EFFORT`, `LLM_MAX_TOKENS`. Chưa chạy `backend.llm_ping`.
   - Bản sao lưu phần việc 12/12 trước khi ghép: `git stash list` → `GD7 local 2026-12-12 (backup truoc khi ghep)`
     (chỉ trên máy kiệt). Xóa bằng `git stash drop` khi kiệt thấy không cần nữa.
+- **Kiểm tra phiên đêm 18/12/2026 (máy cloud, không gọi LLM):** `pytest` **319 test pass** trên Python 3.11 và 3.12.
+  `ruff check` không còn lỗi `F` (pyflakes); còn 135 cảnh báo kiểu viết (`ISC004`, `RUF046`, …) cố ý không sửa (xem `nhat-ki.md` 17/12 06:30).
 - **Đang chờ người dùng:**
   - kiệt đồng ý bắt đầu gọi LLM thật (tốn tiền: dự kiến khoảng 34 USD, ngân sách đề nghị 52 USD, xem
     [docs/gd7/uoc_tinh_chi_phi.md](docs/gd7/uoc_tinh_chi_phi.md));
@@ -38,6 +41,7 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 |---|---|
 | `README.md` | tổng quan, bảng tiến độ GĐ1–GĐ7, lệnh chạy từng giai đoạn |
 | `handoff.md`, `nhat-ki.md` | bàn giao giữa các phiên và nhật ký kỹ thuật (quy trình ở cuối file này) |
+| `CHAY.md` | lệnh PowerShell từng bước để chạy chương trình live trên máy kiệt |
 | `.env.example` | mẫu cấu hình; `.env` thật không commit |
 | `pyproject.toml` | cấu hình pytest (`testpaths = tests`) và ruff (dòng 120) |
 | `backend/schemas/` | schema Pydantic: `KeypointFrame`, `GlossPrediction`, `SignTranslation` |
@@ -58,19 +62,20 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 
 ## File đã chỉnh sửa trong session này
 
-- Ghép phần việc GĐ7 ngày 12/12 (30 file sửa, 8 file mới, chưa từng commit) lên `origin/main`. 8 file xung đột:
-  `README.md`, `docs/gd7/README.md` (gộp bước preflight với các bước `--pilot`, `--budget-usd`, `estimate`),
-  `backend/release/gate.py`, `experiments/common.py` (`datetime.UTC` theo ruff), `experiments/exp_a_retry.py`,
-  `tests/test_experiments.py` (lấy bản 12/12), `experiments/exp_b_tool_validation.py` (bản 12/12 + kiểm tra `bundle.json`
-  của `main` trước khi gọi LLM), `experiments/exp_c_canary.py` (bản 12/12 + `missing_inputs` của `main` trước khi chạy).
-- `tests/test_experiments.py`: test cỡ mẫu của C dùng `min_llm_sentences`, `min_sentences_latency` qua `for_backend()`.
-- `tools/gd7_preflight.py`, `tests/test_gd7_preflight.py`: kiểm thêm bộ chuỗi v2 và giá model; 2 test mới.
-- `docs/gd7/ke_hoach_phan_tich.md` mục 7: ghi rằng file viết 12/12 nhưng commit 17/12, chưa có lần gọi LLM thật nào.
-- `handoff.md`, `nhat-ki.md`: cập nhật theo quy trình.
+Phiên đêm 18/12/2026 (máy cloud). Lần ghép GĐ7 ngày 17/12 chưa được lint vì máy kiệt chưa cài `ruff`; phiên này làm việc đó.
+- `ruff check --fix --unfixable RUF100` (chỉ sửa loại an toàn): sắp lại import trong `experiments/exp_a_retry.py`,
+  `exp_b_tool_validation.py`, `exp_c_canary.py`, `estimate.py`, `tools/gate_aa.py`, `tools/release_gate.py`,
+  `tests/test_experiments.py`, `tests/test_release_gate.py`; bỏ import `Path` không dùng trong `exp_a_retry.py`;
+  bỏ ngoặc kép kiểu trong `backend/release/config.py` (đã có `from __future__ import annotations`).
+- `backend/keypoints/validator.py`: hai lambda ghi log trong khối `except ... as e` giờ giữ lỗi qua tham số mặc định
+  `err=e`. Hành vi không đổi (lambda vẫn được gọi ngay trong khối `except`), nhưng hết 4 lỗi `F821` và không còn hỏng
+  nếu sau này `_reject` gọi lambda muộn hơn (Python xóa `e` khi ra khỏi khối `except`).
+- `handoff.md` (thêm `CHAY.md` vào bảng file), `nhat-ki.md`.
 
 ## Bước tiếp theo
 
-Máy kiệt đã đủ mọi thứ trừ phần cấu hình LLM thật. **Mọi bước từ 2 trở đi tốn tiền: chỉ làm khi kiệt đồng ý.**
+Không đổi so với 17/12. Máy kiệt đã đủ mọi thứ trừ phần cấu hình LLM thật; **không còn việc nào làm được trên máy cloud mà
+không cần khóa LLM, máy hay dữ liệu của kiệt** (phiên tự động sau nên báo lại thay vì bịa việc). **Mọi bước từ 2 trở đi tốn tiền: chỉ làm khi kiệt đồng ý.**
 Theo [docs/gd7/README.md](docs/gd7/README.md) §6 (PowerShell, trong `.venv`, ở thư mục repo):
 
 1. **`.env`** (kiệt tự sửa, không dán khóa vào chat): thêm `LLM_REASONING_EFFORT=low`, `LLM_MAX_TOKENS=2000`. Có giá riêng

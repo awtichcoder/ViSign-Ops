@@ -129,3 +129,21 @@ Mẫu:
     `min_llm_sentences`, `min_sentences_latency`): sửa test theo `for_backend()`.
   - Máy kiệt chưa cài `ruff` trong `.venv`, nên chưa chạy lint sau khi ghép.
 - Commit liên quan: `b351fbd` (ghép GĐ7), đã push lên `main`, không conflict. Mục này và `handoff.md` nằm trong commit ngay sau.
+
+## 2026-12-18 00:55 (UTC+7) - Claude (lượt đêm tự động, cho kiệt) - main
+- Việc đã làm:
+  - Đọc `handoff.md`: các bước 1–6 đều cần kiệt (khóa LLM thật, tốn tiền; webcam; quay mẫu; dữ liệu Multi-VSL). Không gọi LLM.
+  - Chọn một việc làm được trên máy cloud: lint phần ghép GĐ7 ngày 17/12 (máy kiệt chưa cài `ruff` nên chưa lint sau khi ghép)
+    và chạy lại test trên Python 3.11 (bản dự án ghi hỗ trợ) và 3.12 (bản trên máy kiệt).
+  - `ruff check --fix --unfixable RUF100`: 14 chỗ an toàn (sắp import, bỏ import `Path` thừa, bỏ ngoặc kép kiểu).
+  - Sửa 4 lỗi `F821` (tên không xác định) ở `backend/keypoints/validator.py`.
+  - Thêm `CHAY.md` (commit `8872812` của kiệt) vào bảng file trong `handoff.md`.
+- Quyết định kỹ thuật và lý do:
+  - `F821` không gây lỗi lúc chạy hiện nay: lambda được gọi ngay trong khối `except ... as e`. Nhưng Python xóa `e` khi ra khỏi
+    khối, nên nếu sau này `_reject` lưu lambda để gọi muộn thì sẽ hỏng; giữ lỗi qua tham số mặc định `err=e` vừa an toàn vừa
+    làm `ruff` sạch lỗi loại `F`. Test `test_validator_rejects_and_logs` đi qua cả hai nhánh (`no_pose`, `value_error`).
+  - Giữ nguyên quyết định ngày 17/12: không sửa `ISC004` và các loại cần `--unsafe-fixes` (135 cảnh báo kiểu viết).
+  - Ghi rõ trong `handoff.md` là không còn việc nào làm được trên máy cloud mà không cần kiệt, để các lượt đêm sau báo lại thay
+    vì tạo việc không cần thiết.
+- Vấn đề gặp phải và cách xử lý: không có. 319 test pass trên Python 3.11 và 3.12.
+- Commit liên quan: `3399a8d` (lint), đã push lên `main`, không conflict. Mục này và `handoff.md` nằm trong commit ngay sau.
