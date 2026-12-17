@@ -61,7 +61,9 @@ def cost(settings: Settings, plan: dict[str, Any], measured: dict[str, float] | 
 
 def plans(settings: Settings) -> dict[str, dict[str, Any]]:
     """Kế hoạch mặc định của ba thí nghiệm khi chạy LLM thật."""
-    from experiments import exp_a_retry as A, exp_b_tool_validation as B, exp_c_canary as C
+    from experiments import exp_a_retry as A
+    from experiments import exp_b_tool_validation as B
+    from experiments import exp_c_canary as C
     from experiments.gloss_sequences import load
     from tools.canary_drills import SCENARIOS
 

@@ -18,7 +18,15 @@ from backend.llm.mock import MockBackend
 from backend.release import build_release
 from backend.release import noninferiority as ni
 from backend.release.config import GateConfig, ReleaseConfig
-from backend.release.gate import GateRecord, GateStore, PairedScore, gate_status, gate_subject, judge_gate, version_identity
+from backend.release.gate import (
+    GateRecord,
+    GateStore,
+    PairedScore,
+    gate_status,
+    gate_subject,
+    judge_gate,
+    version_identity,
+)
 from backend.release.gate import testset_id as dataset_id
 from tests.test_live import FakePredictor, live_settings, mock_composer
 

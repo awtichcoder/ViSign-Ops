@@ -16,12 +16,23 @@ from backend.config import Settings
 from backend.llm.client import LLMClient, LLMError, LLMResult
 from backend.llm.mock import MockBackend
 from backend.recognition.validator import GlossValidator
+from experiments import estimate, report
 from experiments import exp_a_retry as A
 from experiments import exp_b_tool_validation as B
 from experiments import exp_c_canary as C
-from experiments import estimate, report
-from experiments.common import (GuardedClient, MockNotAllowed, RunFiles, StopExperiment, guard_backend, guard_budget, holm, mcnemar_p,
-                                read_jsonl, rpm_of, wilson)
+from experiments.common import (
+    GuardedClient,
+    MockNotAllowed,
+    RunFiles,
+    StopExperiment,
+    guard_backend,
+    guard_budget,
+    holm,
+    mcnemar_p,
+    read_jsonl,
+    rpm_of,
+    wilson,
+)
 from experiments.gloss_sequences import load
 
 MOCK = Settings(_env_file=None, mock_llm=True, openai_model="gpt-6.1-sol")                  # type: ignore[call-arg]

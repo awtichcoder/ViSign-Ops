@@ -33,8 +33,8 @@ import numpy as np
 
 from backend.config import ROOT, Settings, get_settings
 from backend.release import bundle_path, load_release_config
-from backend.release.config import GateConfig, ReleaseConfig, VersionSpec
 from backend.release import noninferiority as ni
+from backend.release.config import GateConfig, ReleaseConfig, VersionSpec
 from backend.release.gate import GateRecord, GateStore, PairedScore, gate_subject, judge_gate, version_identity
 
 LLM_WORKERS = 8             # LLM thật: số câu gọi song song khi chấm pass schema

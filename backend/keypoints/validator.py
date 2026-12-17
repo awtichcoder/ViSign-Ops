@@ -68,11 +68,11 @@ class KeypointValidator:
             frame = build_keypoint_frame(parts, timestamp_ms, aspect) if self.enabled \
                 else self._build_unchecked(parts, timestamp_ms, aspect)
         except FrameRejected as e:
-            self._reject(e.error_type, parts, lambda lg: lg.log(e.error_type, e.field, e.message, _summary(parts)))
+            self._reject(e.error_type, parts, lambda lg, err=e: lg.log(err.error_type, err.field, err.message, _summary(parts)))
             return None
         except ValidationError as e:
             first = e.errors(include_url=False)[0]["type"] if e.errors() else "validation_error"
-            self._reject(first, parts, lambda lg: lg.log_validation_error(e, _summary(parts)))
+            self._reject(first, parts, lambda lg, err=e: lg.log_validation_error(err, _summary(parts)))
             return None
         self.stats.accepted += 1
         return frame

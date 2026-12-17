@@ -18,7 +18,7 @@ import random
 import sys
 import tempfile
 import time
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,8 @@ from backend.compose.prompt import SYSTEM_PROMPT_TEMPLATE, PromptSpec, register_
 from backend.config import ROOT, Settings, get_settings
 from backend.llm.client import LLMClient
 from backend.llm.mock import MockBackend
-from backend.release import load_release_config, noninferiority as ni
+from backend.release import load_release_config
+from backend.release import noninferiority as ni
 from backend.release.config import VersionSpec
 from backend.release.gate import GateStore, judge_gate
 from tools.release_gate import first_pass_pairs, run_gate
@@ -57,7 +58,7 @@ class FlakyMock(MockBackend):
         return res
 
 
-@lru_cache(maxsize=None)
+@cache
 def lower(b: int, c: int, n: int, confidence: float = 0.95) -> float:
     return ni.tango_lower(b, c, n, confidence)
 

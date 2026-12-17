@@ -33,8 +33,18 @@ import numpy as np
 
 from backend.config import ROOT, Settings, get_settings
 from backend.llm.client import LLMClient
-from experiments.common import (GuardedClient, RunFiles, add_common_args, append_jsonl, guard_backend, guard_budget, print_plan,
-                                read_jsonl, rpm_of, write_results)
+from experiments.common import (
+    GuardedClient,
+    RunFiles,
+    add_common_args,
+    append_jsonl,
+    guard_backend,
+    guard_budget,
+    print_plan,
+    read_jsonl,
+    rpm_of,
+    write_results,
+)
 
 NAME = "exp_c_canary"
 SEED_BASE = 7000

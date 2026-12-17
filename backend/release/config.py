@@ -89,7 +89,7 @@ class GateConfig(BaseModel):
     confidence: float = Field(default=0.95, gt=0.5, lt=1)                 # một phía
     bootstrap: int = Field(default=2000, ge=200)
     first_pass_n: int = Field(default=300, ge=200)                        # số chuỗi đầu của file `sequences`, mỗi bên gọi 1 lần/chuỗi
-    max_drop_history: list["MarginChange"] = Field(default_factory=list)  # mọi giá trị X từng dùng, cũ trước mới sau
+    max_drop_history: list[MarginChange] = Field(default_factory=list)  # mọi giá trị X từng dùng, cũ trước mới sau
     test_sources: list[Literal["qipedc", "self_test", "multi_vsl_test"]] = Field(
         default_factory=lambda: ["qipedc", "self_test"], min_length=1)
     windows_per_gloss: int = Field(default=40, ge=1)
@@ -98,7 +98,7 @@ class GateConfig(BaseModel):
     sequences: str = "experiments/sequences/gloss_sequences_v2.json"
 
     @model_validator(mode="after")
-    def _history_matches(self) -> "GateConfig":
+    def _history_matches(self) -> GateConfig:
         if self.max_drop_history and self.max_drop_history[-1].value != self.max_drop_pp:
             raise ValueError("[gate] đổi max_drop_pp (X) thì phải thêm một mục [[gate.max_drop_history]] với giá trị mới")
         return self
