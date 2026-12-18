@@ -5,7 +5,10 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 
 ## Trạng thái hiện tại
 
-- **Nhánh đang làm:** `main`. Theo lời kiệt ngày 16/12/2026, việc làm đẩy thẳng lên `main` ("main lun").
+- **Nhánh này: `claude/project-thread-5e25wy`** (tách từ `main` ở `b4728d5`, 18/12/2026): phần phía ViSign của việc ghép với
+  ObservantAI (repo của Khoa), làm theo lời kiệt "làm bên repo của tôi". Chưa gộp vào `main`, chưa mở PR. Chi tiết ở mục
+  "Ghép ObservantAI" dưới đây. Các phiên đêm vẫn làm trên `main` như cũ.
+- **Nhánh đang làm (các phiên khác):** `main`. Theo lời kiệt ngày 16/12/2026, việc làm đẩy thẳng lên `main` ("main lun").
   Nhánh `kiet` trên remote dừng ở `26dbad9`, cũ hơn `main`. Nhánh `khoa` chưa có trên remote.
 - **Commit code mới nhất:** `3399a8d` trên `main` (18/12/2026, phiên đêm): ruff và sửa lỗi `F821`
   trong `backend/keypoints/validator.py`, không đổi hành vi. Trước đó: `8872812` (thêm `CHAY.md`), `b351fbd` (ghép GĐ7 12/12).
@@ -28,6 +31,8 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
     (chỉ trên máy kiệt). Xóa bằng `git stash drop` khi kiệt thấy không cần nữa.
 - **Kiểm tra phiên đêm 18/12/2026 (máy cloud, không gọi LLM):** `pytest` **319 test pass** trên Python 3.11 và 3.12.
   `ruff check` không còn lỗi `F` (pyflakes); còn 135 cảnh báo kiểu viết (`ISC004`, `RUF046`, …) cố ý không sửa (xem `nhat-ki.md` 17/12 06:30).
+- **Kiểm tra trên nhánh này (18/12/2026, máy cloud, Python 3.12):** `pytest` **338 test pass** (319 cũ + 19 mới);
+  `ruff check` sạch trên các file mới và đã sửa.
 - **Đang chờ người dùng:**
   - kiệt đồng ý bắt đầu gọi LLM thật (tốn tiền: dự kiến khoảng 34 USD, ngân sách đề nghị 52 USD, xem
     [docs/gd7/uoc_tinh_chi_phi.md](docs/gd7/uoc_tinh_chi_phi.md));
@@ -57,20 +62,19 @@ File này chỉ giữ **trạng thái hiện tại**; lịch sử nằm ở `nha
 | `tools/` | công cụ đo GĐ4–GĐ6 (parity, FPS, Phoenix, bơm lỗi, cổng phát hành, kịch bản canary); `gd7_preflight.py` kiểm tra máy trước GĐ7; `gate_aa.py` A/A và cỡ mẫu cho cổng |
 | `experiments/` | script thí nghiệm GĐ7 A/B/C, bộ chuỗi gloss cố định v1 (A, B) và v2 (cổng), `estimate.py` (token, chi phí), `report.py` |
 | `frontend/` | giao diện React (trang live, dashboard `/monitor.html`) |
-| `tests/` | 17 file test pytest (319 test) |
+| `integrations/observant_ai/` | cầu nối sang ObservantAI của Khoa: 4 tool chỉ đọc cho ViSign, `services.visign.yaml` mẫu, README |
+| `tests/` | 18 file test pytest (338 test) |
 | `docs/gd2` … `docs/gd7` | kết quả và thiết kế từng giai đoạn; `docs/gd7/README.md` là kế hoạch và cách chạy, `ke_hoach_phan_tich.md` là kế hoạch phân tích chốt trước, `uoc_tinh_chi_phi.md`, `gate_aa.md` |
 
 ## File đã chỉnh sửa trong session này
 
-Phiên đêm 18/12/2026 (máy cloud). Lần ghép GĐ7 ngày 17/12 chưa được lint vì máy kiệt chưa cài `ruff`; phiên này làm việc đó.
-- `ruff check --fix --unfixable RUF100` (chỉ sửa loại an toàn): sắp lại import trong `experiments/exp_a_retry.py`,
-  `exp_b_tool_validation.py`, `exp_c_canary.py`, `estimate.py`, `tools/gate_aa.py`, `tools/release_gate.py`,
-  `tests/test_experiments.py`, `tests/test_release_gate.py`; bỏ import `Path` không dùng trong `exp_a_retry.py`;
-  bỏ ngoặc kép kiểu trong `backend/release/config.py` (đã có `from __future__ import annotations`).
-- `backend/keypoints/validator.py`: hai lambda ghi log trong khối `except ... as e` giờ giữ lỗi qua tham số mặc định
-  `err=e`. Hành vi không đổi (lambda vẫn được gọi ngay trong khối `except`), nhưng hết 4 lỗi `F821` và không còn hỏng
-  nếu sau này `_reject` gọi lambda muộn hơn (Python xóa `e` khi ra khỏi khối `except`).
-- `handoff.md` (thêm `CHAY.md` vào bảng file), `nhat-ki.md`.
+Phiên 18/12/2026 (máy cloud, nhánh `claude/project-thread-5e25wy`), commit `ee22cf1`:
+- `backend/live/server.py`: thêm `GET /health` (`status` ok | degraded, `service`, `checks`: model, llm, session,
+  alerts_active, alerts_critical). Chỉ đọc trạng thái có sẵn, không gọi LLM, không mở phiên.
+- `integrations/observant_ai/`: `visign_tools.py` (4 tool async cùng tên và hình dạng output với ObservantAI, kèm
+  `stage_origin_hint`), `services.visign.yaml`, `README.md`.
+- `tests/test_live.py` (2 test `/health`), `tests/test_observant_ai.py` (17 test mới).
+- `handoff.md`, `nhat-ki.md`.
 
 ## Bước tiếp theo
 
@@ -100,6 +104,30 @@ Theo [docs/gd7/README.md](docs/gd7/README.md) §6 (PowerShell, trong `.venv`, �
 5. **Commit kết quả:** `experiments/results/*.json`, `*.md` (không có `_MOCK`), `docs/gd7/results.md` + biểu đồ; cập nhật bảng
    tiến độ GĐ7 trong `README.md` và hai file bàn giao.
 6. Không bắt buộc để xong GĐ7: chạy webcam thật ([docs/gd4/webcam.md](docs/gd4/webcam.md)), quay mẫu S01, xin dữ liệu Multi-VSL.
+
+## Ghép ObservantAI (nhánh này)
+
+Kế hoạch đầy đủ nằm ở Claude Doc "Kế hoạch ghép ObservantAI với ViSign Ops" của kiệt. Phía ViSign đã xong trên nhánh này.
+Phía ObservantAI (đọc khóa `kind`, gọi 4 hàm khi `kind: visign_live`, thêm câu về `stage_origin_hint` vào system prompt) là
+phần của Khoa, xem `integrations/observant_ai/README.md`. Repo của Khoa chỉ được đọc, không sửa.
+
+Mặc định đơn giản nhất đã chọn để làm được ngay (đổi được nếu Khoa muốn khác):
+- Giữ ObservantAI 4 tool, phân biệt bằng `kind: visign_live` trong file services (model 4B kém đi khi thêm tool).
+- Bản adapter nằm trong repo này, chỉ cần stdlib + `httpx` để Khoa chép sang hoặc import.
+- `get_overview` trả `stage_origin_hint` thay cho `slow_origin_hint`; `daily_tokens` không làm `warn`.
+- ViSign chạy cổng 8100 (`LIVE_PORT=8100`), ObservantAI 8000, cùng một máy, agent chạy ngoài Docker.
+
+Còn phải chốt với Khoa:
+1. ViSign là dự án thật đầu tiên của ObservantAI hay là đích thứ hai bên cạnh sandbox.
+2. Đồng ý dùng khóa `kind` trong file services không.
+3. Khoa chép `visign_tools.py` sang repo ObservantAI hay import từ repo này.
+4. Làm ngay trên v4 hay chờ v5.
+5. Máy nào chạy Ollama (cần cùng máy với ViSign vì ViSign chỉ nghe 127.0.0.1).
+6. Quy ước commit và nhánh bên repo Khoa (Khoa không dùng dòng `Co-Authored-By: Claude`; kiệt đã tạo nhánh `visign-adapter`).
+7. Tên repo `Obsevant_AI` viết thiếu chữ "r".
+
+Việc kế tiếp phía ViSign: kiệt xem nhánh này, quyết định gộp vào `main` hay mở PR; sau khi Khoa ghép thì chạy thử thật với
+`tools/alert_drills.py` để xem agent trả lời đúng khâu gốc.
 
 ## Đích đến của bước kế tiếp
 

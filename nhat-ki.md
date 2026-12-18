@@ -147,3 +147,27 @@ Mẫu:
     vì tạo việc không cần thiết.
 - Vấn đề gặp phải và cách xử lý: không có. 319 test pass trên Python 3.11 và 3.12.
 - Commit liên quan: `3399a8d` (lint), đã push lên `main`, không conflict. Mục này và `handoff.md` nằm trong commit ngay sau.
+
+## 2026-12-18 13:30 (UTC+7) - Claude (cho kiệt) - claude/project-thread-5e25wy
+- Việc đã làm:
+  - Tạo nhánh `claude/project-thread-5e25wy` từ `main` (`b4728d5`) để làm phần phía ViSign của kế hoạch ghép với ObservantAI
+    (repo của Khoa), theo lời kiệt "làm bên repo của tôi". Không đẩy lên `main`, không đụng nhánh `khoa`, `kiet`.
+  - Thêm `GET /health` vào máy chủ live và thư mục `integrations/observant_ai/` (4 tool, file services mẫu, README).
+  - 19 test mới; 338 test pass trên Python 3.12.
+- Quyết định kỹ thuật và lý do:
+  - Giữ đúng 4 tên tool và hình dạng output của ObservantAI thay vì thêm tool mới: model 4B chọn tool kém đi khi danh sách dài.
+  - `get_metrics` đọc `/api/monitor` chứ không thêm `/metrics` Prometheus: ViSign là một tiến trình xử lý luồng, không có
+    request HTTP để đếm; số liệu có nghĩa là độ trễ từng khâu, FPS, bỏ frame, ghép câu. Output rút từ khoảng 9 KB còn 1 KB vì
+    context của model chỉ 4096 token.
+  - `get_recent_logs` đọc `logs/alerts.jsonl` và đổi trạng thái cảnh báo sang mức log (critical đang bật = error, warning đang
+    bật = warning, đã tắt = info) để tham số `level` của ObservantAI dùng được như cũ. Bỏ các nhãn phiên bản dài trong từng dòng.
+  - `stage_origin_hint` do code rút ra (giống nguyên tắc của Khoa: code kết luận, LLM diễn đạt), phân biệt MediaPipe chậm,
+    mạng hoặc trình duyệt, camera gửi nhanh quá, LLM sai, LLM chậm, mô hình kẹt, chi phí.
+  - `/health` chỉ `degraded` khi có cảnh báo critical hoặc không nạp được mô hình/LLM; warning (vd `daily_tokens`) không tính
+    là sự cố. `/health` không gọi LLM để không tốn tiền khi agent hỏi liên tục.
+  - `visign_tools.py` không import gì từ `backend/` để Khoa chép sang repo ObservantAI được.
+- Vấn đề gặp phải và cách xử lý:
+  - Đẩy nhánh sang repo của Khoa bị từ chối (repo không thuộc quyền của phiên này); kiệt đã tự tạo nhánh `visign-adapter` bên đó.
+    Phiên này chỉ đọc repo của Khoa.
+  - Python 3.13 của máy cloud thiếu gói; dùng môi trường Python 3.12 riêng để chạy test.
+- Commit liên quan: `ee22cf1` (code và test). Mục này và `handoff.md` nằm trong commit ngay sau, trên cùng nhánh.
