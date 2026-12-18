@@ -126,6 +126,31 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
             "validation_level": c.validation_level, "vocab": load_vocab().labels,
         })
 
+    @app.get("/health")
+    def health() -> JSONResponse:
+        """Hợp đồng quan sát của ObservantAI: status (ok | degraded) + checks. Chỉ đọc, không mở phiên, không gọi LLM.
+
+        degraded khi có cảnh báo mức critical đang bật hoặc không nạp được mô hình/LLM. Cảnh báo warning (vd
+        daily_tokens) không làm degraded: đó là chi phí hay dấu hiệu sớm, chưa phải sự cố.
+        """
+        checks: dict[str, Any] = {}
+        try:
+            checks["model"] = "ok" if get_predictor().config.version else "error"
+        except Exception:  # noqa: BLE001 — /health không được tự đổ: báo lỗi trong checks
+            checks["model"] = "error"
+        try:
+            checks["llm"] = get_composer().client.backend_kind  # mock | real
+        except Exception:  # noqa: BLE001
+            checks["llm"] = "error"
+        checks["session"] = "active" if state["sessions"] else "idle"
+        active = state["monitor"].engine.snapshot()["active"] if state["monitor"] is not None else []
+        critical = sorted(a.get("rule", "") for a in active if a.get("severity") == "critical")
+        checks["alerts_active"] = len(active)
+        if critical:
+            checks["alerts_critical"] = critical
+        degraded = bool(critical) or "error" in (checks["model"], checks["llm"])
+        return JSONResponse({"status": "degraded" if degraded else "ok", "service": "visign", "checks": checks})
+
     @app.get("/api/monitor")
     def monitor_api(window: float | None = Query(default=None, gt=0, le=900)) -> JSONResponse:
         m = get_monitor()

@@ -1,0 +1,17 @@
+# Mẫu khai báo ViSign Ops trong file services của ObservantAI (SERVICES_FILE). Chép khối "visign" sang file của Khoa.
+#
+#   kind: visign_live  -> ObservantAI dùng 4 tool trong integrations/observant_ai/visign_tools.py thay cho bản web
+#                         (đọc /health, /api/monitor và nhật ký cảnh báo, không đọc /metrics Prometheus)
+#   url:               ViSign chạy cổng 8100 khi chạy cùng ObservantAI (ObservantAI đã dùng 8000):
+#                         $env:LIVE_PORT = 8100; python -m backend.live
+#   log:               nhật ký cảnh báo của ViSign; đổi thành đường dẫn tuyệt đối tới repo visign-ops trên máy chạy
+#
+# ViSign chỉ nghe 127.0.0.1 nên agent phải chạy trên CÙNG máy, ngoài Docker (container không gọi được loopback của máy).
+# ViSign là một tiến trình, không gọi service nào khác: depends_on để trống.
+
+services:
+  visign:
+    kind: visign_live
+    url: http://127.0.0.1:8100
+    log: C:/duong-dan/visign-ops/logs/alerts.jsonl
+    depends_on: []

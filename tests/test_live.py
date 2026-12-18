@@ -225,6 +225,30 @@ def test_host_header_must_be_local(client: TestClient) -> None:
     assert cfg["llm_backend"] == "mock" and cfg["frame"]["width"] == 1280 and "bạn" in cfg["labels"]
 
 
+def test_health_contract_for_observant_ai(client: TestClient) -> None:
+    """GET /health theo hợp đồng quan sát của ObservantAI: status + service + checks, không cần phiên nào."""
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok" and body["service"] == "visign"
+    assert body["checks"] == {"model": "ok", "llm": "mock", "session": "idle", "alerts_active": 0}
+    assert client.get("/health", headers={"host": "evil.example"}).status_code == 400
+
+
+def test_health_degraded_only_on_critical_alert(tmp_path: Path) -> None:
+    s = live_settings(tmp_path)
+    active: list[dict] = [{"rule": "daily_tokens", "severity": "warning"}]
+    mon = SimpleNamespace(engine=SimpleNamespace(snapshot=lambda: {"active": active}))
+    app = create_app(s, predictor=FakePredictor(), composer=mock_composer(s, tmp_path),  # type: ignore[arg-type]
+                     extractor_factory=FakeExtractor, extra_hosts=("testserver",), monitor=mon)  # type: ignore[arg-type]
+    client = TestClient(app)
+    body = client.get("/health").json()
+    assert body["status"] == "ok" and body["checks"]["alerts_active"] == 1      # warning: chưa phải sự cố
+    active.append({"rule": "e2e_frame_latency", "severity": "critical"})
+    body = client.get("/health").json()
+    assert body["status"] == "degraded" and body["checks"]["alerts_critical"] == ["e2e_frame_latency"]
+
+
 def test_ws_rejects_foreign_origin(client: TestClient) -> None:
     with pytest.raises(WebSocketDisconnect) as ei:
         with client.websocket_connect("/ws", headers={"origin": "https://evil.example"}) as ws:
